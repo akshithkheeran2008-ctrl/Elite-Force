@@ -37,28 +37,28 @@ export default function ComparePage() {
           value={`${cmp.rank} / ${cmp.totalStudents}`}
           sub={`${cmp.betterThan} classmate(s) lost fewer marks`}
           icon={Medal}
-          accent="text-mist/70"
+          accent="text-lilac"
         />
         <StatCard
           label="Your mistakes"
           value={cmp.totalMistakes}
           sub={`Class average: ${cmp.classAvgMistakes}`}
           icon={ArrowUp}
-          accent="text-mist/70"
+          accent="text-neon-green"
         />
         <StatCard
           label="Your marks lost"
           value={cmp.totalMarksLost}
           sub={`Class average: ${cmp.classAvgMarksLost}`}
           icon={ArrowDown}
-          accent="text-mist/70"
+          accent="text-ultra-pink"
         />
         <StatCard
           label="Gap vs class"
           value={`${cmp.totalMarksLost > cmp.classAvgMarksLost ? '+' : ''}${Math.round((cmp.totalMarksLost - cmp.classAvgMarksLost) * 10) / 10}`}
           sub="Marks lost above (+) or below (−) the class average"
           icon={ArrowUp}
-          accent={cmp.totalMarksLost > cmp.classAvgMarksLost ? 'text-crimson-soft' : 'text-paper'}
+          accent={cmp.totalMarksLost > cmp.classAvgMarksLost ? 'text-ultra-pink-soft' : 'text-paper'}
         />
       </div>
 
@@ -82,12 +82,12 @@ export default function ComparePage() {
                 <div
                   className={`h-full rounded-full ${
                     row.type === 'conceptual'
-                      ? 'bg-crimson'
+                      ? 'bg-ultra-pink'
                       : row.type === 'careless'
-                        ? 'bg-flame'
+                        ? 'bg-neon-orange'
                         : row.type === 'time-pressure'
-                          ? 'bg-aqua'
-                          : 'bg-royal'
+                          ? 'bg-teal-blue'
+                          : 'bg-lilac'
                   }`}
                   style={{ width: `${(row.student / maxType) * 100}%` }}
                 />
@@ -122,7 +122,7 @@ export default function ComparePage() {
                   <td className="py-2 font-mono text-mist/70">{row.classAvgMarksLost}</td>
                   <td className="py-2 text-sm">
                     {row.studentMarksLost > row.classAvgMarksLost ? (
-                      <span className="text-crimson-soft">Above average — fix first</span>
+                      <span className="text-ultra-pink-soft">Above average — fix first</span>
                     ) : row.studentMarksLost < row.classAvgMarksLost ? (
                       <span className="text-paper">Below average</span>
                     ) : (

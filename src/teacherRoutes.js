@@ -108,23 +108,26 @@ function gated(Page) {
 }
 
 export const TEACHER_ROUTES = [
-  { id: 'teacher-students', label: 'My Students', icon: Users, el: gated(TeacherStudentsPage) },
+  { id: 'teacher-students', label: 'My Students', icon: Users, tint: 'text-teal-blue', el: gated(TeacherStudentsPage) },
   {
     id: 'teacher-tests',
     label: 'Tests & Assignments',
     icon: ClipboardList,
+    tint: 'text-lemon',
     el: gated(TeacherTestsPage)
   },
   {
     id: 'teacher-analytics',
     label: 'Class Analytics',
     icon: BarChart3,
+    tint: 'text-gold',
     el: gated(TeacherAnalyticsPage)
   },
   {
     id: 'teacher-report',
     label: 'Student Report',
     icon: FileText,
+    tint: 'text-lilac',
     el: gated(TeacherStudentReportPage)
   }
 ];
@@ -138,6 +141,7 @@ export const CLASS_ROUTE = {
   id: 'class',
   label: 'Class Overview',
   icon: LayoutDashboard,
+  tint: 'text-neon-orange',
   el: gated(ClassDashboardPage)
 };
 

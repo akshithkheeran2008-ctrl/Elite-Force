@@ -183,10 +183,10 @@ export default function AiStudyPlannerPage() {
 
       <Panel title="Plan inputs" subtitle="Weak topics are prefilled from the student's real weakest topics — edit them freely.">
         {validationErrors.length > 0 ? (
-          <div role="alert" className="mb-3 rounded-lg bg-crimson/10 p-3 ring-1 ring-crimson/40">
+          <div role="alert" className="mb-3 rounded-lg bg-ultra-pink/10 p-3 ring-1 ring-ultra-pink/40">
             {validationErrors.map((e) => (
               <p key={e} className="text-sm text-paper">
-                <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-crimson" aria-hidden="true" />
+                <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-ultra-pink" aria-hidden="true" />
                 {e}
               </p>
             ))}

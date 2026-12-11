@@ -86,21 +86,21 @@ export default function ParentDashboard() {
           value={childProfile.totalMistakes}
           sub={`${childProfile.totalMarksLost} marks lost in total`}
           icon={Target}
-          accent="text-mist/70"
+          accent="text-lilac"
         />
         <StatCard
           label="Child's marks lost"
           value={childProfile.totalMarksLost}
           sub={`${childProfile.avgMarksLostPerMistake} per mistake on average`}
           icon={TrendingDown}
-          accent="text-mist/70"
+          accent="text-neon-green"
         />
         <StatCard
           label="Top error type"
           value={ERROR_TYPE_LABELS[childProfile.topType]}
           sub={`${childProfile.topTypeMarksLost} marks · ${childProfile.topTypeSharePct}% of mistakes`}
           icon={AlertTriangle}
-          accent="text-mist/70"
+          accent="text-ultra-pink"
         />
         <StatCard
           label="Costliest topic"
@@ -111,7 +111,7 @@ export default function ParentDashboard() {
               : 'No mistakes recorded yet'
           }
           icon={BookOpen}
-          accent="text-mist/70"
+          accent="text-neon-orange"
         />
         <StatCard
           label="Latest test score"
@@ -122,14 +122,14 @@ export default function ParentDashboard() {
               : 'No test recorded yet'
           }
           icon={TrendingDown}
-          accent="text-mist/70"
+          accent="text-teal-blue"
         />
         <StatCard
           label="Repeat topics"
           value={childProfile.repeatTopics.length}
           sub="Topics wrong 3+ times"
           icon={Repeat}
-          accent="text-mist/70"
+          accent="text-lemon"
         />
       </div>
 
@@ -160,7 +160,7 @@ export default function ParentDashboard() {
                       <td className="py-2 font-medium text-paper">{testName(row.testId)}</td>
                       <td className="py-2 text-mist/70">{test?.date ?? '—'}</td>
                       <td className="py-2 font-mono text-mist/70">{row.count}</td>
-                      <td className="py-2 font-mono text-paper"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-crimson" aria-hidden="true" />{row.marksLost}</td>
+                      <td className="py-2 font-mono text-paper"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-ultra-pink" aria-hidden="true" />{row.marksLost}</td>
                       <td className="py-2 font-mono text-paper">
                         <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-paper" aria-hidden="true" />
                         {total - row.marksLost} / {total}

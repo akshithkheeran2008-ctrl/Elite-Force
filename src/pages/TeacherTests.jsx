@@ -127,13 +127,13 @@ export default function TeacherTestsPage() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard label="Tests" value={allTests.length} icon={FilePlus2} accent="text-mist/70" />
-        <StatCard label="Assignments" value={allAssignments.length} icon={ClipboardList} accent="text-mist/70" />
+        <StatCard label="Tests" value={allTests.length} icon={FilePlus2} accent="text-lilac" />
+        <StatCard label="Assignments" value={allAssignments.length} icon={ClipboardList} accent="text-neon-green" />
         <StatCard
           label="Students assigned"
           value={assignedStudentCount}
           icon={CalendarClock}
-          accent="text-mist/70"
+          accent="text-ultra-pink"
           sub="Across all assignments"
         />
       </div>
@@ -176,7 +176,7 @@ export default function TeacherTestsPage() {
             Create test
           </button>
         </form>
-        {testError ? <p className="mt-3 text-sm text-paper"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-crimson" aria-hidden="true" />{testError}</p> : null}
+        {testError ? <p className="mt-3 text-sm text-paper"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-ultra-pink" aria-hidden="true" />{testError}</p> : null}
         {testNotice ? <p className="mt-3 text-sm text-paper">{testNotice}</p> : null}
         <div className="mt-4 overflow-x-auto">
           <table className="w-full text-left text-sm">
@@ -214,11 +214,11 @@ export default function TeacherTestsPage() {
                 value={assignTestId}
                 onChange={(e) => setAssignTestId(e.target.value)}
               >
-                <option value="" className="bg-ink text-paper">
+                <option value="" className="bg-prussian-deep text-paper">
                   Choose a test…
                 </option>
                 {allTests.map((t) => (
-                  <option key={t.id} value={t.id} className="bg-ink text-paper">
+                  <option key={t.id} value={t.id} className="bg-prussian-deep text-paper">
                     {t.name}
                   </option>
                 ))}
@@ -243,7 +243,7 @@ export default function TeacherTestsPage() {
                   key={s.id}
                   className={`flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm ring-1 ${
                     selectedIds.has(s.id)
-                      ? 'bg-flame/10 text-flame-soft ring-flame/40'
+                      ? 'bg-neon-orange/10 text-neon-orange ring-neon-orange/40'
                       : 'bg-mist/10 text-mist/70 ring-mist/20'
                   }`}
                 >
@@ -262,7 +262,7 @@ export default function TeacherTestsPage() {
             Create assignment
           </button>
         </form>
-        {assignError ? <p className="mt-3 text-sm text-paper"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-crimson" aria-hidden="true" />{assignError}</p> : null}
+        {assignError ? <p className="mt-3 text-sm text-paper"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-ultra-pink" aria-hidden="true" />{assignError}</p> : null}
         {assignNotice ? <p className="mt-3 text-sm text-paper">{assignNotice}</p> : null}
         {allAssignments.length === 0 ? (
           <p className="mt-4 text-sm text-mist/70">No assignments yet.</p>

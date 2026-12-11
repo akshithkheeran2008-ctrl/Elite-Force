@@ -71,7 +71,7 @@ export default function AiAnswer({
   return (
     <div>
       <div className="mb-3 flex items-center justify-between gap-2">
-        <span className="inline-flex items-center rounded-full bg-royal/10 px-2.5 py-0.5 text-xs font-semibold text-royal-soft ring-1 ring-royal/40">
+        <span className="inline-flex items-center rounded-full bg-lilac/10 px-2.5 py-0.5 text-xs font-semibold text-lilac ring-1 ring-lilac/40">
           AI-generated
         </span>
         {status === 'success' || status === 'error' ? (
@@ -95,8 +95,8 @@ export default function AiAnswer({
       ) : null}
 
       {status === 'error' ? (
-        <div role="alert" className="rounded-lg bg-crimson/10 p-3 ring-1 ring-crimson/40">
-          <p className="text-sm font-semibold text-crimson-soft">
+        <div role="alert" className="rounded-lg bg-ultra-pink/10 p-3 ring-1 ring-ultra-pink/40">
+          <p className="text-sm font-semibold text-ultra-pink-soft">
             {notConfigured ? 'AI is not set up yet' : 'The AI could not answer'}
           </p>
           <p className="mt-1 text-sm text-mist/70">

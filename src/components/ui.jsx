@@ -1,17 +1,17 @@
 import { ERROR_TYPE_LABELS } from '../data/index.js';
 
 export const TYPE_STYLES = {
-  conceptual: 'bg-crimson/15 text-crimson-soft ring-crimson/40',
-  careless: 'bg-flame/15 text-flame-soft ring-flame/40',
-  'time-pressure': 'bg-aqua/15 text-aqua-soft ring-aqua/40',
-  misreading: 'bg-royal/15 text-royal-soft ring-royal/40'
+  conceptual: 'bg-ultra-pink/15 text-ultra-pink-soft ring-ultra-pink/40',
+  careless: 'bg-neon-orange/15 text-neon-orange ring-neon-orange/40',
+  'time-pressure': 'bg-teal-blue/15 text-teal-blue ring-teal-blue/40',
+  misreading: 'bg-lilac/15 text-lilac ring-lilac/40'
 };
 
 export const TYPE_BAR = {
-  conceptual: 'bg-crimson',
-  careless: 'bg-flame',
-  'time-pressure': 'bg-aqua',
-  misreading: 'bg-royal'
+  conceptual: 'bg-ultra-pink',
+  careless: 'bg-neon-orange',
+  'time-pressure': 'bg-teal-blue',
+  misreading: 'bg-lilac'
 };
 
 /**
@@ -76,7 +76,7 @@ export function TypeBadge({ type }) {
  * @param {string | number} [props.display]
  * @param {string} [props.barClass]
  */
-export function BarRow({ label, value, max, display, barClass = 'bg-royal' }) {
+export function BarRow({ label, value, max, display, barClass = 'bg-teal-blue' }) {
   const pct = max > 0 ? Math.min(100, (value / max) * 100) : 0;
   return (
     <div className="mb-3">
@@ -108,7 +108,7 @@ export function FilterSelect({ label, value, onChange, options }) {
         className="glass-input rounded-lg px-3 py-2 text-sm text-paper outline-none"
       >
         {options.map((o) => (
-          <option key={o.value} value={o.value} className="bg-ink text-paper">
+          <option key={o.value} value={o.value} className="bg-prussian-deep text-paper">
             {o.label}
           </option>
         ))}

@@ -112,42 +112,42 @@ export default function Dashboard() {
           value={kpis.totalStudents}
           sub="Class 10 demo cohort"
           icon={Users}
-          accent="text-mist/70"
+          accent="text-lilac"
         />
         <StatCard
           label="Mistakes logged"
           value={kpis.totalMistakes}
           sub={`${kpis.avgMistakesPerStudent} per student on average`}
           icon={XCircle}
-          accent="text-mist/70"
+          accent="text-neon-green"
         />
         <StatCard
           label="Marks lost"
           value={kpis.totalMarksLost}
           sub={`${kpis.avgMarksLostPerStudent} per student on average`}
           icon={TrendingDown}
-          accent="text-mist/70"
+          accent="text-ultra-pink"
         />
         <StatCard
           label="Top error type"
           value={ERROR_TYPE_LABELS[kpis.topErrorType]}
           sub={`${kpis.topErrorTypeMarksLost} marks lost to it`}
           icon={AlertTriangle}
-          accent="text-mist/70"
+          accent="text-neon-orange"
         />
         <StatCard
           label="Costliest topic"
           value={kpis.topTopic}
           sub={`${kpis.topTopicMarksLost} marks lost`}
           icon={BookOpen}
-          accent="text-mist/70"
+          accent="text-teal-blue"
         />
         <StatCard
           label="Repeat topics"
           value={kpis.repeatTopicCount}
           sub="Topics seen 3+ times across the class"
           icon={Target}
-          accent="text-mist/70"
+          accent="text-lemon"
         />
       </div>
 
@@ -169,12 +169,12 @@ export default function Dashboard() {
               display={`${classProfile.byType[t].count} mistakes · ${classProfile.byType[t].marksLost} marks · ${classProfile.byType[t].sharePct}%`}
               barClass={
                 t === 'conceptual'
-                  ? 'bg-crimson'
+                  ? 'bg-ultra-pink'
                   : t === 'careless'
-                    ? 'bg-flame'
+                    ? 'bg-neon-orange'
                     : t === 'time-pressure'
-                      ? 'bg-aqua'
-                      : 'bg-royal'
+                      ? 'bg-teal-blue'
+                      : 'bg-lilac'
               }
             />
           ))}
@@ -223,7 +223,7 @@ export default function Dashboard() {
                 <tr key={p.studentId} className="border-t border-mist/20">
                   <td className="py-2 font-medium text-paper">{studentName(p.studentId)}</td>
                   <td className="py-2 font-mono text-mist/70">{p.totalMistakes}</td>
-                  <td className="py-2 font-mono text-paper"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-crimson" aria-hidden="true" />{p.totalMarksLost}</td>
+                  <td className="py-2 font-mono text-paper"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-ultra-pink" aria-hidden="true" />{p.totalMarksLost}</td>
                   <td className="py-2">
                     <TypeBadge type={p.topType} />
                   </td>
@@ -320,7 +320,7 @@ export default function Dashboard() {
                     </ul>
                   </div>
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-crimson-soft">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-ultra-pink-soft">
                       Decliners
                     </p>
                     {decliners.length === 0 ? (
@@ -358,7 +358,7 @@ export default function Dashboard() {
         title="Mistake log"
         subtitle={`${filtered.length} mistakes · ${filteredMarks} marks lost in the current filter.`}
       >
-        {listError ? <p className="mb-3 text-sm text-paper"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-crimson" aria-hidden="true" />{listError}</p> : null}
+        {listError ? <p className="mb-3 text-sm text-paper"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-ultra-pink" aria-hidden="true" />{listError}</p> : null}
         <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <FilterSelect
             label="Student"
@@ -387,7 +387,7 @@ export default function Dashboard() {
         </div>
         <div className="max-h-96 overflow-auto">
           <table className="w-full text-left text-sm">
-            <thead className="sticky top-0 bg-ink">
+            <thead className="sticky top-0 bg-prussian-deep">
               <tr className="text-xs uppercase tracking-wide text-mist/70">
                 <th className="py-2">ID</th>
                 <th className="py-2">Student</th>
@@ -411,7 +411,7 @@ export default function Dashboard() {
                   <td className="py-2">
                     <TypeBadge type={m.type} />
                   </td>
-                  <td className="py-2 font-mono text-paper"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-crimson" aria-hidden="true" />{m.marksLost}</td>
+                  <td className="py-2 font-mono text-paper"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-ultra-pink" aria-hidden="true" />{m.marksLost}</td>
                   <td className="py-2 text-mist/70">{m.detail}</td>
                   <td className="py-2">
                     {isOwnMistake(m.id) ? (

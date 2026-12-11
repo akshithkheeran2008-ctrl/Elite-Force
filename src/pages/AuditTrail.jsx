@@ -48,21 +48,21 @@ export default function AuditTrailPage() {
           value={result.intact ? 'INTACT' : 'BROKEN'}
           sub={result.intact ? 'Every hash recomputes and every link matches.' : result.reason}
           icon={result.intact ? ShieldCheck : ShieldAlert}
-          accent={result.intact ? 'text-paper' : 'text-crimson-soft'}
+          accent={result.intact ? 'text-neon-green' : 'text-ultra-pink-soft'}
         />
         <StatCard
           label="Entries"
           value={auditLog.length}
           sub={`${result.checked} entries checked`}
           icon={ShieldCheck}
-          accent="text-mist/70"
+          accent="text-lilac"
         />
         <StatCard
           label="Latest hash"
           value={auditLog.length > 0 ? shortHash(auditLog[auditLog.length - 1].hash) : '—'}
           sub="SHA-256, truncated for display"
           icon={ShieldCheck}
-          accent="text-mist/70"
+          accent="text-neon-green"
         />
       </div>
 
@@ -88,7 +88,7 @@ export default function AuditTrailPage() {
             ? `✓ Chain intact — ${result.checked} entries verified.`
             : `✖ Chain broken — ${result.reason}`}
         </p>
-        {tamperNote ? <p className="mt-1 text-sm text-paper"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-flame" aria-hidden="true" />{tamperNote}</p> : null}
+        {tamperNote ? <p className="mt-1 text-sm text-paper"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-neon-orange" aria-hidden="true" />{tamperNote}</p> : null}
         <p className="mt-1 text-xs text-mist/70">
           Live status (recomputed on every render):{' '}
           {verified.intact ? 'intact' : `broken — ${verified.reason}`}

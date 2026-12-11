@@ -52,21 +52,21 @@ export default function FixPlanPage() {
           value={profile.totalMarksLost}
           sub={`${studentName(selectedStudent)} · ${profile.totalMistakes} mistakes`}
           icon={Target}
-          accent="text-mist/70"
+          accent="text-lilac"
         />
         <StatCard
           label="Recoverable (70%)"
           value={plan.totalRecoverable}
           sub="Across the top 4 topics in this plan"
           icon={ListChecks}
-          accent="text-mist/70"
+          accent="text-neon-green"
         />
         <StatCard
           label="Plan length"
           value="2 weeks"
           sub={`${plan.steps[0]?.sessionsPerWeek ?? 2}–3 sessions per week per topic`}
           icon={CalendarCheck}
-          accent="text-mist/70"
+          accent="text-ultra-pink"
         />
       </div>
 

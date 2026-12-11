@@ -177,7 +177,7 @@ export default function AiSolverPage() {
               <div key={i}>
                 {entry.role === 'user' ? (
                   <p className="mb-1 text-sm font-semibold text-paper">
-                    <span className="text-flame-soft">You:</span> {entry.text}
+                    <span className="text-neon-orange">You:</span> {entry.text}
                   </p>
                 ) : (
                   <div className="rounded-lg bg-mist/10 p-3 ring-1 ring-mist/20">

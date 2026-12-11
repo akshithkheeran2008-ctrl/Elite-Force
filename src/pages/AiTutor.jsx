@@ -117,8 +117,8 @@ export default function AiTutorPage() {
       </div>
 
       {!hasHistory ? (
-        <div role="alert" className="rounded-lg bg-flame/10 p-3 ring-1 ring-flame/40">
-          <p className="text-sm font-semibold text-flame-soft">No recorded history</p>
+        <div role="alert" className="rounded-lg bg-neon-orange/10 p-3 ring-1 ring-neon-orange/40">
+          <p className="text-sm font-semibold text-neon-orange">No recorded history</p>
           <p className="mt-1 text-sm text-mist/70">
             {studentName(selectedStudent)} has no recorded mistakes yet, so the tutor has nothing
             to ground its answers in. It will teach from first principles and will not invent a
@@ -174,7 +174,7 @@ export default function AiTutorPage() {
               <div key={i}>
                 {entry.role === 'user' ? (
                   <p className="mb-1 text-sm font-semibold text-paper">
-                    <span className="text-flame-soft">You:</span> {entry.text}
+                    <span className="text-neon-orange">You:</span> {entry.text}
                   </p>
                 ) : (
                   <div className="rounded-lg bg-mist/10 p-3 ring-1 ring-mist/20">

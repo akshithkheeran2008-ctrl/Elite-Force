@@ -34,8 +34,8 @@ export default function LoginGate({ children }) {
     <div className="app-bg flex min-h-screen items-center justify-center px-4 py-10">
       <div className="w-full max-w-md">
         <div className="mb-5 flex flex-col items-center text-center">
-          <span className="logo-glow-sm flex h-14 w-14 items-center justify-center rounded-2xl bg-flame/10 ring-1 ring-flame/40">
-            <Trophy className="h-7 w-7 text-flame" aria-hidden="true" />
+          <span className="logo-glow-sm flex h-14 w-14 items-center justify-center rounded-2xl bg-neon-orange/10 ring-1 ring-neon-orange/40">
+            <Trophy className="h-7 w-7 text-neon-orange" aria-hidden="true" />
           </span>
           <h1 className="mt-3 font-display text-2xl font-bold text-paper">Elite Force</h1>
           <p className="text-sm text-mist/70">Learning from failure — sign in to continue.</p>

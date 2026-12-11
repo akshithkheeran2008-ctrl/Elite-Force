@@ -86,26 +86,27 @@ export default function TeacherStudentReportPage({ studentId: propStudentId }) {
               value={report.data.student.name}
               sub={`${report.data.student.grade} · ${report.data.student.id}`}
               icon={FileText}
-              accent="text-mist/70"
+              accent="text-lilac"
             />
             <StatCard
               label="Mistakes"
               value={report.data.profile.totalMistakes}
               sub={`Top error: ${ERROR_TYPE_LABELS[report.data.profile.topType] ?? report.data.profile.topType}`}
+              accent="text-neon-green"
             />
             <StatCard
               label="Marks lost"
               value={report.data.profile.totalMarksLost}
               sub={`${report.data.profile.avgMarksLostPerMistake} per mistake`}
               icon={Target}
-              accent="text-mist/70"
+              accent="text-ultra-pink"
             />
             <StatCard
               label="Rank (marks lost)"
               value={`${report.data.compare.rank} / ${report.data.compare.totalStudents}`}
               sub={`Class average: ${report.data.compare.classAvgMarksLost} marks lost`}
               icon={Medal}
-              accent="text-mist/70"
+              accent="text-neon-orange"
             />
           </div>
 

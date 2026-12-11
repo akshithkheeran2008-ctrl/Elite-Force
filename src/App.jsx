@@ -48,16 +48,16 @@ function RoleDashboard() {
 }
 
 const CORE_ROUTES = [
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, el: <RoleDashboard /> },
-  { id: 'profile', label: 'Error Profile', icon: Target, el: <ErrorProfilePage /> },
-  { id: 'patterns', label: 'Patterns & Trends', icon: BarChart3, el: <PatternsPage /> },
-  { id: 'fix-plan', label: 'Fix Plan', icon: ListChecks, el: <FixPlanPage /> },
-  { id: 'compare', label: 'Compare', icon: Scale, el: <ComparePage /> },
-  { id: 'simulation', label: 'Simulation', icon: FlaskConical, el: <SimulationPage /> },
-  { id: 'audit', label: 'Audit Trail', icon: ShieldCheck, el: <AuditTrailPage /> },
-  { id: 'ai-solver', label: 'AI Solver', icon: HelpCircle, el: <AiSolverPage /> },
-  { id: 'ai-tutor', label: 'AI Tutor', icon: MessagesSquare, el: <AiTutorPage /> },
-  { id: 'ai-planner', label: 'Study Planner', icon: CalendarDays, el: <AiStudyPlannerPage /> }
+  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, tint: 'text-lilac', el: <RoleDashboard /> },
+  { id: 'profile', label: 'Error Profile', icon: Target, tint: 'text-neon-green', el: <ErrorProfilePage /> },
+  { id: 'patterns', label: 'Patterns & Trends', icon: BarChart3, tint: 'text-ultra-pink', el: <PatternsPage /> },
+  { id: 'fix-plan', label: 'Fix Plan', icon: ListChecks, tint: 'text-neon-orange', el: <FixPlanPage /> },
+  { id: 'compare', label: 'Compare', icon: Scale, tint: 'text-teal-blue', el: <ComparePage /> },
+  { id: 'simulation', label: 'Simulation', icon: FlaskConical, tint: 'text-lemon', el: <SimulationPage /> },
+  { id: 'audit', label: 'Audit Trail', icon: ShieldCheck, tint: 'text-gold', el: <AuditTrailPage /> },
+  { id: 'ai-solver', label: 'AI Solver', icon: HelpCircle, tint: 'text-lilac', el: <AiSolverPage /> },
+  { id: 'ai-tutor', label: 'AI Tutor', icon: MessagesSquare, tint: 'text-neon-green', el: <AiTutorPage /> },
+  { id: 'ai-planner', label: 'Study Planner', icon: CalendarDays, tint: 'text-ultra-pink', el: <AiStudyPlannerPage /> }
 ];
 
 // Parents do not get Compare, Simulation or the Audit Trail: those
@@ -76,14 +76,15 @@ const TEACHER_NAV_ROUTES = [CLASS_ROUTE, ...TEACHER_ROUTES];
 const ROUTES = [...CORE_ROUTES, ...TEACHER_ROUTES, CLASS_ROUTE];
 const TEACHER_ROUTE_IDS = new Set(TEACHER_NAV_ROUTES.map((r) => r.id));
 
-// Sidebar nav icons are neutral mist; the active item's icon is
-// flame (handled in navLink). No multicolour icon cycling.
-const NAV_TINT = 'text-mist/70';
-
+// Sidebar nav icons cycle the vibrant palette in order — lilac,
+// neon green, ultra-pink, neon orange, teal-blue, lemon, gold —
+// repeating down the nav (each route carries its `tint`). The active
+// item's icon is neon orange (handled in navLink); the active pill
+// itself is the .nav-active style from CSS.
 /**
  * One sidebar link. Kept as a helper so the core and teacher groups
  * render identically.
- * @param {{ id: string, label: string, icon: import('react').ComponentType<{ className?: string }> }} route
+ * @param {{ id: string, label: string, icon: import('react').ComponentType<{ className?: string }>, tint: string }} route
  * @param {string} currentId
  */
 function navLink(route, currentId) {
@@ -99,7 +100,7 @@ function navLink(route, currentId) {
       }`}
     >
       <Icon
-        className={`h-4 w-4 ${active ? 'text-flame' : NAV_TINT}`}
+        className={`h-4 w-4 ${active ? 'text-neon-orange' : route.tint}`}
         aria-hidden="true"
       />
       {route.label}
@@ -152,8 +153,8 @@ function Shell({ current }) {
         <aside className="w-full shrink-0 lg:sticky lg:top-5 lg:h-fit lg:w-64">
           <div className="panel p-4">
             <div className="flex items-center gap-3">
-              <span className="logo-glow-sm flex h-10 w-10 items-center justify-center rounded-xl bg-flame/10 ring-1 ring-flame/40">
-                <Trophy className="h-5 w-5 text-flame" aria-hidden="true" />
+              <span className="logo-glow-sm flex h-10 w-10 items-center justify-center rounded-xl bg-neon-orange/10 ring-1 ring-neon-orange/40">
+                <Trophy className="h-5 w-5 text-neon-orange" aria-hidden="true" />
               </span>
               <div>
                 <p className="font-display text-lg font-bold leading-tight text-paper">

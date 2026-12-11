@@ -72,28 +72,28 @@ export default function SimulationPage() {
           value={sim.currentMarksLost}
           sub={`Score ${sim.currentScore} / 1200 (${sim.currentScorePct}%)`}
           icon={FlaskConical}
-          accent="text-mist/70"
+          accent="text-lilac"
         />
         <StatCard
           label={`${ERROR_TYPE_LABELS[errorType]} marks`}
           value={sim.marksLostOfType}
           sub={`${sim.mistakesOfType} mistakes of this type`}
           icon={FlaskConical}
-          accent="text-mist/70"
+          accent="text-neon-green"
         />
         <StatCard
           label="Marks recovered"
           value={sim.recoverable}
           sub={`At ${Math.round(sim.fixRate * 100)}% fix rate`}
           icon={TrendingUp}
-          accent="text-mist/70"
+          accent="text-ultra-pink"
         />
         <StatCard
           label="Projected score (estimate)"
           value={sim.projectedScore}
           sub={`${sim.projectedScorePct}% · ${sim.projectedMarksLost} marks lost after the fix — estimate`}
           icon={TrendingUp}
-          accent="text-mist/70"
+          accent="text-neon-orange"
         />
       </div>
 
@@ -137,7 +137,7 @@ export default function SimulationPage() {
             </div>
             <div className="relative h-2 overflow-hidden rounded-full bg-mist/10">
               <div
-                className="absolute inset-y-0 left-0 rounded-full bg-crimson/60"
+                className="absolute inset-y-0 left-0 rounded-full bg-ultra-pink/60"
                 style={{ width: `${(t.marksLost / maxLost) * 100}%` }}
               />
               <div
@@ -148,7 +148,7 @@ export default function SimulationPage() {
           </div>
         ))}
         <p className="text-xs text-mist/70">
-          Red = now, dark = after fixing {ERROR_TYPE_LABELS[errorType].toLowerCase()}. Projected
+          Pink = now, light = after fixing {ERROR_TYPE_LABELS[errorType].toLowerCase()}. Projected
           marks lost are estimates under the assumptions above.
         </p>
       </Panel>

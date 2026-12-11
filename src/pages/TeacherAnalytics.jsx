@@ -44,19 +44,19 @@ export default function TeacherAnalyticsPage() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Students" value={agg.totalStudents} icon={Users} accent="text-mist/70" />
-        <StatCard label="Mistakes logged" value={agg.totalMistakes} icon={BarChart3} accent="text-mist/70" />
+        <StatCard label="Students" value={agg.totalStudents} icon={Users} accent="text-lilac" />
+        <StatCard label="Mistakes logged" value={agg.totalMistakes} icon={BarChart3} accent="text-neon-green" />
         <StatCard
           label="Marks lost"
           value={agg.totalMarksLost}
           icon={Target}
-          accent="text-mist/70"
+          accent="text-ultra-pink"
         />
         <StatCard
           label="Avg marks lost / student"
           value={agg.avgMarksLostPerStudent}
           icon={TrendingUp}
-          accent="text-mist/70"
+          accent="text-neon-orange"
           sub={`${agg.avgMistakesPerStudent} mistakes per student`}
         />
       </div>
@@ -93,12 +93,12 @@ export default function TeacherAnalyticsPage() {
                 <div
                   className={`h-full rounded-full ${
                     r.type === 'conceptual'
-                      ? 'bg-crimson'
+                      ? 'bg-ultra-pink'
                       : r.type === 'careless'
-                        ? 'bg-flame'
+                        ? 'bg-neon-orange'
                         : r.type === 'time-pressure'
-                          ? 'bg-aqua'
-                          : 'bg-royal'
+                          ? 'bg-teal-blue'
+                          : 'bg-lilac'
                   }`}
                   style={{ width: `${(r.marksLost / maxType) * 100}%` }}
                 />
