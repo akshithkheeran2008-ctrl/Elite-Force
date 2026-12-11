@@ -27,8 +27,8 @@ export default function FixPlanPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold text-white">Fix Plan</h1>
-          <p className="mt-1 text-sm text-slate-400">
+          <h1 className="font-display text-2xl font-bold text-paper">Fix Plan</h1>
+          <p className="mt-1 text-sm text-mist/70">
             The topics that cost the most marks, in order — each with a concrete drill. Recovery is
             estimated at 70%: a fix never recovers everything.
           </p>
@@ -52,14 +52,14 @@ export default function FixPlanPage() {
           value={profile.totalMarksLost}
           sub={`${studentName(selectedStudent)} · ${profile.totalMistakes} mistakes`}
           icon={Target}
-          accent="text-rose-300"
+          accent="text-crimson-soft"
         />
         <StatCard
           label="Recoverable (70%)"
           value={plan.totalRecoverable}
           sub="Across the top 4 topics in this plan"
           icon={ListChecks}
-          accent="text-emerald-300"
+          accent="text-kelly"
         />
         <StatCard
           label="Plan length"
@@ -75,10 +75,10 @@ export default function FixPlanPage() {
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <p className="label">Step {step.rank}</p>
-                <h2 className="font-display mt-1 text-lg font-bold text-white">{step.focus}</h2>
-                <p className="mt-1 text-sm text-slate-400">
+                <h2 className="font-display mt-1 text-lg font-bold text-paper">{step.focus}</h2>
+                <p className="mt-1 text-sm text-mist/70">
                   {step.mistakes} mistakes · {step.marksLost} marks lost ·{' '}
-                  <span className="text-emerald-300">
+                  <span className="text-kelly">
                     ~{step.estimatedRecovery} marks recoverable
                   </span>
                 </p>
@@ -86,16 +86,16 @@ export default function FixPlanPage() {
               <TypeBadge type={step.errorType} />
             </div>
             <div className="mt-4 grid gap-3 md:grid-cols-2">
-              <div className="rounded-xl bg-white/5 p-3">
+              <div className="rounded-xl bg-mist/5 p-3">
                 <p className="label mb-1">What to do</p>
-                <p className="text-sm text-slate-300">{step.action}</p>
+                <p className="text-sm text-mist">{step.action}</p>
               </div>
-              <div className="rounded-xl bg-white/5 p-3">
+              <div className="rounded-xl bg-mist/5 p-3">
                 <p className="label mb-1">The drill</p>
-                <p className="text-sm text-slate-300">{step.drill}</p>
+                <p className="text-sm text-mist">{step.drill}</p>
               </div>
             </div>
-            <p className="mt-3 font-mono text-xs text-slate-500">
+            <p className="mt-3 font-mono text-xs text-mist/70">
               {step.sessionsPerWeek} sessions/week · {step.weeks} weeks · re-test the topic in the
               next test
             </p>
@@ -107,7 +107,7 @@ export default function FixPlanPage() {
         title="How this plan was built"
         subtitle="No hand-written advice — it is derived from the log."
       >
-        <ol className="list-decimal space-y-1 pl-5 text-sm text-slate-300">
+        <ol className="list-decimal space-y-1 pl-5 text-sm text-mist">
           <li>Rank {studentName(selectedStudent)}&apos;s topics by marks lost.</li>
           <li>Take the top 4 topics.</li>
           <li>

@@ -1,18 +1,54 @@
 @import 'tailwindcss';
 
+/* Premium enterprise dark theme — single source of truth.
+   Palette (verbatim, user-supplied):
+   - ink #253342 ......... Off Black backgrounds
+   - ink-lift #2E3B4A .... one subtly lifted panel surface (white 4% over ink)
+   - ink-deep #1C2632 .... one darker recessed surface (black 25% over ink)
+   - paper #F4F7FA ....... primary text (11.98:1 on ink)
+   - mist #CBD6E2 ........ Light Gray borders + secondary text (8.74:1 on ink)
+   - flame #F07857 ....... Orange primary buttons / CTA / warning
+   - aqua #43A5BE ........ Teal information accents, links, focus rings
+   - royal #5C62D6 ....... Indigo analytics fills (white text on it: 5.03:1)
+   - royal-soft #A5A9E8 .. Indigo tint for text on dark (5.79:1 on ink)
+   - kelly #4FB06D ....... Kelly Green success states (4.76:1 on ink)
+   - sea #53DAA5 ......... Sea Green healthy states (7.32:1 on ink)
+   - crimson #B82C34 ..... Dark Red critical fills (white text on it: 6.09:1)
+   - crimson-soft #D88B8F  Dark Red tint for text on dark (4.91:1 on ink)
+   The two *-soft tints are white mixes of their palette colour, used
+   only for small text on dark backgrounds — the solid palette colours
+   are too dark to read as text on ink (royal 2.56:1, crimson 2.11:1).
+   Primary buttons use ink text on flame (4.62:1); white on flame is
+   only 2.79:1, so white button text is never used on flame. */
+@theme {
+  --color-ink: #253342;
+  --color-ink-lift: #2e3b4a;
+  --color-ink-deep: #1c2632;
+  --color-paper: #f4f7fa;
+  --color-mist: #cbd6e2;
+  --color-flame: #f07857;
+  --color-aqua: #43a5be;
+  --color-royal: #5c62d6;
+  --color-royal-soft: #a5a9e8;
+  --color-kelly: #4fb06d;
+  --color-sea: #53daa5;
+  --color-crimson: #b82c34;
+  --color-crimson-soft: #d88b8f;
+}
+
 @layer base {
   :root {
     --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     --font-mono: 'JetBrains Mono', monospace;
     --font-display: 'Sora', 'Orbitron', sans-serif;
-    /* Neo-glassmorphism neon palette */
-    --navy: #05081a;
+    /* Premium enterprise dark theme */
+    --ink: #253342;
   }
 
   body {
     font-family: var(--font-sans);
-    background-color: var(--navy);
-    color: #eef2ff;
+    background-color: var(--ink);
+    color: #f4f7fa;
     overflow-x: hidden;
   }
 }
@@ -25,16 +61,16 @@
   font-family: var(--font-mono), 'JetBrains Mono', monospace;
 }
 
-/* App shell background — dark navy with a soft aurora wash (electric blue,
-   violet, teal). Fixed so the glow stays put while content scrolls. */
+/* App shell background — Off Black with a soft enterprise wash (teal,
+   indigo, orange). Fixed so the glow stays put while content scrolls. */
 .app-bg {
-  background-color: #05081a;
+  background-color: #253342;
   background-image:
-    radial-gradient(ellipse 60% 45% at 12% -5%, rgba(59, 130, 246, 0.22), transparent 65%),
-    radial-gradient(ellipse 55% 40% at 92% 0%, rgba(139, 92, 246, 0.18), transparent 65%),
-    radial-gradient(ellipse 50% 35% at 50% 110%, rgba(45, 212, 191, 0.12), transparent 65%),
-    linear-gradient(rgba(139, 92, 246, 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(139, 92, 246, 0.05) 1px, transparent 1px);
+    radial-gradient(ellipse 60% 45% at 12% -5%, rgba(67, 165, 190, 0.2), transparent 65%),
+    radial-gradient(ellipse 55% 40% at 92% 0%, rgba(92, 98, 214, 0.16), transparent 65%),
+    radial-gradient(ellipse 50% 35% at 50% 110%, rgba(240, 120, 87, 0.1), transparent 65%),
+    linear-gradient(rgba(92, 98, 214, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(92, 98, 214, 0.05) 1px, transparent 1px);
   background-size:
     auto,
     auto,
@@ -47,28 +83,28 @@
 /* Grid Background (used by boot screen + error state) */
 .grid-bg {
   background-image:
-    linear-gradient(rgba(139, 92, 246, 0.07) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(139, 92, 246, 0.07) 1px, transparent 1px);
+    linear-gradient(rgba(92, 98, 214, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(92, 98, 214, 0.07) 1px, transparent 1px);
   background-size: 32px 32px;
 }
 
-/* Neo-glassmorphism panels — translucent glass, soft gradient border feel,
+/* Enterprise glass panels — translucent, soft gradient border feel,
    inner top highlight and a deep soft shadow. */
 .panel {
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   background: linear-gradient(
     160deg,
-    rgba(148, 163, 255, 0.09),
+    rgba(92, 98, 214, 0.09),
     rgba(255, 255, 255, 0.03) 45%,
-    rgba(34, 211, 238, 0.05)
+    rgba(67, 165, 190, 0.05)
   );
-  border: 1px solid rgba(148, 163, 255, 0.16);
+  border: 1px solid rgba(203, 214, 226, 0.16);
   border-radius: 1rem;
   position: relative;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.09),
-    inset 0 -1px 0 rgba(139, 92, 246, 0.08),
+    inset 0 -1px 0 rgba(92, 98, 214, 0.08),
     0 18px 40px -18px rgba(2, 6, 23, 0.9);
   transition:
     transform 0.25s ease,
@@ -77,11 +113,13 @@
 }
 
 /* Chatbot panel: solid white, MediStock-style. Must come after .panel and use
-   .panel.chatbot-panel so it wins over .panel's dark glass + relative position. */
+   .panel.chatbot-panel so it wins over .panel's dark glass + relative position.
+   The chatbot KEEPS its white panel identity — only its accents (Send
+   button, suggestion chips, focus rings) follow the enterprise palette. */
 .panel.chatbot-panel {
   position: fixed;
   background: #ffffff;
-  border-color: #cbd5e1;
+  border-color: #cbd6e2;
   color: #0f172a;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
@@ -91,14 +129,14 @@
 /* Opt-in hover lift for stat cards and interactive panels. */
 .card-hover:hover {
   transform: translateY(-2px);
-  border-color: rgba(34, 211, 238, 0.38);
+  border-color: rgba(67, 165, 190, 0.38);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.12),
-    0 0 28px -6px rgba(34, 211, 238, 0.45),
+    0 0 28px -6px rgba(67, 165, 190, 0.45),
     0 22px 44px -18px rgba(2, 6, 23, 0.9);
 }
 
-/* Gradient corner brackets — cyan top-left, violet bottom-right. */
+/* Gradient corner brackets — teal top-left, indigo bottom-right. */
 .panel-corners {
   position: relative;
 }
@@ -112,22 +150,22 @@
   z-index: 10;
 }
 .panel-corners::before {
-  border-top: 2px solid rgba(34, 211, 238, 0.75);
-  border-left: 2px solid rgba(34, 211, 238, 0.75);
+  border-top: 2px solid rgba(67, 165, 190, 0.75);
+  border-left: 2px solid rgba(67, 165, 190, 0.75);
   border-top-left-radius: 8px;
   top: -1px;
   left: -1px;
 }
 .panel-corners::after {
-  border-bottom: 2px solid rgba(139, 92, 246, 0.75);
-  border-right: 2px solid rgba(139, 92, 246, 0.75);
+  border-bottom: 2px solid rgba(92, 98, 214, 0.75);
+  border-right: 2px solid rgba(92, 98, 214, 0.75);
   border-bottom-right-radius: 8px;
   bottom: -1px;
   right: -1px;
 }
 
 /* Glowing headline numbers inside panels — the glow takes the number's own
-   semantic colour (rose for critical, amber for expiry, cyan for transfers). */
+   semantic colour (crimson for critical, flame for warning, aqua for info). */
 .panel .font-display.text-2xl {
   text-shadow: 0 0 22px currentColor;
 }
@@ -154,7 +192,7 @@ table td:last-child {
 .label {
   text-transform: uppercase;
   letter-spacing: 0.2em;
-  color: #94a3b8;
+  color: rgba(203, 214, 226, 0.75);
   font-family: 'JetBrains Mono', monospace;
   font-size: 10px;
   font-weight: 600;
@@ -162,17 +200,18 @@ table td:last-child {
 
 /* Gradient text — for brand, headings and hero numbers. */
 .text-gradient {
-  background: linear-gradient(100deg, #60a5fa, #22d3ee 55%, #2dd4bf);
+  background: linear-gradient(100deg, #5c62d6, #43a5be 55%, #53daa5);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
-/* Buttons — Agent Shield SOC palette (03nithincs-ops/agent-shield,
-   frontend/css/styles.css :root + .btn-*): primary cyan #06b6d4 (hover
-   #22d3ee) with dark text #04131c, allow green #10b981, block red #ef4444,
-   outline transparent with border #23334d. Replaces the old blue-violet
-   .btn-neon gradient so every button in the app uses one system. */
+/* Buttons — premium enterprise palette: primary Orange #F07857 with Off
+   Black text #253342 (4.62:1 — white on Orange is only 2.79:1, so white
+   button text is never used), success Kelly Green #4FB06D, critical Dark
+   Red #B82C34 with white text (6.09:1), outline transparent with a Light
+   Gray border. Class names (btn-cyan etc.) are kept so the ~50 call sites
+   do not churn; the colours they render are the enterprise palette. */
 .btn {
   padding: 9px 14px;
   border-radius: 8px;
@@ -183,21 +222,21 @@ table td:last-child {
   transition: all 0.15s ease;
 }
 .btn-cyan {
-  background: #06b6d4;
-  color: #04131c;
+  background: #f07857;
+  color: #253342;
 }
 .btn-cyan:hover {
-  background: #22d3ee;
+  filter: brightness(1.08);
 }
 .btn-allow {
-  background: #10b981;
-  color: #031f14;
+  background: #4fb06d;
+  color: #253342;
 }
 .btn-allow:hover {
   filter: brightness(1.1);
 }
 .btn-block {
-  background: #ef4444;
+  background: #b82c34;
   color: #fff;
 }
 .btn-block:hover {
@@ -205,24 +244,24 @@ table td:last-child {
 }
 .btn-outline {
   background: transparent;
-  color: #e2e8f0;
-  border-color: #23334d;
+  color: #f4f7fa;
+  border-color: rgba(203, 214, 226, 0.25);
 }
 .btn-outline:hover {
-  border-color: #06b6d4;
-  color: #22d3ee;
+  border-color: #43a5be;
+  color: #43a5be;
 }
 
-/* Active navigation item — gradient wash, violet edge and a soft glow. */
+/* Active navigation item — teal wash, teal edge and a soft glow. */
 .nav-active {
   background: linear-gradient(
     90deg,
-    rgba(59, 130, 246, 0.24),
-    rgba(34, 211, 238, 0.12) 60%,
+    rgba(67, 165, 190, 0.24),
+    rgba(67, 165, 190, 0.12) 60%,
     transparent
   );
-  border: 1px solid rgba(34, 211, 238, 0.28);
-  box-shadow: 0 0 20px -6px rgba(34, 211, 238, 0.55);
+  border: 1px solid rgba(67, 165, 190, 0.28);
+  box-shadow: 0 0 20px -6px rgba(67, 165, 190, 0.55);
   color: #fff;
 }
 .nav-active::before {
@@ -233,31 +272,21 @@ table td:last-child {
   bottom: 20%;
   width: 3px;
   border-radius: 999px;
-  background: linear-gradient(180deg, #3b82f6, #22d3ee, #8b5cf6);
-  box-shadow: 0 0 12px rgba(34, 211, 238, 0.8);
+  background: linear-gradient(180deg, #43a5be, #5c62d6);
+  box-shadow: 0 0 12px rgba(67, 165, 190, 0.8);
 }
 
 /* Glass input — search, selects and command palette fields. */
 .glass-input {
   background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(148, 163, 255, 0.18);
+  border: 1px solid rgba(203, 214, 226, 0.18);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
 .glass-input:focus-within,
 .glass-input:focus {
-  border-color: rgba(34, 211, 238, 0.5);
-  box-shadow: 0 0 18px -4px rgba(34, 211, 238, 0.5);
-}
-
-/* Accessibility (real-browser axe, e2e/a11y.spec.js): white text on
-   Tailwind rose-500 (#ff2056) is only 3.75:1, below the 4.5:1 AA minimum
-   for the small bold badge/button text that uses it. Darkening the solid
-   rose fill one step to rose-600 (#e11d48, 4.70:1) keeps the neon look
-   while passing color-contrast. Translucent rose tints (bg-rose-500/20
-   etc.) are separate utilities and are unaffected. */
-.bg-rose-500 {
-  background-color: #e11d48;
+  border-color: rgba(67, 165, 190, 0.5);
+  box-shadow: 0 0 18px -4px rgba(67, 165, 190, 0.5);
 }
 
 /* Status badges — a soft glow in the badge's own semantic colour. */
@@ -268,14 +297,14 @@ span[class*='ring-1'] {
 /* Glow Shadows */
 .shadow-glow {
   box-shadow:
-    0 0 24px -2px rgba(34, 211, 238, 0.5),
-    0 0 48px -12px rgba(139, 92, 246, 0.45);
+    0 0 24px -2px rgba(67, 165, 190, 0.5),
+    0 0 48px -12px rgba(92, 98, 214, 0.45);
 }
 .shadow-glow-green {
-  box-shadow: 0 0 24px -4px rgba(52, 211, 153, 0.55);
+  box-shadow: 0 0 24px -4px rgba(83, 218, 165, 0.55);
 }
 .shadow-glow-red {
-  box-shadow: 0 0 24px -4px rgba(244, 63, 94, 0.55);
+  box-shadow: 0 0 24px -4px rgba(184, 44, 52, 0.55);
 }
 
 @keyframes blink {
@@ -297,7 +326,7 @@ span[class*='ring-1'] {
 }
 .scanline::after {
   content: '';
-  background: linear-gradient(transparent, rgba(34, 211, 238, 0.05), transparent);
+  background: linear-gradient(transparent, rgba(67, 165, 190, 0.05), transparent);
   height: 35%;
   animation: 6s linear infinite scan;
   position: absolute;
@@ -350,21 +379,21 @@ span[class*='ring-1'] {
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: rgba(5, 8, 26, 0.6);
+  background: rgba(37, 51, 66, 0.6);
 }
 ::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, #3b82f6, #8b5cf6);
+  background: linear-gradient(180deg, #43a5be, #5c62d6);
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(180deg, #60a5fa, #a78bfa);
+  background: linear-gradient(180deg, #43a5be, #a5a9e8);
 }
 
 /* Accessibility: Focus indicators for keyboard navigation */
 :focus-visible {
-  outline: 2px solid #22d3ee !important;
+  outline: 2px solid #43a5be !important;
   outline-offset: 2px !important;
-  box-shadow: 0 0 12px rgba(34, 211, 238, 0.4) !important;
+  box-shadow: 0 0 12px rgba(67, 165, 190, 0.4) !important;
 }
 
 /* Accessibility: Support prefers-reduced-motion */
@@ -392,17 +421,17 @@ span[class*='ring-1'] {
 
 /* CSP-safe replacements for inline styles */
 .logo-glow-sm {
-  filter: drop-shadow(0 0 10px rgba(34, 211, 238, 0.55));
+  filter: drop-shadow(0 0 10px rgba(67, 165, 190, 0.55));
 }
 .logo-glow-lg {
-  filter: drop-shadow(0 0 25px rgba(34, 211, 238, 0.8))
-    drop-shadow(0 0 45px rgba(139, 92, 246, 0.45));
+  filter: drop-shadow(0 0 25px rgba(67, 165, 190, 0.8))
+    drop-shadow(0 0 45px rgba(92, 98, 214, 0.45));
 }
 .boot-sweep-bg {
   background: conic-gradient(
     from 0deg,
-    rgba(34, 211, 238, 0.4),
-    rgba(139, 92, 246, 0.3) 25%,
+    rgba(67, 165, 190, 0.4),
+    rgba(92, 98, 214, 0.3) 25%,
     transparent 45%
   );
 }

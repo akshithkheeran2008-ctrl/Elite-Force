@@ -179,8 +179,8 @@ export default function AddMistakeForm({ editTarget = null, onEditDone = null })
     }
   }
 
-  const input = 'glass-input w-full rounded-lg px-3 py-2 text-sm text-slate-100 outline-none';
-  const check = 'flex items-center gap-2 text-sm text-slate-300';
+  const input = 'glass-input w-full rounded-lg px-3 py-2 text-sm text-paper outline-none';
+  const check = 'flex items-center gap-2 text-sm text-mist';
 
   return (
     <Panel
@@ -192,7 +192,7 @@ export default function AddMistakeForm({ editTarget = null, onEditDone = null })
       }
     >
       <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <label className="flex flex-col gap-1 text-xs font-medium text-slate-400">
+        <label className="flex flex-col gap-1 text-xs font-medium text-mist/70">
           Student
           <select
             className={input}
@@ -200,14 +200,14 @@ export default function AddMistakeForm({ editTarget = null, onEditDone = null })
             onChange={(e) => set('studentId', e.target.value)}
           >
             {STUDENTS.map((s) => (
-              <option key={s.id} value={s.id} className="bg-slate-900">
+              <option key={s.id} value={s.id} className="bg-ink">
                 {s.name}
               </option>
             ))}
           </select>
         </label>
         <div className="flex flex-col gap-1">
-          <label className="flex flex-col gap-1 text-xs font-medium text-slate-400">
+          <label className="flex flex-col gap-1 text-xs font-medium text-mist/70">
             Subject
             <select
               className={input}
@@ -215,7 +215,7 @@ export default function AddMistakeForm({ editTarget = null, onEditDone = null })
               onChange={(e) => changeSubject(e.target.value)}
             >
               {subjects.map((s) => (
-                <option key={s} value={s} className="bg-slate-900">
+                <option key={s} value={s} className="bg-ink">
                   {s}
                 </option>
               ))}
@@ -233,7 +233,7 @@ export default function AddMistakeForm({ editTarget = null, onEditDone = null })
                 placeholder="Subject name (2–40 characters)"
                 aria-label="New subject name"
               />
-              {subjectError ? <p className="text-xs text-rose-300">{subjectError}</p> : null}
+              {subjectError ? <p className="text-xs text-crimson-soft">{subjectError}</p> : null}
               <span className="flex gap-2">
                 <button
                   type="button"
@@ -258,7 +258,7 @@ export default function AddMistakeForm({ editTarget = null, onEditDone = null })
           ) : (
             <button
               type="button"
-              className="self-start text-xs font-medium text-cyan-300 hover:text-cyan-200"
+              className="self-start text-xs font-medium text-aqua hover:text-aqua"
               onClick={() => setShowSubjectInput(true)}
             >
               + New subject
@@ -266,7 +266,7 @@ export default function AddMistakeForm({ editTarget = null, onEditDone = null })
           )}
         </div>
         <div className="flex flex-col gap-1">
-          <label className="flex flex-col gap-1 text-xs font-medium text-slate-400">
+          <label className="flex flex-col gap-1 text-xs font-medium text-mist/70">
             Topic
             <select
               className={input}
@@ -275,12 +275,12 @@ export default function AddMistakeForm({ editTarget = null, onEditDone = null })
               disabled={topics.length === 0}
             >
               {topics.length === 0 ? (
-                <option value="" className="bg-slate-900">
+                <option value="" className="bg-ink">
                   Add a topic first
                 </option>
               ) : (
                 topics.map((t) => (
-                  <option key={t} value={t} className="bg-slate-900">
+                  <option key={t} value={t} className="bg-ink">
                     {t}
                   </option>
                 ))
@@ -299,7 +299,7 @@ export default function AddMistakeForm({ editTarget = null, onEditDone = null })
                 placeholder="Topic name (2–40 characters)"
                 aria-label="New topic name"
               />
-              {topicError ? <p className="text-xs text-rose-300">{topicError}</p> : null}
+              {topicError ? <p className="text-xs text-crimson-soft">{topicError}</p> : null}
               <span className="flex gap-2">
                 <button
                   type="button"
@@ -324,14 +324,14 @@ export default function AddMistakeForm({ editTarget = null, onEditDone = null })
           ) : (
             <button
               type="button"
-              className="self-start text-xs font-medium text-cyan-300 hover:text-cyan-200"
+              className="self-start text-xs font-medium text-aqua hover:text-aqua"
               onClick={() => setShowTopicInput(true)}
             >
               + New topic
             </button>
           )}
         </div>
-        <label className="flex flex-col gap-1 text-xs font-medium text-slate-400">
+        <label className="flex flex-col gap-1 text-xs font-medium text-mist/70">
           Test
           <select
             className={input}
@@ -339,13 +339,13 @@ export default function AddMistakeForm({ editTarget = null, onEditDone = null })
             onChange={(e) => set('testId', e.target.value)}
           >
             {TESTS.map((t) => (
-              <option key={t.id} value={t.id} className="bg-slate-900">
+              <option key={t.id} value={t.id} className="bg-ink">
                 {t.name}
               </option>
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-xs font-medium text-slate-400">
+        <label className="flex flex-col gap-1 text-xs font-medium text-mist/70">
           Question
           <input
             className={input}
@@ -354,7 +354,7 @@ export default function AddMistakeForm({ editTarget = null, onEditDone = null })
             required
           />
         </label>
-        <label className="flex flex-col gap-1 text-xs font-medium text-slate-400">
+        <label className="flex flex-col gap-1 text-xs font-medium text-mist/70">
           Marks lost
           <input
             className={input}
@@ -366,7 +366,7 @@ export default function AddMistakeForm({ editTarget = null, onEditDone = null })
             required
           />
         </label>
-        <label className="flex flex-col gap-1 text-xs font-medium text-slate-400">
+        <label className="flex flex-col gap-1 text-xs font-medium text-mist/70">
           Time taken (seconds)
           <input
             className={input}
@@ -378,7 +378,7 @@ export default function AddMistakeForm({ editTarget = null, onEditDone = null })
             required
           />
         </label>
-        <label className="flex flex-col gap-1 text-xs font-medium text-slate-400 sm:col-span-2">
+        <label className="flex flex-col gap-1 text-xs font-medium text-mist/70 sm:col-span-2">
           What happened? (optional note)
           <input
             className={input}
@@ -433,12 +433,12 @@ export default function AddMistakeForm({ editTarget = null, onEditDone = null })
           ) : null}
         </div>
       </form>
-      {formError ? <p className="mt-4 text-sm text-rose-300">{formError}</p> : null}
+      {formError ? <p className="mt-4 text-sm text-crimson-soft">{formError}</p> : null}
       {result ? (
-        <p className="mt-4 flex flex-wrap items-center gap-2 rounded-lg bg-white/5 px-3 py-2 text-sm text-slate-300">
+        <p className="mt-4 flex flex-wrap items-center gap-2 rounded-lg bg-mist/5 px-3 py-2 text-sm text-mist">
           {result.edited ? 'Updated' : 'Logged as'} {result.mistake.id} — classified{' '}
           <TypeBadge type={result.mistake.type} />
-          <span className="text-slate-400">{result.verdict.reasons[0]}</span>
+          <span className="text-mist/70">{result.verdict.reasons[0]}</span>
         </p>
       ) : null}
     </Panel>

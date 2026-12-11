@@ -108,8 +108,8 @@ export default function TeacherDashboard() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="font-display text-2xl font-bold text-white">Teacher Dashboard</h1>
-        <p className="mt-1 text-sm text-slate-400">
+        <h1 className="font-display text-2xl font-bold text-paper">Teacher Dashboard</h1>
+        <p className="mt-1 text-sm text-mist/70">
           {DEMO_LABEL} · {assignedStudents.length} assigned students · {totalAssignedMistakes}{' '}
           mistakes · {totalAssignedMarks} marks lost across them.
           {!connected
@@ -136,7 +136,7 @@ export default function TeacherDashboard() {
           value={totalAssignedMarks}
           sub={`Top error type: ${ERROR_TYPE_LABELS[classProfile.topType]}`}
           icon={BookOpen}
-          accent="text-rose-300"
+          accent="text-crimson-soft"
         />
       </div>
 
@@ -145,12 +145,12 @@ export default function TeacherDashboard() {
         subtitle="Mistakes, marks lost, top error type and weakest topic — from the live mistake log."
       >
         {rows.length === 0 ? (
-          <p className="text-sm text-slate-400">No students are assigned to you yet.</p>
+          <p className="text-sm text-mist/70">No students are assigned to you yet.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead>
-                <tr className="text-xs uppercase tracking-wide text-slate-500">
+                <tr className="text-xs uppercase tracking-wide text-mist/70">
                   <th className="py-2">Student</th>
                   <th className="py-2">Grade</th>
                   <th className="py-2">Mistakes</th>
@@ -161,15 +161,15 @@ export default function TeacherDashboard() {
               </thead>
               <tbody>
                 {rows.map(({ student, profile: p }) => (
-                  <tr key={student.id} className="border-t border-white/5">
-                    <td className="py-2 font-medium text-slate-100">{student.name}</td>
-                    <td className="py-2 text-slate-300">{student.grade}</td>
-                    <td className="py-2 font-mono text-slate-300">{p?.totalMistakes ?? 0}</td>
-                    <td className="py-2 font-mono text-rose-300">{p?.totalMarksLost ?? 0}</td>
+                  <tr key={student.id} className="border-t border-mist/5">
+                    <td className="py-2 font-medium text-paper">{student.name}</td>
+                    <td className="py-2 text-mist">{student.grade}</td>
+                    <td className="py-2 font-mono text-mist">{p?.totalMistakes ?? 0}</td>
+                    <td className="py-2 font-mono text-crimson-soft">{p?.totalMarksLost ?? 0}</td>
                     <td className="py-2">
                       {p ? <TypeBadge type={p.topType} /> : '—'}
                     </td>
-                    <td className="py-2 text-slate-300">
+                    <td className="py-2 text-mist">
                       {p?.byTopic[0]
                         ? `${p.byTopic[0].topic} (${p.byTopic[0].marksLost} marks)`
                         : '—'}
@@ -188,15 +188,15 @@ export default function TeacherDashboard() {
           subtitle="The 3 assigned students with the most marks lost."
         >
           {weakStudents.length === 0 ? (
-            <p className="text-sm text-slate-400">No mistakes recorded yet.</p>
+            <p className="text-sm text-mist/70">No mistakes recorded yet.</p>
           ) : (
-            <ul className="space-y-2 text-sm text-slate-300">
+            <ul className="space-y-2 text-sm text-mist">
               {weakStudents.map(({ student, profile: p }) => (
                 <li key={student.id} className="flex justify-between gap-2">
-                  <span className="font-medium text-white">{student.name}</span>
+                  <span className="font-medium text-paper">{student.name}</span>
                   <span className="font-mono text-xs">
                     {p?.totalMistakes ?? 0} mistakes ·{' '}
-                    <span className="text-rose-300">{p?.totalMarksLost ?? 0} marks lost</span> · top
+                    <span className="text-crimson-soft">{p?.totalMarksLost ?? 0} marks lost</span> · top
                     error {p ? ERROR_TYPE_LABELS[p.topType] : '—'}
                   </span>
                 </li>
@@ -208,15 +208,15 @@ export default function TeacherDashboard() {
           title="Common mistakes (class)"
           subtitle="What the whole class keeps getting wrong."
         >
-          <p className="text-sm text-slate-300">
+          <p className="text-sm text-mist">
             Top error type:{' '}
-            <span className="font-semibold text-white">
+            <span className="font-semibold text-paper">
               {ERROR_TYPE_LABELS[classProfile.topType]}
             </span>{' '}
             — {classProfile.topTypeMarksLost} marks lost.
           </p>
           {classProfile.repeatTopics.length === 0 ? (
-            <p className="mt-2 text-sm text-slate-400">No topic repeated 3+ times yet.</p>
+            <p className="mt-2 text-sm text-mist/70">No topic repeated 3+ times yet.</p>
           ) : (
             <div className="mt-3">
               {classProfile.repeatTopics.slice(0, 5).map((row) => (
@@ -245,7 +245,7 @@ export default function TeacherDashboard() {
               onChange={setFeedbackStudentId}
               options={assignedStudents.map((s) => ({ value: s.id, label: s.name }))}
             />
-            <label className="flex flex-col gap-1 text-xs font-medium text-slate-400">
+            <label className="flex flex-col gap-1 text-xs font-medium text-mist/70">
               Feedback
               <textarea
                 value={feedbackBody}
@@ -253,19 +253,19 @@ export default function TeacherDashboard() {
                 maxLength={FEEDBACK_MAX + 50}
                 rows={4}
                 placeholder="What should this student focus on next, and why?"
-                className="glass-input rounded-lg px-3 py-2 text-sm text-slate-100 outline-none"
+                className="glass-input rounded-lg px-3 py-2 text-sm text-paper outline-none"
               />
             </label>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-mist/70">
               {feedbackBody.length} / {FEEDBACK_MAX} characters
             </p>
             {feedbackError ? (
-              <p role="alert" className="text-sm text-rose-300">
+              <p role="alert" className="text-sm text-crimson-soft">
                 {feedbackError}
               </p>
             ) : null}
             {feedbackStatus ? (
-              <p role="status" className="text-sm text-emerald-300">
+              <p role="status" className="text-sm text-kelly">
                 {feedbackStatus}
               </p>
             ) : null}
@@ -277,22 +277,22 @@ export default function TeacherDashboard() {
         </Panel>
         <Panel title="Recent feedback you wrote" subtitle="Newest first.">
           {myFeedback.length === 0 ? (
-            <p className="text-sm text-slate-400">
+            <p className="text-sm text-mist/70">
               No feedback written yet — use the composer to send your first note.
             </p>
           ) : (
             <ul className="space-y-3">
               {myFeedback.map((f) => (
-                <li key={f.id} className="rounded-xl border border-white/10 bg-white/5 p-3">
+                <li key={f.id} className="rounded-xl border border-mist/10 bg-mist/5 p-3">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <p className="text-sm font-semibold text-white">
+                    <p className="text-sm font-semibold text-paper">
                       To {studentName(f.studentId)}
                     </p>
-                    <p className="font-mono text-xs text-slate-500">
+                    <p className="font-mono text-xs text-mist/70">
                       {f.createdAt ? new Date(f.createdAt).toLocaleDateString() : '—'}
                     </p>
                   </div>
-                  <p className="mt-1 text-sm text-slate-300">{f.body}</p>
+                  <p className="mt-1 text-sm text-mist">{f.body}</p>
                 </li>
               ))}
             </ul>
@@ -312,7 +312,7 @@ export default function TeacherDashboard() {
             <li key={link.href}>
               <a
                 href={link.href}
-                className="block rounded-lg bg-white/5 px-3 py-2.5 text-sm font-medium text-cyan-300 ring-1 ring-white/10 hover:bg-white/10 hover:text-cyan-200"
+                className="block rounded-lg bg-mist/5 px-3 py-2.5 text-sm font-medium text-aqua ring-1 ring-mist/10 hover:bg-mist/10 hover:text-aqua"
               >
                 {link.label} →
               </a>

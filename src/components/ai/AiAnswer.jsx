@@ -38,9 +38,9 @@ function AiText({ text }) {
       {sections.map((s, i) => (
         <div key={`${s.heading}-${i}`}>
           {s.heading ? (
-            <h3 className="mb-1 text-sm font-bold text-white">{s.heading}</h3>
+            <h3 className="mb-1 text-sm font-bold text-paper">{s.heading}</h3>
           ) : null}
-          <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-300">
+          <p className="whitespace-pre-wrap text-sm leading-relaxed text-mist">
             {s.body.trim()}
           </p>
         </div>
@@ -71,7 +71,7 @@ export default function AiAnswer({
   return (
     <div>
       <div className="mb-3 flex items-center justify-between gap-2">
-        <span className="inline-flex items-center rounded-full bg-indigo-500/15 px-2.5 py-0.5 text-xs font-semibold text-indigo-300 ring-1 ring-indigo-400/40">
+        <span className="inline-flex items-center rounded-full bg-royal/15 px-2.5 py-0.5 text-xs font-semibold text-royal-soft ring-1 ring-royal/40">
           AI-generated
         </span>
         {status === 'success' || status === 'error' ? (
@@ -83,23 +83,23 @@ export default function AiAnswer({
         ) : null}
       </div>
 
-      {status === 'idle' ? <p className="text-sm text-slate-400">{emptyHint}</p> : null}
+      {status === 'idle' ? <p className="text-sm text-mist/70">{emptyHint}</p> : null}
 
       {status === 'loading' ? (
         <div aria-label="AI answer loading" className="space-y-3">
-          <div className="h-4 w-3/4 animate-pulse rounded bg-white/10" />
-          <div className="h-4 w-full animate-pulse rounded bg-white/10" />
-          <div className="h-4 w-2/3 animate-pulse rounded bg-white/10" />
-          <p className="text-xs text-slate-500">Asking the AI…</p>
+          <div className="h-4 w-3/4 animate-pulse rounded bg-mist/10" />
+          <div className="h-4 w-full animate-pulse rounded bg-mist/10" />
+          <div className="h-4 w-2/3 animate-pulse rounded bg-mist/10" />
+          <p className="text-xs text-mist/70">Asking the AI…</p>
         </div>
       ) : null}
 
       {status === 'error' ? (
-        <div role="alert" className="rounded-lg bg-rose-500/10 p-3 ring-1 ring-rose-400/40">
-          <p className="text-sm font-semibold text-rose-300">
+        <div role="alert" className="rounded-lg bg-crimson/10 p-3 ring-1 ring-crimson/40">
+          <p className="text-sm font-semibold text-crimson-soft">
             {notConfigured ? 'AI is not set up yet' : 'The AI could not answer'}
           </p>
-          <p className="mt-1 text-sm text-slate-300">
+          <p className="mt-1 text-sm text-mist">
             {notConfigured
               ? 'No AI answer is available — the backend has no AI key configured. Ask a teacher to set it up. Nothing below is an AI answer.'
               : error || 'Something went wrong. Try regenerating.'}
@@ -110,8 +110,8 @@ export default function AiAnswer({
       {status === 'success' ? <AiText text={text} /> : null}
 
       {deterministic ? (
-        <div className="mt-4 rounded-lg bg-white/5 p-3 ring-1 ring-white/10">
-          <p className="mb-2 inline-flex items-center rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-300 ring-1 ring-emerald-400/40">
+        <div className="mt-4 rounded-lg bg-mist/5 p-3 ring-1 ring-mist/10">
+          <p className="mb-2 inline-flex items-center rounded-full bg-sea/15 px-2.5 py-0.5 text-xs font-semibold text-sea ring-1 ring-sea/40">
             Verified analytics
           </p>
           {deterministic}

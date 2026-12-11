@@ -96,8 +96,8 @@ export default function AiTutorPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold text-white">Personal AI Tutor</h1>
-          <p className="mt-1 text-sm text-slate-400">
+          <h1 className="font-display text-2xl font-bold text-paper">Personal AI Tutor</h1>
+          <p className="mt-1 text-sm text-mist/70">
             Grounded in {studentName(selectedStudent)}&apos;s own recorded mistakes —{' '}
             {profile.totalMistakes} mistakes, {profile.totalMarksLost} marks lost. The tutor only
             knows what is actually recorded.
@@ -117,9 +117,9 @@ export default function AiTutorPage() {
       </div>
 
       {!hasHistory ? (
-        <div role="alert" className="rounded-lg bg-amber-500/10 p-3 ring-1 ring-amber-400/40">
-          <p className="text-sm font-semibold text-amber-300">No recorded history</p>
-          <p className="mt-1 text-sm text-slate-300">
+        <div role="alert" className="rounded-lg bg-flame/10 p-3 ring-1 ring-flame/40">
+          <p className="text-sm font-semibold text-flame">No recorded history</p>
+          <p className="mt-1 text-sm text-mist">
             {studentName(selectedStudent)} has no recorded mistakes yet, so the tutor has nothing
             to ground its answers in. It will teach from first principles and will not invent a
             history.
@@ -132,9 +132,9 @@ export default function AiTutorPage() {
         subtitle="From this student's real weakest topics — most marks lost first."
       >
         {reviseTopics.length === 0 ? (
-          <p className="text-sm text-slate-400">No topics recorded yet.</p>
+          <p className="text-sm text-mist/70">No topics recorded yet.</p>
         ) : (
-          <ul className="list-disc space-y-1 pl-5 text-sm text-slate-300">
+          <ul className="list-disc space-y-1 pl-5 text-sm text-mist">
             {reviseTopics.map((t) => (
               <li key={`${t.subject}-${t.topic}`}>
                 {t.topic} ({t.subject}) — {t.count} mistakes, {t.marksLost} marks lost
@@ -145,14 +145,14 @@ export default function AiTutorPage() {
       </Panel>
 
       <Panel title="Ask your tutor" subtitle="Answers use only the recorded history above.">
-        <label className="flex flex-col gap-1 text-xs font-medium text-slate-400">
+        <label className="flex flex-col gap-1 text-xs font-medium text-mist/70">
           Your question
           <textarea
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
             rows={3}
             placeholder="e.g. Why do I keep losing marks in Algebra?"
-            className="glass-input rounded-lg px-3 py-2 text-sm text-slate-100 outline-none"
+            className="glass-input rounded-lg px-3 py-2 text-sm text-paper outline-none"
           />
         </label>
         <div className="mt-3">
@@ -173,9 +173,9 @@ export default function AiTutorPage() {
             {thread.map((entry, i) => (
               <div key={i}>
                 {entry.role === 'user' ? (
-                  <p className="mb-1 text-sm font-semibold text-cyan-300">You: {entry.text}</p>
+                  <p className="mb-1 text-sm font-semibold text-aqua">You: {entry.text}</p>
                 ) : (
-                  <div className="rounded-lg bg-white/5 p-3 ring-1 ring-white/10">
+                  <div className="rounded-lg bg-mist/5 p-3 ring-1 ring-mist/10">
                     <AiAnswer status="success" text={entry.text} />
                   </div>
                 )}
@@ -202,7 +202,7 @@ export default function AiTutorPage() {
           }
         />
         {status === 'success' ? (
-          <p className="mt-3 flex items-center gap-2 text-xs text-slate-500">
+          <p className="mt-3 flex items-center gap-2 text-xs text-mist/70">
             <MessagesSquare className="h-3.5 w-3.5" aria-hidden="true" />
             If an answer mentions a mistake that is not in the recorded history, it is wrong —
             check the Error Profile.

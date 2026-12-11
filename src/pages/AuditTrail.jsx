@@ -34,8 +34,8 @@ export default function AuditTrailPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="font-display text-2xl font-bold text-white">Audit Trail</h1>
-        <p className="mt-1 text-sm text-slate-400">
+        <h1 className="font-display text-2xl font-bold text-paper">Audit Trail</h1>
+        <p className="mt-1 text-sm text-mist/70">
           Every engine run and every logged mistake, hash-chained in the AURA format. Each entry
           hashes its own contents plus the previous entry&apos;s hash — edit any entry and every
           hash after it breaks.
@@ -48,7 +48,7 @@ export default function AuditTrailPage() {
           value={result.intact ? 'INTACT' : 'BROKEN'}
           sub={result.intact ? 'Every hash recomputes and every link matches.' : result.reason}
           icon={result.intact ? ShieldCheck : ShieldAlert}
-          accent={result.intact ? 'text-emerald-300' : 'text-rose-300'}
+          accent={result.intact ? 'text-kelly' : 'text-crimson-soft'}
         />
         <StatCard
           label="Entries"
@@ -81,13 +81,13 @@ export default function AuditTrailPage() {
             Demonstrate tamper detection
           </button>
         </div>
-        <p className="mt-3 text-sm text-slate-300" role="status">
+        <p className="mt-3 text-sm text-mist" role="status">
           {result.intact
             ? `✓ Chain intact — ${result.checked} entries verified.`
             : `✖ Chain broken — ${result.reason}`}
         </p>
-        {tamperNote ? <p className="mt-1 text-sm text-amber-300">{tamperNote}</p> : null}
-        <p className="mt-1 text-xs text-slate-500">
+        {tamperNote ? <p className="mt-1 text-sm text-flame">{tamperNote}</p> : null}
+        <p className="mt-1 text-xs text-mist/70">
           Live status (recomputed on every render):{' '}
           {verified.intact ? 'intact' : `broken — ${verified.reason}`}
         </p>
@@ -100,7 +100,7 @@ export default function AuditTrailPage() {
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="text-xs uppercase tracking-wide text-slate-500">
+              <tr className="text-xs uppercase tracking-wide text-mist/70">
                 <th className="py-2">#</th>
                 <th className="py-2">Timestamp</th>
                 <th className="py-2">Actor</th>
@@ -111,19 +111,19 @@ export default function AuditTrailPage() {
             </thead>
             <tbody>
               {auditLog.map((e) => (
-                <tr key={e.seq} className="border-t border-white/5 align-top">
-                  <td className="py-2 font-mono text-slate-300">{e.seq}</td>
-                  <td className="py-2 font-mono text-xs text-slate-400">{e.timestamp}</td>
-                  <td className="py-2 text-slate-300">{e.actor}</td>
+                <tr key={e.seq} className="border-t border-mist/5 align-top">
+                  <td className="py-2 font-mono text-mist">{e.seq}</td>
+                  <td className="py-2 font-mono text-xs text-mist/70">{e.timestamp}</td>
+                  <td className="py-2 text-mist">{e.actor}</td>
                   <td className="py-2">
-                    <span className="rounded-full bg-cyan-500/15 px-2.5 py-0.5 text-xs font-semibold text-cyan-300 ring-1 ring-cyan-400/40">
+                    <span className="rounded-full bg-aqua/15 px-2.5 py-0.5 text-xs font-semibold text-aqua ring-1 ring-aqua/40">
                       {e.action}
                     </span>
                   </td>
-                  <td className="py-2 text-slate-300">{e.details}</td>
-                  <td className="py-2 font-mono text-xs text-slate-400" title={e.hash}>
+                  <td className="py-2 text-mist">{e.details}</td>
+                  <td className="py-2 font-mono text-xs text-mist/70" title={e.hash}>
                     {shortHash(e.hash)}
-                    <span className="block text-slate-500">
+                    <span className="block text-mist/70">
                       prev: {e.prevHash === 'GENESIS' ? 'GENESIS' : shortHash(e.prevHash)}
                     </span>
                   </td>

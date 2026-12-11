@@ -91,7 +91,7 @@ function navLink(route, currentId) {
       href={`#/${route.id}`}
       aria-current={active ? 'page' : undefined}
       className={`relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
-        active ? 'nav-active' : 'text-slate-300 hover:bg-white/5 hover:text-white'
+        active ? 'nav-active' : 'text-mist hover:bg-mist/5 hover:text-paper'
       }`}
     >
       <Icon className="h-4 w-4" aria-hidden="true" />
@@ -113,7 +113,7 @@ function TeacherDemoNote({ routeId }) {
   const { user, role } = useAuth();
   if (connected || role !== 'teacher' || !user || !TEACHER_ROUTE_IDS.has(routeId)) return null;
   return (
-    <p className="mb-4 rounded-lg bg-cyan-500/10 px-3 py-2 text-sm text-cyan-200 ring-1 ring-cyan-400/40">
+    <p className="mb-4 rounded-lg bg-aqua/10 px-3 py-2 text-sm text-aqua ring-1 ring-aqua/40">
       Demo mode — teacher view of seeded class. You are signed in as the demo teacher; in
       connected mode, sign in with a teacher account to see your own students.
     </p>
@@ -145,17 +145,17 @@ function Shell({ current }) {
         <aside className="w-full shrink-0 lg:sticky lg:top-5 lg:h-fit lg:w-64">
           <div className="panel p-4">
             <div className="flex items-center gap-3">
-              <span className="logo-glow-sm flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-500/15 ring-1 ring-cyan-400/40">
-                <Trophy className="h-5 w-5 text-cyan-300" aria-hidden="true" />
+              <span className="logo-glow-sm flex h-10 w-10 items-center justify-center rounded-xl bg-aqua/15 ring-1 ring-aqua/40">
+                <Trophy className="h-5 w-5 text-aqua" aria-hidden="true" />
               </span>
               <div>
-                <p className="font-display text-lg font-bold leading-tight text-white">
+                <p className="font-display text-lg font-bold leading-tight text-paper">
                   Elite Force
                 </p>
-                <p className="text-xs text-slate-400">Learning from failure</p>
+                <p className="text-xs text-mist/70">Learning from failure</p>
               </div>
             </div>
-            <p className="mt-3 text-xs leading-relaxed text-slate-400">
+            <p className="mt-3 text-xs leading-relaxed text-mist/70">
               Mistake analytics for Class 10. Classify every lost mark, find the repeating
               error, fix the top one first.
             </p>
@@ -168,9 +168,9 @@ function Shell({ current }) {
                 </>
               ) : null}
             </nav>
-            <div className="mt-4 rounded-lg bg-white/5 p-3">
+            <div className="mt-4 rounded-lg bg-mist/5 p-3">
               <p className="label mb-1">Demo data</p>
-              <p className="text-xs leading-relaxed text-slate-400">
+              <p className="text-xs leading-relaxed text-mist/70">
                 Simulated only — 8 students, 165 mistakes, deterministic seed. No real students
                 or marks.
               </p>
@@ -180,13 +180,13 @@ function Shell({ current }) {
         </aside>
         <main className="min-w-0 flex-1">
           <TeacherDemoNote routeId={current.id} />
-          <Suspense fallback={<p className="p-5 text-sm text-slate-400">Loading page…</p>}>
+          <Suspense fallback={<p className="p-5 text-sm text-mist/70">Loading page…</p>}>
             {current.el}
           </Suspense>
         </main>
       </div>
       <footer className="mx-auto max-w-7xl px-4 pb-6">
-        <p className="text-center font-mono text-xs text-slate-500">
+        <p className="text-center font-mono text-xs text-mist/70">
           ELITE FORCE · MISTAKE ANALYTICS · SIMULATED DEMO DATA · SHA-256 AUDIT CHAIN
         </p>
       </footer>

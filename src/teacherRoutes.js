@@ -42,17 +42,17 @@ export function TeacherOnlyMessage() {
     { className: 'panel space-y-2 p-5' },
     createElement(
       'h1',
-      { className: 'font-display text-xl font-bold text-white' },
+      { className: 'font-display text-xl font-bold text-paper' },
       'Teacher-only page'
     ),
     createElement(
       'p',
-      { className: 'text-sm text-slate-300' },
+      { className: 'text-sm text-mist' },
       'This page is for teachers. Sign in with a teacher account to see your students, tests and class analytics.'
     ),
     createElement(
       'p',
-      { className: 'text-sm text-slate-400' },
+      { className: 'text-sm text-mist/70' },
       'New accounts are created as students — teacher access is granted by a school admin.'
     )
   );
@@ -100,7 +100,7 @@ function gated(Page) {
     createElement(
       Suspense,
       {
-        fallback: createElement('p', { className: 'p-5 text-sm text-slate-400' }, 'Loading page…')
+        fallback: createElement('p', { className: 'p-5 text-sm text-mist/70' }, 'Loading page…')
       },
       createElement(Page)
     )

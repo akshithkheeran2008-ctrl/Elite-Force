@@ -4,9 +4,30 @@
  * Answers are computed from the live engine analysis (simulated data), never
  * hardcoded verdicts. No external AI service or API key is used, so the
  * chatbot works offline and every number can be traced to the engine.
+ *
+ * The chatbot answers about the details the user actually types:
+ * - It knows who is asking (the signed-in profile): "my weak subjects",
+ *   "my Pre-Board score", "what should I practise?" resolve to the
+ *   signed-in student, or the linked child for a parent.
+ * - It remembers the conversation: after "Aarav Sharma", a follow-up
+ *   like "what about his Algebra mistakes?" still means Aarav.
+ * - It breaks answers down by the entered detail: a student + a
+ *   subject, a student + a topic, a student + a test — each gets its
+ *   own numbers, not the class totals.
+ * - It enforces the same privacy as the pages: a student or parent
+ *   only ever hears about their own (or their linked child's) data.
+ *   Class-wide answers (worst student, class summary) are teacher-only;
+ *   anyone else gets a redirect to ask about themselves.
  */
 
-import { ERROR_TYPE_LABELS, STUDENTS, SUBJECTS, TOPICS, testName } from '../data/index.js';
+import {
+  ERROR_TYPE_LABELS,
+  STUDENTS,
+  SUBJECTS,
+  TOPICS,
+  TESTS,
+  testName
+} from '../data/index.js';
 import {
   compareStudent,
   errorProfile,
@@ -14,6 +35,8 @@ import {
   simulateFix,
   TOTAL_POSSIBLE_MARKS
 } from './index.js';
+import { scopedStudentId, visibleStudentIds } from './access.js';
+import { feedbackForStudent } from './feedback.js';
 
 /**
  * @typedef {Object} ChatData
@@ -22,6 +45,21 @@ import {
  * @property {import('./profile.js').ErrorProfile} classProfile
  * @property {{ totalStudents: number, totalMistakes: number, totalMarksLost: number, avgMarksLostPerStudent: number, avgMistakesPerStudent: number, topErrorType: string, topErrorTypeMarksLost: number, topTopic: string, topTopicMarksLost: number, repeatTopicCount: number }} kpis
  * @property {{ testId: string, count: number, marksLost: number }[]} trend
+ */
+
+/**
+ * @typedef {Object} ChatContext
+ * @property {string | null} [studentId] last student this conversation talked about
+ * @property {string | null} [subject] last subject this conversation talked about
+ * @property {string | null} [topic] last topic this conversation talked about
+ */
+
+/**
+ * @typedef {Object} ChatOptions
+ * @property {import('./access.js').RoleProfile | null} [profile] signed-in profile; null = no sign-in (full class access, as before)
+ * @property {string[] | null} [assignedIds] teacher's assigned student ids (demo mode: null = whole class)
+ * @property {import('./feedback.js').Feedback[]} [feedback] teacher feedback rows
+ * @property {ChatContext} [context] what this conversation already talked about
  */
 
 /**
@@ -50,6 +88,18 @@ function num(n) {
   return String(Math.round(n * 10) / 10);
 }
 
+/** @param {string} iso ISO timestamp @returns {string} e.g. "30 Nov 2026" */
+function shortDate(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC'
+  });
+}
+
 export const CHAT_SUGGESTIONS = [
   'Aarav Sharma profile',
   'Who loses the most marks?',
@@ -58,6 +108,33 @@ export const CHAT_SUGGESTIONS = [
   'What if Aarav fixes conceptual errors?',
   'Mathematics'
 ];
+
+/**
+ * Suggestion chips for each role. Students and parents ask about
+ * themselves (or their child); teachers keep the class-wide set.
+ * @param {string | null | undefined} role
+ * @returns {string[]}
+ */
+export function chatSuggestionsFor(role) {
+  if (role === 'student') {
+    return [
+      'My weak subjects',
+      'My Pre-Board score',
+      'What should I practise?',
+      'What did the teacher say about me?',
+      'Am I improving?'
+    ];
+  }
+  if (role === 'parent') {
+    return [
+      "My child's weak subjects",
+      "My child's Pre-Board score",
+      'Teacher feedback for my child',
+      'What should my child practise?'
+    ];
+  }
+  return CHAT_SUGGESTIONS;
+}
 
 /** All topics, longest first so multi-word topics match before short ones. */
 const ALL_TOPICS = Object.entries(TOPICS)
@@ -139,6 +216,185 @@ function findTopic(q) {
 }
 
 /**
+ * Find a test by name ("Pre-Board", "Mid-Term", "Unit Test 2") or id
+ * ("T5"). Names are matched on the normalized question.
+ * @param {string} q normalized question
+ * @returns {{ id: string, name: string, date: string, totalMarks: number } | null}
+ */
+function findTest(q) {
+  for (const t of TESTS) {
+    if (q.includes(normalize(t.name))) return t;
+  }
+  const idMatch = /\bt([1-9])\b/.exec(q);
+  if (idMatch) {
+    const found = TESTS.find((t) => t.id === `T${idMatch[1]}`);
+    if (found) return found;
+  }
+  return null;
+}
+
+/** Does the question talk about the asker themselves?
+ * @param {string} q normalized question */
+function selfRefers(q) {
+  return (
+    /\b(my|mine|me|myself|my child|our child)\b/.test(q) ||
+    /\b(what should i|how do i|how can i|am i|do i|will i|can i)\b/.test(q)
+  );
+}
+
+/** Does the question point back at someone already mentioned?
+ * @param {string} q normalized question */
+function pronounRefers(q) {
+  return /\b(his|her|their|he|she|they|that student|that child|him)\b/.test(q);
+}
+
+/** Does the question point back at a subject/topic already mentioned?
+ * @param {string} q normalized question */
+function thatRefers(q) {
+  return /\b(it|that|this)\b/.test(q);
+}
+
+/**
+ * What this question is about: which student (if any), which subject,
+ * which topic — resolved from the words typed, then from the
+ * conversation so far, then from who is signed in.
+ * @param {string} q normalized question
+ * @param {ChatData} data
+ * @param {{ id: string, name: string, grade: string }[]} [students]
+ * @param {ChatOptions} [options]
+ * @returns {{ student: { id: string, name: string, grade: string } | null, studentExplicit: boolean, subject: string | null, topic: { topic: string, subject: string } | null, role: string | null, scopedId: string | null, visibleIds: string[], blocked: boolean, blockedName: string | null }}
+ */
+function resolveScope(q, data, students = STUDENTS, options = {}) {
+  const profile = options.profile ?? null;
+  const role = profile?.role ?? null;
+  const scopedId = scopedStudentId(profile);
+  const visibleIds = profile
+    ? visibleStudentIds(profile, students, options.assignedIds ?? null)
+    : students.map((s) => s.id);
+  const visible = new Set(visibleIds);
+  const context = options.context ?? {};
+
+  /** @type {{ id: string, name: string, grade: string } | null} */
+  let student = null;
+  let blocked = false;
+  /** @type {string | null} */
+  let blockedName = null;
+  const explicit = findStudent(q, students);
+  if (explicit) {
+    if (visible.has(explicit.id)) {
+      student = explicit;
+    } else {
+      blocked = true;
+      blockedName = explicit.name;
+    }
+  } else if (selfRefers(q) && scopedId && visible.has(scopedId)) {
+    student = studentById(scopedId, students);
+  } else if (pronounRefers(q) && context.studentId && visible.has(context.studentId)) {
+    student = studentById(context.studentId, students);
+  } else if ((role === 'student' || role === 'parent') && scopedId && visible.has(scopedId)) {
+    // A signed-in student or parent asking anything without naming
+    // someone is asking about themselves (or their child).
+    student = studentById(scopedId, students);
+  }
+
+  const subject = findSubject(q) ?? (thatRefers(q) ? (context.subject ?? null) : null);
+  // The conversation memory stores a topic by name only; map it back
+  // to its { topic, subject } pair before reusing it.
+  /** @type {{ topic: string, subject: string } | null} */
+  const contextTopic =
+    typeof context.topic === 'string'
+      ? (ALL_TOPICS.find((t) => t.topic === context.topic) ?? null)
+      : null;
+  const topic = findTopic(q) ?? (thatRefers(q) ? contextTopic : null);
+
+  return {
+    student,
+    studentExplicit: explicit !== null,
+    subject,
+    topic,
+    role,
+    scopedId,
+    visibleIds,
+    blocked,
+    blockedName
+  };
+}
+
+/**
+ * What this question talked about, for the conversation memory the
+ * component keeps between questions. Explicit mentions win; pronouns
+ * keep the previous student/subject/topic; a signed-in student or
+ * parent defaults to themselves (or their child).
+ * @param {string} question
+ * @param {ChatData} data
+ * @param {{ id: string, name: string, grade: string }[]} [students]
+ * @param {ChatOptions} [options]
+ * @returns {ChatContext}
+ */
+export function resolveChatContext(question, data, students = STUDENTS, options = {}) {
+  const scope = resolveScope(normalize(question), data, students, options);
+  const previous = options.context ?? {};
+  return {
+    studentId: scope.student?.id ?? previous.studentId ?? null,
+    subject: scope.subject ?? previous.subject ?? null,
+    topic: scope.topic?.topic ?? previous.topic ?? null
+  };
+}
+
+/**
+ * Privacy redirect for a student or parent asking about the class or
+ * another student. Teachers (and unsigned callers) never see this.
+ * @param {string | null} role
+ * @returns {string}
+ */
+function privacyRedirect(role) {
+  if (role === 'parent') {
+    return "I can only show your linked child's data here — ask about them, like \"my child's weak subjects\" or \"teacher feedback for my child\".";
+  }
+  return 'I can only show your own data here — ask about yourself, like "my weak subjects" or "my Pre-Board score".';
+}
+
+/** Message when a signed-in student/parent has no student linked yet.
+ * @param {string | null} role */
+function unlinkedMessage(role) {
+  if (role === 'parent') {
+    return 'No child is linked to this account yet, so there is nothing to show. Ask your teacher or school admin to link your child to this account.';
+  }
+  return 'No student is linked to this account yet, so there is nothing to show. Ask your teacher or school admin to link your student record to this account.';
+}
+
+/**
+ * @param {import('./profile.js').ClassifiedMistake[]} mistakes
+ * @param {string} studentId
+ * @returns {{ subject: string, count: number, marksLost: number }[]}
+ */
+function subjectBreakdown(mistakes, studentId) {
+  const bySubject = new Map();
+  for (const m of mistakes.filter((x) => x.studentId === studentId)) {
+    const row = bySubject.get(m.subject) ?? { count: 0, marksLost: 0 };
+    row.count += 1;
+    row.marksLost += m.marksLost;
+    bySubject.set(m.subject, row);
+  }
+  return [...bySubject.entries()]
+    .map(([subject, row]) => ({ subject, ...row }))
+    .sort((a, b) => b.marksLost - a.marksLost);
+}
+
+/**
+ * @param {import('./profile.js').ClassifiedMistake[]} mistakes
+ * @param {string} studentId
+ * @param {string} testId
+ * @returns {{ count: number, marksLost: number, score: number }}
+ */
+function testScore(mistakes, studentId, testId) {
+  const rows = mistakes.filter((m) => m.studentId === studentId && m.testId === testId);
+  const marksLost = rows.reduce((s, m) => s + m.marksLost, 0);
+  const total = TESTS.find((t) => t.id === testId)?.totalMarks ?? 240;
+  return { count: rows.length, marksLost, score: total - marksLost };
+}
+
+/**
  * @param {import('./profile.js').ErrorProfile} profile
  * @param {string} name
  * @returns {string}
@@ -158,15 +414,358 @@ function profileAnswer(profile, name) {
 }
 
 /**
+ * Teacher feedback for the resolved student.
  * @param {string} q
  * @param {ChatData} data
+ * @param {ReturnType<typeof resolveScope>} scope
+ * @param {{ id: string, name: string, grade: string }[]} students
+ * @param {ChatOptions} options
+ * @returns {string | null}
+ */
+function feedbackAnswer(q, data, scope, students, options) {
+  if (!has(q, 'feedback', 'teacher said', 'teacher say', 'teacher told', 'what did the teacher')) {
+    return null;
+  }
+  if (scope.blocked) return privacyRedirect(scope.role);
+  if (!scope.student) {
+    if (scope.role === 'student' || scope.role === 'parent') return unlinkedMessage(scope.role);
+    // A teacher asking without naming a student gets the latest notes
+    // across the class instead of nothing.
+    const list = (options.feedback ?? []).filter((f) => scope.visibleIds.includes(f.studentId));
+    if (list.length === 0) return 'No teacher feedback has been written yet.';
+    const latest = list.slice(0, 2);
+    return (
+      'Latest teacher feedback: ' +
+      latest
+        .map(
+          (f) =>
+            `${studentById(f.studentId, students).name} — ${f.teacherName} (${shortDate(f.createdAt)}): ${f.body}`
+        )
+        .join(' ')
+    );
+  }
+  const rows = feedbackForStudent(options.feedback ?? [], scope.student.id);
+  if (rows.length === 0) {
+    return `No teacher feedback has been written for ${scope.student.name} yet.`;
+  }
+  const latest = rows.slice(0, 2);
+  return (
+    `Teacher feedback for ${scope.student.name}: ` +
+    latest
+      .map((f) => `${f.teacherName} (${shortDate(f.createdAt)}): ${f.body}`)
+      .join(' ')
+  );
+}
+
+/**
+ * What the resolved student should practise, from their real fix plan.
+ * @param {string} q
+ * @param {ChatData} data
+ * @param {ReturnType<typeof resolveScope>} scope
+ * @returns {string | null}
+ */
+function recommendAnswer(q, data, scope) {
+  if (
+    !has(
+      q,
+      'what should',
+      'practise',
+      'practice',
+      'focus on',
+      'how do i improve',
+      'how to improve',
+      'what to work on',
+      'how can i improve'
+    )
+  ) {
+    return null;
+  }
+  if (scope.blocked) return privacyRedirect(scope.role);
+  if (!scope.student) {
+    if (scope.role === 'student' || scope.role === 'parent') return unlinkedMessage(scope.role);
+    return 'Name a student first — for example, "What should Aarav practise?"';
+  }
+  const profile = errorProfile(data.mistakes, scope.student.id);
+  const plan = fixPlan(profile, data.mistakes);
+  const first = plan.steps[0];
+  if (!first) return `${scope.student.name} has no mistakes recorded, so there is nothing to practise yet.`;
+  return (
+    `${scope.student.name} should start with ${first.focus}: ` +
+    `${ERROR_TYPE_LABELS[first.errorType] ?? first.errorType}, ${first.mistakes} mistakes, ` +
+    `${first.marksLost} marks lost. ${first.sessionsPerWeek} sessions a week for ${first.weeks} weeks ` +
+    `recovers about ${num(first.estimatedRecovery)} marks at 70%. ` +
+    `In total, ${plan.totalRecoverable} marks are recoverable.`
+  );
+}
+
+/**
+ * Weak subjects / biggest weakness for the resolved student (or the
+ * class, for a teacher asking without naming a student).
+ * @param {string} q
+ * @param {ChatData} data
+ * @param {ReturnType<typeof resolveScope>} scope
+ * @returns {string | null}
+ */
+function weaknessAnswer(q, data, scope) {
+  if (!has(q, 'weak subject', 'weakest', 'biggest weakness', 'worst at', 'where do i lose', 'where does')) {
+    return null;
+  }
+  if (scope.blocked) return privacyRedirect(scope.role);
+  if (scope.student) {
+    const profile = errorProfile(data.mistakes, scope.student.id);
+    const subjects = subjectBreakdown(data.mistakes, scope.student.id).slice(0, 3);
+    const topTopic = profile.byTopic[0];
+    const lines = subjects.map((s) => `${s.subject} — ${s.count} mistakes, ${s.marksLost} marks lost`);
+    return (
+      `${scope.student.name}'s weak subjects: ${lines.join('; ')}. ` +
+      (topTopic
+        ? `Biggest weakness: ${topTopic.topic} (${topTopic.subject}) — ${topTopic.count} mistakes, ${topTopic.marksLost} marks lost. `
+        : '') +
+      `Top error type: ${ERROR_TYPE_LABELS[profile.topType] ?? profile.topType} (${profile.topTypeMarksLost} marks lost).`
+    );
+  }
+  if (scope.role === 'student' || scope.role === 'parent') return unlinkedMessage(scope.role);
+  const classSubjects = SUBJECTS.map((subject) => {
+    const ms = data.mistakes.filter((m) => m.subject === subject);
+    return {
+      subject,
+      count: ms.length,
+      marksLost: ms.reduce((s, m) => s + m.marksLost, 0)
+    };
+  })
+    .sort((a, b) => b.marksLost - a.marksLost)
+    .slice(0, 3);
+  return (
+    `Weakest subjects in the class: ${classSubjects
+      .map((s) => `${s.subject} — ${s.count} mistakes, ${s.marksLost} marks lost`)
+      .join('; ')}. Biggest weakness: ${data.kpis.topTopic} — ${data.kpis.topTopicMarksLost} marks lost.`
+  );
+}
+
+/**
+ * Mistakes the resolved student keeps repeating (topics with 3+
+ * mistakes), or the class repeat topics for a teacher.
+ * @param {string} q
+ * @param {ChatData} data
+ * @param {ReturnType<typeof resolveScope>} scope
+ * @returns {string | null}
+ */
+function repeatAnswer(q, data, scope) {
+  if (!has(q, 'repeat', 'repeated', 'keep making', 'again and again', 'same mistake')) {
+    return null;
+  }
+  if (scope.blocked) return privacyRedirect(scope.role);
+  if (scope.student) {
+    const profile = errorProfile(data.mistakes, scope.student.id);
+    const repeats = profile.byTopic.filter((t) => t.count >= 3);
+    if (repeats.length === 0) {
+      return `${scope.student.name} has no topic with 3 or more repeated mistakes.`;
+    }
+    return (
+      `${scope.student.name} keeps repeating: ${repeats
+        .map((t) => `${t.topic} (${t.subject}) — ${t.count} mistakes, ${t.marksLost} marks lost`)
+        .join('; ')}.`
+    );
+  }
+  if (scope.role === 'student' || scope.role === 'parent') return unlinkedMessage(scope.role);
+  const repeats = data.classProfile.byTopic.filter((t) => t.count >= 3);
+  if (repeats.length === 0) return 'No topic is repeated 3 or more times in the class.';
+  return (
+    `Repeated topics in the class: ${repeats
+      .map((t) => `${t.topic} (${t.subject}) — ${t.count} mistakes`)
+      .join('; ')}. ${data.kpis.repeatTopicCount} repeat topics in total.`
+  );
+}
+
+/**
+ * How the resolved student did in one test, or all their test scores.
+ * @param {string} q
+ * @param {ChatData} data
+ * @param {ReturnType<typeof resolveScope>} scope
+ * @returns {string | null}
+ */
+function testAnswer(q, data, scope) {
+  const test = findTest(q);
+  const wantsScores = has(q, 'test score', 'scores', 'how did', 'how was', 'result');
+  if (!test && !wantsScores) return null;
+  if (scope.blocked) return privacyRedirect(scope.role);
+  if (scope.student) {
+    // Local capture: the narrowing on scope.student does not survive
+    // inside the arrow function below.
+    const student = scope.student;
+    if (test) {
+      const row = testScore(data.mistakes, student.id, test.id);
+      const total = test.totalMarks;
+      return (
+        `${student.name} in ${test.name}: ${row.score}/${total} ` +
+        `(${row.count} mistakes, ${row.marksLost} marks lost).`
+      );
+    }
+    // "my total score" is a total, not the per-test list — let the
+    // score answer handle it.
+    if (has(q, 'total')) return null;
+    const scores = TESTS.map((t) => {
+      const row = testScore(data.mistakes, student.id, t.id);
+      return `${t.name} ${row.score}/${t.totalMarks}`;
+    });
+    return `${student.name}'s test scores: ${scores.join(', ')}.`;
+  }
+  if (scope.role === 'student' || scope.role === 'parent') return unlinkedMessage(scope.role);
+  if (test) {
+    const rows = data.mistakes.filter((m) => m.testId === test.id);
+    const marks = rows.reduce((s, m) => s + m.marksLost, 0);
+    return `${test.name}: ${rows.length} mistakes, ${marks} marks lost across the class.`;
+  }
+  return null;
+}
+
+/**
+ * Total score for the resolved student across all tests.
+ * @param {string} q
+ * @param {ChatData} data
+ * @param {ReturnType<typeof resolveScope>} scope
+ * @returns {string | null}
+ */
+function scoreAnswer(q, data, scope) {
+  if (!has(q, 'score', 'total marks', 'marks scored')) return null;
+  if (scope.blocked) return privacyRedirect(scope.role);
+  if (!scope.student) {
+    if (scope.role === 'student' || scope.role === 'parent') return unlinkedMessage(scope.role);
+    return null;
+  }
+  const profile = errorProfile(data.mistakes, scope.student.id);
+  const total = TOTAL_POSSIBLE_MARKS - profile.totalMarksLost;
+  return (
+    `${scope.student.name}'s total score: ${num(total)}/${TOTAL_POSSIBLE_MARKS} ` +
+    `(${profile.totalMarksLost} marks lost from ${profile.totalMistakes} mistakes).`
+  );
+}
+
+/**
+ * Is the resolved student improving across tests?
+ * @param {string} q
+ * @param {ChatData} data
+ * @param {ReturnType<typeof resolveScope>} scope
+ * @returns {string | null}
+ */
+function progressAnswer(q, data, scope) {
+  if (!has(q, 'trend', 'improv', 'progress', 'getting better', 'getting worse', 'over time')) {
+    return null;
+  }
+  if (scope.blocked) return privacyRedirect(scope.role);
+  if (!scope.student) return null;
+  // Local capture: the narrowing on scope.student does not survive
+  // inside the arrow function below.
+  const student = scope.student;
+  const perTest = TESTS.map((t) => ({
+    name: t.name,
+    ...testScore(data.mistakes, student.id, t.id)
+  }));
+  const first = perTest[0];
+  const last = perTest[perTest.length - 1];
+  if (!first || !last) return null;
+  const verdict =
+    last.marksLost < first.marksLost
+      ? 'improving'
+      : last.marksLost > first.marksLost
+        ? 'getting worse'
+        : 'steady';
+  return (
+    `${scope.student.name}'s marks lost per test: ${perTest
+      .map((t) => `${t.name} ${t.marksLost}`)
+      .join(', ')}. ${verdict === 'improving' ? 'Improving' : verdict === 'getting worse' ? 'Getting worse' : 'Steady'} — ` +
+    `${first.name} ${first.marksLost} marks lost, latest ${last.name} ${last.marksLost} marks lost.`
+  );
+}
+
+/**
+ * One student in one subject — the entered detail, not the class total.
+ * @param {string} q
+ * @param {ChatData} data
+ * @param {ReturnType<typeof resolveScope>} scope
+ * @returns {string | null}
+ */
+function studentSubjectAnswer(q, data, scope) {
+  void q;
+  if (!scope.student || !scope.subject) return null;
+  if (scope.blocked) return privacyRedirect(scope.role);
+  // Local captures: the narrowing does not survive inside the arrow
+  // function below.
+  const student = scope.student;
+  const subject = scope.subject;
+  const rows = data.mistakes.filter(
+    (m) => m.studentId === student.id && m.subject === subject
+  );
+  const marks = rows.reduce((s, m) => s + m.marksLost, 0);
+  const byTopic = new Map();
+  for (const m of rows) {
+    const t = byTopic.get(m.topic) ?? { count: 0, marksLost: 0 };
+    t.count += 1;
+    t.marksLost += m.marksLost;
+    byTopic.set(m.topic, t);
+  }
+  const top = [...byTopic.entries()].sort((a, b) => b[1].marksLost - a[1].marksLost)[0];
+  const byType = new Map();
+  for (const m of rows) {
+    const t = byType.get(m.type) ?? { count: 0, marksLost: 0 };
+    t.count += 1;
+    t.marksLost += m.marksLost;
+    byType.set(m.type, t);
+  }
+  const topType = [...byType.entries()].sort((a, b) => b[1].marksLost - a[1].marksLost)[0];
+  return (
+    `${student.name} in ${subject}: ${rows.length} mistakes, ${marks} marks lost. ` +
+    (top ? `Top topic: ${top[0]} — ${top[1].count} mistakes, ${top[1].marksLost} marks lost. ` : '') +
+    (topType
+      ? `Top error type here: ${ERROR_TYPE_LABELS[topType[0]] ?? topType[0]} — ${topType[1].marksLost} marks lost.`
+      : '')
+  );
+}
+
+/**
+ * One student on one topic — the entered detail, not the class total.
+ * @param {string} q
+ * @param {ChatData} data
+ * @param {ReturnType<typeof resolveScope>} scope
+ * @returns {string | null}
+ */
+function studentTopicAnswer(q, data, scope) {
+  void q;
+  if (!scope.student || !scope.topic) return null;
+  if (scope.blocked) return privacyRedirect(scope.role);
+  // Local captures: the narrowing does not survive inside the arrow
+  // function below.
+  const student = scope.student;
+  const topic = scope.topic;
+  const rows = data.mistakes.filter(
+    (m) => m.studentId === student.id && m.topic === topic.topic
+  );
+  const marks = rows.reduce((s, m) => s + m.marksLost, 0);
+  const tests = [...new Set(rows.map((m) => testName(m.testId)))];
+  return (
+    `${student.name} — ${topic.topic} (${topic.subject}): ` +
+    `${rows.length} mistakes, ${marks} marks lost. ` +
+    (tests.length > 0 ? `Seen in: ${tests.join(', ')}.` : 'Not seen in any test yet.')
+  );
+}
+
+/**
+ * @param {string} q
+ * @param {ChatData} data
+ * @param {ReturnType<typeof resolveScope>} scope
  * @param {{ id: string, name: string, grade: string }[]} [students]
  * @returns {string | null}
  */
-function fixPlanAnswer(q, data, students = STUDENTS) {
+function fixPlanAnswer(q, data, scope, students = STUDENTS) {
   if (!has(q, 'fix plan', 'plan to fix', 'how to fix', 'how do i fix')) return null;
-  const worst = data.profiles.reduce((a, b) => (b.totalMarksLost > a.totalMarksLost ? b : a));
-  const student = findStudent(q, students) ?? studentById(worst.studentId, students);
+  if (scope.blocked) return privacyRedirect(scope.role);
+  if (!scope.student && (scope.role === 'student' || scope.role === 'parent')) {
+    return unlinkedMessage(scope.role);
+  }
+  const visibleProfiles = data.profiles.filter((p) => scope.visibleIds.includes(p.studentId));
+  if (visibleProfiles.length === 0) return 'No students are assigned to you yet.';
+  const worst = visibleProfiles.reduce((a, b) => (b.totalMarksLost > a.totalMarksLost ? b : a));
+  const student = scope.student ?? studentById(worst.studentId, students);
   const profile = errorProfile(data.mistakes, student.id);
   const plan = fixPlan(profile, data.mistakes);
   const steps = plan.steps
@@ -182,12 +781,14 @@ function fixPlanAnswer(q, data, students = STUDENTS) {
 /**
  * @param {string} q
  * @param {ChatData} data
+ * @param {ReturnType<typeof resolveScope>} scope
  * @param {{ id: string, name: string, grade: string }[]} [students]
  * @returns {string | null}
  */
-function simulationAnswer(q, data, students = STUDENTS) {
+function simulationAnswer(q, data, scope, students = STUDENTS) {
   if (!has(q, 'what if', 'simulat', 'fixes', 'fixed', 'fixing')) return null;
-  const student = findStudent(q, students);
+  if (scope.blocked) return privacyRedirect(scope.role);
+  const student = scope.student ?? findStudent(q, students);
   const type = findErrorType(q);
   if (!student || !type) return null;
   const sim = simulateFix(data.mistakes, student.id, type);
@@ -203,12 +804,14 @@ function simulationAnswer(q, data, students = STUDENTS) {
 /**
  * @param {string} q
  * @param {ChatData} data
+ * @param {ReturnType<typeof resolveScope>} scope
  * @param {{ id: string, name: string, grade: string }[]} [students]
  * @returns {string | null}
  */
-function compareAnswer(q, data, students = STUDENTS) {
+function compareAnswer(q, data, scope, students = STUDENTS) {
   if (!has(q, 'compare', 'vs class', 'versus', 'against the class')) return null;
-  const student = findStudent(q, students);
+  if (scope.blocked) return privacyRedirect(scope.role);
+  const student = scope.student ?? findStudent(q, students);
   if (!student) return null;
   const c = compareStudent(data.mistakes, student.id, students);
   return (
@@ -221,25 +824,57 @@ function compareAnswer(q, data, students = STUDENTS) {
 /**
  * @param {string} q
  * @param {ChatData} data
+ * @param {ReturnType<typeof resolveScope>} scope
+ * @returns {string | null}
+ */
+function studentAnswer(q, data, scope) {
+  if (scope.blocked) return privacyRedirect(scope.role);
+  const student = scope.student;
+  if (!student) return null;
+  // A signed-in student/parent always has a resolved student (themselves
+  // or their child), so a bare profile answer must only fire when the
+  // question actually asks for a profile — a name typed in, or words
+  // like "profile" / "my marks". Otherwise a question like
+  // "conceptual errors" would be swallowed by the profile answer
+  // instead of reaching the error-type answer.
+  const asksProfile =
+    scope.studentExplicit ||
+    has(q, 'profile', 'about me', 'who am i', 'my details', 'my marks', 'my performance', 'my report');
+  if (!asksProfile) return null;
+  return profileAnswer(errorProfile(data.mistakes, student.id), student.name);
+}
+
+/**
+ * Who loses the fewest marks — teacher-only.
+ * @param {string} q
+ * @param {ChatData} data
+ * @param {ReturnType<typeof resolveScope>} scope
  * @param {{ id: string, name: string, grade: string }[]} [students]
  * @returns {string | null}
  */
-function studentAnswer(q, data, students = STUDENTS) {
-  const student = findStudent(q, students);
-  if (!student) return null;
-  return profileAnswer(errorProfile(data.mistakes, student.id), student.name);
+function bestStudentAnswer(q, data, scope, students = STUDENTS) {
+  if (!has(q, 'fewest', 'least marks', 'best student', 'loses the least', 'lowest marks lost')) {
+    return null;
+  }
+  if (scope.role === 'student' || scope.role === 'parent') return privacyRedirect(scope.role);
+  const best = [...data.profiles].sort((a, b) => a.totalMarksLost - b.totalMarksLost)[0];
+  if (!best) return null;
+  const name = students.find((s) => s.id === best.studentId)?.name ?? best.studentId;
+  return `${name} loses the fewest marks: ${best.totalMarksLost} marks from ${best.totalMistakes} mistakes.`;
 }
 
 /**
  * @param {string} q
  * @param {ChatData} data
+ * @param {ReturnType<typeof resolveScope>} scope
  * @param {{ id: string, name: string, grade: string }[]} [students]
  * @returns {string | null}
  */
-function worstStudentAnswer(q, data, students = STUDENTS) {
+function worstStudentAnswer(q, data, scope, students = STUDENTS) {
   if (!has(q, 'worst', 'loses the most', 'most marks', 'biggest loser', 'struggling most')) {
     return null;
   }
+  if (scope.role === 'student' || scope.role === 'parent') return privacyRedirect(scope.role);
   const worst = [...data.profiles].sort((a, b) => b.totalMarksLost - a.totalMarksLost)[0];
   if (!worst) return null;
   const name = students.find((s) => s.id === worst.studentId)?.name ?? worst.studentId;
@@ -252,12 +887,22 @@ function worstStudentAnswer(q, data, students = STUDENTS) {
 /**
  * @param {string} q
  * @param {ChatData} data
+ * @param {ReturnType<typeof resolveScope>} scope
  * @param {{ id: string, name: string, grade: string }[]} [students]
  * @returns {string | null}
  */
-function errorTypeAnswer(q, data, students = STUDENTS) {
+function errorTypeAnswer(q, data, scope, students = STUDENTS) {
   const type = findErrorType(q);
   if (!type) return null;
+  if (scope.blocked) return privacyRedirect(scope.role);
+  if (scope.student) {
+    const profile = errorProfile(data.mistakes, scope.student.id);
+    const row = profile.byType[type] ?? { count: 0, marksLost: 0 };
+    return (
+      `${ERROR_TYPE_LABELS[type] ?? type} errors for ${scope.student.name}: ` +
+      `${row.count} mistakes, ${row.marksLost} marks lost.`
+    );
+  }
   const row = data.classProfile.byType[type] ?? { count: 0, marksLost: 0, sharePct: 0 };
   const worst = [...data.profiles].sort(
     (a, b) => (b.byType[type]?.marksLost ?? 0) - (a.byType[type]?.marksLost ?? 0)
@@ -276,11 +921,14 @@ function errorTypeAnswer(q, data, students = STUDENTS) {
 /**
  * @param {string} q
  * @param {ChatData} data
+ * @param {ReturnType<typeof resolveScope>} scope
  * @returns {string | null}
  */
-function subjectAnswer(q, data) {
+function subjectAnswer(q, data, scope) {
   const subject = findSubject(q);
   if (!subject) return null;
+  if (scope.blocked) return privacyRedirect(scope.role);
+  if (scope.student) return studentSubjectAnswer(q, data, scope);
   const rows = data.mistakes.filter((m) => m.subject === subject);
   const marks = rows.reduce((s, m) => s + m.marksLost, 0);
   const byTopic = new Map();
@@ -300,11 +948,14 @@ function subjectAnswer(q, data) {
 /**
  * @param {string} q
  * @param {ChatData} data
+ * @param {ReturnType<typeof resolveScope>} scope
  * @returns {string | null}
  */
-function topicAnswer(q, data) {
+function topicAnswer(q, data, scope) {
   const found = findTopic(q);
   if (!found) return null;
+  if (scope.blocked) return privacyRedirect(scope.role);
+  if (scope.student) return studentTopicAnswer(q, data, scope);
   const rows = data.mistakes.filter((m) => m.topic === found.topic);
   const marks = rows.reduce((s, m) => s + m.marksLost, 0);
   return `${found.topic} (${found.subject}): ${rows.length} mistakes, ${marks} marks lost across the class.`;
@@ -313,12 +964,15 @@ function topicAnswer(q, data) {
 /**
  * @param {string} q
  * @param {ChatData} data
+ * @param {ReturnType<typeof resolveScope>} scope
  * @returns {string | null}
  */
-function trendAnswer(q, data) {
+function trendAnswer(q, data, scope) {
   if (!has(q, 'trend', 'over time', 'per test', 'by test', 'getting better', 'getting worse')) {
     return null;
   }
+  if (scope.blocked) return privacyRedirect(scope.role);
+  if (scope.student) return progressAnswer(q, data, scope);
   const lines = data.trend.map((t) => `${testName(t.testId)} (${t.testId}) ${t.marksLost}`);
   const worst = [...data.trend].sort((a, b) => b.marksLost - a.marksLost)[0];
   return (
@@ -330,12 +984,18 @@ function trendAnswer(q, data) {
 /**
  * @param {string} q
  * @param {ChatData} data
+ * @param {ReturnType<typeof resolveScope>} scope
  * @returns {string | null}
  */
-function summaryAnswer(q, data) {
+function summaryAnswer(q, data, scope) {
   if (!has(q, 'summary', 'overview', 'class', 'how are we', 'how is the class', 'total')) {
     return null;
   }
+  if (scope.blocked) return privacyRedirect(scope.role);
+  if (scope.student) {
+    return profileAnswer(errorProfile(data.mistakes, scope.student.id), scope.student.name);
+  }
+  if (scope.role === 'student' || scope.role === 'parent') return unlinkedMessage(scope.role);
   const { kpis, classProfile } = data;
   return (
     `Class of ${kpis.totalStudents} students: ${kpis.totalMistakes} mistakes, ` +
@@ -355,27 +1015,47 @@ function summaryAnswer(q, data) {
  *   to answer about — defaults to the seeded STUDENTS, so existing
  *   callers (and the demo) are unchanged. Connected mode passes the
  *   roster loaded from Supabase.
+ * @param {ChatOptions} [options] signed-in profile, feedback, and the
+ *   conversation memory so follow-ups resolve to the same student.
  * @returns {string}
  */
-export function answerQuestion(question, data, students = STUDENTS) {
+export function answerQuestion(question, data, students = STUDENTS, options = {}) {
   const q = normalize(question);
+  const scope = resolveScope(q, data, students, options);
+  const who = scope.student ? scope.student.name : null;
   if (!q || /^(hi|hello|hey|namaste)\b/.test(q)) {
+    if (who) {
+      return `Hello ${who}! Ask about your weak subjects, your test scores, what to practise, or your teacher's feedback.`;
+    }
     return `Hello! ${data.kpis.totalStudents} students, ${data.kpis.totalMistakes} mistakes, ${data.kpis.totalMarksLost} marks lost (simulated). Ask about a student, a subject, a topic, a fix plan, or a simulation.`;
   }
   if (has(q, 'help', 'what can you')) {
+    if (scope.role === 'student' || scope.role === 'parent') {
+      return 'Try: "my weak subjects", "my Pre-Board score", "what should I practise?", "what did the teacher say about me?", "am I improving?", "my repeated mistakes".';
+    }
     return 'Try: "Aarav Sharma", "Who loses the most marks?", "Fix plan for Diya", "Compare Aarav", "What if Aarav fixes conceptual errors?", "Mathematics", "Algebra", "Trend".';
   }
   return (
-    fixPlanAnswer(q, data, students) ??
-    simulationAnswer(q, data, students) ??
-    compareAnswer(q, data, students) ??
-    worstStudentAnswer(q, data, students) ??
-    studentAnswer(q, data, students) ??
-    errorTypeAnswer(q, data, students) ??
-    subjectAnswer(q, data) ??
-    topicAnswer(q, data) ??
-    trendAnswer(q, data) ??
-    summaryAnswer(q, data) ??
-    'No match. Try asking about a student ("Aarav Sharma"), a subject ("Mathematics"), a topic ("Algebra"), a fix plan, a comparison, or a simulation.'
+    feedbackAnswer(q, data, scope, students, options) ??
+    recommendAnswer(q, data, scope) ??
+    weaknessAnswer(q, data, scope) ??
+    repeatAnswer(q, data, scope) ??
+    testAnswer(q, data, scope) ??
+    studentSubjectAnswer(q, data, scope) ??
+    studentTopicAnswer(q, data, scope) ??
+    scoreAnswer(q, data, scope) ??
+    progressAnswer(q, data, scope) ??
+    fixPlanAnswer(q, data, scope, students) ??
+    simulationAnswer(q, data, scope, students) ??
+    compareAnswer(q, data, scope, students) ??
+    bestStudentAnswer(q, data, scope, students) ??
+    worstStudentAnswer(q, data, scope, students) ??
+    studentAnswer(q, data, scope) ??
+    errorTypeAnswer(q, data, scope, students) ??
+    subjectAnswer(q, data, scope) ??
+    topicAnswer(q, data, scope) ??
+    trendAnswer(q, data, scope) ??
+    summaryAnswer(q, data, scope) ??
+    'No match. Try asking about a student ("Aarav Sharma"), a subject ("Mathematics"), a topic ("Algebra"), your own weak subjects ("my weak subjects"), a test ("my Pre-Board score"), or what to practise.'
   );
 }
