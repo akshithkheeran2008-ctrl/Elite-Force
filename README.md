@@ -170,9 +170,23 @@ mocked `fetch` (the unit tests use a stubbed fetch; the E2E spec answers
 `AI_NOT_CONFIGURED` body). The same handler ships as a Netlify function
 in `netlify/functions/gemini.js` if the deploy target ever changes.
 
+## Dataset
+
+The seeded demo data is visible as a dataset in [`dataset/`](dataset/) — generated from the app's own data, never hand-typed:
+
+- [`elite-force-dataset.json`](dataset/elite-force-dataset.json) — students, subjects, tests, topics, and all 165 mistakes with their classified error type.
+- [`elite-force-dataset.csv`](dataset/elite-force-dataset.csv) — one row per mistake, for spreadsheets and analysis.
+- [`dataset/README.md`](dataset/README.md) — schema, the two baked-in patterns (Aarav's Algebra, Diya's time pressure), and how classification works.
+
+Regenerate after any change to the seed data with `npm run export:dataset` (or `node scripts/export-dataset.mjs`).
+
 ## Project layout
 
 ```
+dataset/
+  elite-force-dataset.json   generated dataset (165 mistakes + roster)
+  elite-force-dataset.csv    one row per mistake
+  README.md                  schema + patterns
 src/
   data/index.js        seeded deterministic demo data (8 students, 6 subjects, 5 tests)
   services/

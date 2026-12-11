@@ -35,6 +35,7 @@
     "build": "vite build",
     "check": "node scripts/check.mjs",
     "check:budget": "node scripts/check-bundle-budget.mjs",
+    "export:dataset": "node scripts/export-dataset.mjs",
     "dev": "vite",
     "format": "prettier --check .",
     "format:fix": "prettier --write .",

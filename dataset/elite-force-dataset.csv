@@ -1,0 +1,166 @@
+id,studentId,studentName,subject,topic,testId,testName,date,question,marksLost,timeTakenSec,timeAllocatedSec,rushed,misread,knewConcept,slip,detail,errorType,confidence
+M-001,S01,Aarav Sharma,Computer Science,Loops,T1,Unit Test 1,2026-09-07,Q5,2,123,180,false,false,true,true,"Wrote the right answer, then changed it to a wrong one",careless,high
+M-002,S01,Aarav Sharma,English,Writing,T1,Unit Test 1,2026-09-07,Q9,3,64,180,true,false,true,true,Rushed the final step and miscalculated,time-pressure,high
+M-003,S01,Aarav Sharma,Computer Science,Loops,T1,Unit Test 1,2026-09-07,Q6,1,34,180,true,false,true,true,Left the working half-finished as time ran out,time-pressure,high
+M-004,S01,Aarav Sharma,Biology,Human Physiology,T1,Unit Test 1,2026-09-07,Q17,2,145,180,false,false,true,true,"Wrote the right answer, then changed it to a wrong one",careless,high
+M-005,S01,Aarav Sharma,Mathematics,Algebra,T1,Unit Test 1,2026-09-07,Q1,3,161,180,false,false,false,false,Confused factorisation with expansion,conceptual,high
+M-006,S01,Aarav Sharma,Mathematics,Algebra,T1,Unit Test 1,2026-09-07,Q14,3,144,180,false,false,false,false,"Solved x^2 = 16 as x = 4 only, missing x = -4",conceptual,high
+M-007,S01,Aarav Sharma,Chemistry,Periodic Table,T2,Unit Test 2,2026-09-28,Q18,3,38,180,true,false,true,true,Rushed the final step and miscalculated,time-pressure,high
+M-008,S01,Aarav Sharma,Physics,Electricity,T2,Unit Test 2,2026-09-28,Q18,2,50,180,true,false,true,true,Rushed the final step and miscalculated,time-pressure,high
+M-009,S01,Aarav Sharma,Physics,Electricity,T2,Unit Test 2,2026-09-28,Q15,4,126,180,false,false,false,false,Used the wrong formula for this topic,conceptual,high
+M-010,S01,Aarav Sharma,English,Vocabulary,T2,Unit Test 2,2026-09-28,Q10,1,52,180,true,false,true,true,Rushed the final step and miscalculated,time-pressure,high
+M-011,S01,Aarav Sharma,Mathematics,Algebra,T2,Unit Test 2,2026-09-28,Q6,3,153,180,false,false,false,false,Treated (a+b)^2 as a^2 + b^2,conceptual,high
+M-012,S01,Aarav Sharma,Mathematics,Algebra,T2,Unit Test 2,2026-09-28,Q4,3,173,180,false,false,false,false,Cancelled terms across a sum instead of a product,conceptual,high
+M-013,S01,Aarav Sharma,Biology,Plant Biology,T3,Mid-Term,2026-10-19,Q16,3,61,180,true,false,true,true,Skipped the checking step to save time,time-pressure,high
+M-014,S01,Aarav Sharma,Biology,Human Physiology,T3,Mid-Term,2026-10-19,Q7,1,29,180,true,false,true,true,Skipped the checking step to save time,time-pressure,high
+M-015,S01,Aarav Sharma,Chemistry,Carbon Compounds,T3,Mid-Term,2026-10-19,Q14,2,161,180,false,false,true,true,"Wrote the right answer, then changed it to a wrong one",careless,high
+M-016,S01,Aarav Sharma,English,Reading Comprehension,T3,Mid-Term,2026-10-19,Q6,1,58,180,true,false,true,true,Left the working half-finished as time ran out,time-pressure,high
+M-017,S01,Aarav Sharma,Mathematics,Algebra,T3,Mid-Term,2026-10-19,Q5,3,152,180,false,false,false,false,"Solved x^2 = 16 as x = 4 only, missing x = -4",conceptual,high
+M-018,S01,Aarav Sharma,Mathematics,Algebra,T3,Mid-Term,2026-10-19,Q1,3,164,180,false,false,false,false,Used a linear method on a quadratic equation,conceptual,high
+M-019,S01,Aarav Sharma,Biology,Plant Biology,T4,Unit Test 3,2026-11-09,Q2,3,178,180,false,false,false,false,Used the wrong formula for this topic,conceptual,high
+M-020,S01,Aarav Sharma,Computer Science,Loops,T4,Unit Test 3,2026-11-09,Q18,2,111,180,false,false,true,true,Missed a zero when copying the answer,careless,high
+M-021,S01,Aarav Sharma,English,Vocabulary,T4,Unit Test 3,2026-11-09,Q4,2,165,180,false,false,false,false,Applied the rule to the wrong case,conceptual,high
+M-022,S01,Aarav Sharma,Mathematics,Algebra,T4,Unit Test 3,2026-11-09,Q10,3,139,180,false,false,false,false,Started from a wrong first principle,conceptual,high
+M-023,S01,Aarav Sharma,Mathematics,Algebra,T4,Unit Test 3,2026-11-09,Q15,3,173,180,false,false,false,false,Cancelled terms across a sum instead of a product,conceptual,high
+M-024,S01,Aarav Sharma,Mathematics,Algebra,T4,Unit Test 3,2026-11-09,Q10,3,151,180,false,false,false,false,Confused factorisation with expansion,conceptual,high
+M-025,S01,Aarav Sharma,Biology,Human Physiology,T5,Pre-Board,2026-11-30,Q16,3,37,180,true,false,true,true,Left the working half-finished as time ran out,time-pressure,high
+M-026,S01,Aarav Sharma,Mathematics,Arithmetic,T5,Pre-Board,2026-11-30,Q1,2,159,180,false,false,false,false,Mixed up two similar-looking concepts,conceptual,high
+M-027,S01,Aarav Sharma,Physics,Heat,T5,Pre-Board,2026-11-30,Q18,2,145,180,false,false,true,true,Missed a zero when copying the answer,careless,high
+M-028,S01,Aarav Sharma,Physics,Heat,T5,Pre-Board,2026-11-30,Q17,1,42,180,true,false,true,true,Rushed the final step and miscalculated,time-pressure,high
+M-029,S01,Aarav Sharma,Mathematics,Algebra,T5,Pre-Board,2026-11-30,Q1,3,163,180,false,false,false,false,Used a linear method on a quadratic equation,conceptual,high
+M-030,S01,Aarav Sharma,Mathematics,Algebra,T5,Pre-Board,2026-11-30,Q13,3,145,180,false,false,false,false,Treated (a+b)^2 as a^2 + b^2,conceptual,high
+M-031,S02,Diya Patel,Computer Science,Python Basics,T1,Unit Test 1,2026-09-07,Q17,1,136,180,false,false,true,true,"Wrote the right answer, then changed it to a wrong one",careless,high
+M-032,S02,Diya Patel,English,Vocabulary,T1,Unit Test 1,2026-09-07,Q17,1,124,180,false,false,true,true,Missed a zero when copying the answer,careless,high
+M-033,S02,Diya Patel,Biology,Life Processes,T1,Unit Test 1,2026-09-07,Q9,1,58,180,true,false,true,true,Skipped the checking step to save time,time-pressure,high
+M-034,S02,Diya Patel,Physics,Force,T1,Unit Test 1,2026-09-07,Q13,2,127,180,false,false,true,true,Copied the number wrong from the previous line,careless,high
+M-035,S02,Diya Patel,Mathematics,Algebra,T1,Unit Test 1,2026-09-07,Q13,2,33,180,true,false,true,true,Wrote -3 + 5 as -8,time-pressure,high
+M-036,S02,Diya Patel,Mathematics,Algebra,T1,Unit Test 1,2026-09-07,Q13,2,38,180,true,false,true,true,Sign flipped in the second step of the working,time-pressure,high
+M-037,S02,Diya Patel,English,Reading Comprehension,T2,Unit Test 2,2026-09-28,Q3,4,156,180,false,false,false,false,Applied the rule to the wrong case,conceptual,high
+M-038,S02,Diya Patel,Computer Science,Conditionals,T2,Unit Test 2,2026-09-28,Q3,3,27,180,true,false,true,true,Rushed the final step and miscalculated,time-pressure,high
+M-039,S02,Diya Patel,English,Vocabulary,T2,Unit Test 2,2026-09-28,Q7,3,59,180,true,false,true,true,Left the working half-finished as time ran out,time-pressure,high
+M-040,S02,Diya Patel,Biology,Human Physiology,T2,Unit Test 2,2026-09-28,Q18,1,41,180,true,false,true,true,Skipped the checking step to save time,time-pressure,high
+M-041,S02,Diya Patel,Mathematics,Algebra,T2,Unit Test 2,2026-09-28,Q6,2,46,180,true,false,true,true,Dropped a minus sign when transposing,time-pressure,high
+M-042,S02,Diya Patel,Mathematics,Algebra,T2,Unit Test 2,2026-09-28,Q6,2,44,180,true,false,true,true,Added instead of subtracting a negative term,time-pressure,high
+M-043,S02,Diya Patel,Chemistry,Periodic Table,T3,Mid-Term,2026-10-19,Q17,2,168,180,false,false,true,true,"Wrote the right answer, then changed it to a wrong one",careless,high
+M-044,S02,Diya Patel,Biology,Plant Biology,T3,Mid-Term,2026-10-19,Q3,1,38,180,true,false,true,true,Rushed the final step and miscalculated,time-pressure,high
+M-045,S02,Diya Patel,Biology,Human Physiology,T3,Mid-Term,2026-10-19,Q14,1,153,180,false,false,true,true,Missed a zero when copying the answer,careless,high
+M-046,S02,Diya Patel,Chemistry,Acids & Bases,T3,Mid-Term,2026-10-19,Q6,3,166,180,false,false,false,false,Applied the rule to the wrong case,conceptual,high
+M-047,S02,Diya Patel,Mathematics,Algebra,T3,Mid-Term,2026-10-19,Q14,2,54,180,true,false,true,true,Sign flipped in the second step of the working,time-pressure,high
+M-048,S02,Diya Patel,Mathematics,Algebra,T3,Mid-Term,2026-10-19,Q17,2,30,180,true,false,true,true,Lost the negative sign in the final answer,time-pressure,high
+M-049,S02,Diya Patel,English,Vocabulary,T4,Unit Test 3,2026-11-09,Q12,1,43,180,true,false,true,true,Skipped the checking step to save time,time-pressure,high
+M-050,S02,Diya Patel,Biology,Heredity,T4,Unit Test 3,2026-11-09,Q16,1,119,180,false,true,true,false,Used cm instead of m — missed the unit in the question,misreading,high
+M-051,S02,Diya Patel,Biology,Ecology,T4,Unit Test 3,2026-11-09,Q4,3,125,180,false,false,false,false,Used the wrong formula for this topic,conceptual,high
+M-052,S02,Diya Patel,Chemistry,Acids & Bases,T4,Unit Test 3,2026-11-09,Q6,3,55,180,true,false,true,true,Rushed the final step and miscalculated,time-pressure,high
+M-053,S02,Diya Patel,Mathematics,Algebra,T4,Unit Test 3,2026-11-09,Q1,2,48,180,true,false,true,true,Added instead of subtracting a negative term,time-pressure,high
+M-054,S02,Diya Patel,Mathematics,Algebra,T4,Unit Test 3,2026-11-09,Q14,2,34,180,true,false,true,true,Wrote -3 + 5 as -8,time-pressure,high
+M-055,S02,Diya Patel,English,Grammar,T5,Pre-Board,2026-11-30,Q18,1,110,180,false,false,true,true,Missed a zero when copying the answer,careless,high
+M-056,S02,Diya Patel,Physics,Force,T5,Pre-Board,2026-11-30,Q5,2,45,180,true,false,true,true,Skipped the checking step to save time,time-pressure,high
+M-057,S02,Diya Patel,Biology,Plant Biology,T5,Pre-Board,2026-11-30,Q14,3,120,180,false,true,true,false,Used cm instead of m — missed the unit in the question,misreading,high
+M-058,S02,Diya Patel,Physics,Heat,T5,Pre-Board,2026-11-30,Q17,1,64,180,true,false,true,true,Left the working half-finished as time ran out,time-pressure,high
+M-059,S02,Diya Patel,Mathematics,Algebra,T5,Pre-Board,2026-11-30,Q1,2,54,180,true,false,true,true,Lost the negative sign in the final answer,time-pressure,high
+M-060,S02,Diya Patel,Mathematics,Algebra,T5,Pre-Board,2026-11-30,Q1,2,49,180,true,false,true,true,Dropped a minus sign when transposing,time-pressure,high
+M-061,S03,Kabir Singh,Physics,Force,T1,Unit Test 1,2026-09-07,Q12,4,165,180,false,false,false,false,Applied the rule to the wrong case,conceptual,high
+M-062,S03,Kabir Singh,Physics,Light,T1,Unit Test 1,2026-09-07,Q13,2,128,180,false,false,true,true,Missed a zero when copying the answer,careless,high
+M-063,S03,Kabir Singh,English,Literature,T1,Unit Test 1,2026-09-07,Q6,1,134,180,false,false,true,true,Copied the number wrong from the previous line,careless,high
+M-064,S03,Kabir Singh,English,Writing,T1,Unit Test 1,2026-09-07,Q17,2,165,180,false,false,false,false,Used the wrong formula for this topic,conceptual,high
+M-065,S03,Kabir Singh,Chemistry,Periodic Table,T2,Unit Test 2,2026-09-28,Q13,3,122,180,false,true,true,false,Used cm instead of m — missed the unit in the question,misreading,high
+M-066,S03,Kabir Singh,English,Literature,T2,Unit Test 2,2026-09-28,Q13,4,139,180,false,false,false,false,Applied the rule to the wrong case,conceptual,high
+M-067,S03,Kabir Singh,Mathematics,Trigonometry,T2,Unit Test 2,2026-09-28,Q7,2,142,180,false,true,true,false,Answered for the wrong quantity asked in the question,misreading,high
+M-068,S03,Kabir Singh,Computer Science,Loops,T3,Mid-Term,2026-10-19,Q17,2,102,180,false,false,true,true,Copied the number wrong from the previous line,careless,high
+M-069,S03,Kabir Singh,Biology,Life Processes,T3,Mid-Term,2026-10-19,Q13,4,134,180,false,false,false,false,Mixed up two similar-looking concepts,conceptual,high
+M-070,S03,Kabir Singh,Computer Science,Data Types,T3,Mid-Term,2026-10-19,Q16,2,169,180,false,false,true,true,Arithmetic slip in the last step,careless,high
+M-071,S03,Kabir Singh,Biology,Plant Biology,T3,Mid-Term,2026-10-19,Q16,2,91,180,false,false,true,true,Arithmetic slip in the last step,careless,high
+M-072,S03,Kabir Singh,Chemistry,Mole Concept,T4,Unit Test 3,2026-11-09,Q11,2,38,180,true,false,true,true,Skipped the checking step to save time,time-pressure,high
+M-073,S03,Kabir Singh,English,Writing,T4,Unit Test 3,2026-11-09,Q3,1,33,180,true,false,true,true,Rushed the final step and miscalculated,time-pressure,high
+M-074,S03,Kabir Singh,Mathematics,Arithmetic,T4,Unit Test 3,2026-11-09,Q2,2,175,180,false,false,false,false,Mixed up two similar-looking concepts,conceptual,high
+M-075,S03,Kabir Singh,English,Writing,T5,Pre-Board,2026-11-30,Q1,1,38,180,true,false,true,true,Left the working half-finished as time ran out,time-pressure,high
+M-076,S03,Kabir Singh,Biology,Ecology,T5,Pre-Board,2026-11-30,Q15,1,151,180,false,false,true,true,"Wrote the right answer, then changed it to a wrong one",careless,high
+M-077,S03,Kabir Singh,Mathematics,Trigonometry,T5,Pre-Board,2026-11-30,Q11,2,92,180,false,false,true,true,Copied the number wrong from the previous line,careless,high
+M-078,S04,Ananya Iyer,Computer Science,Data Types,T1,Unit Test 1,2026-09-07,Q11,1,124,180,false,false,true,true,"Wrote the right answer, then changed it to a wrong one",careless,high
+M-079,S04,Ananya Iyer,Mathematics,Geometry,T1,Unit Test 1,2026-09-07,Q9,2,140,180,false,false,true,true,"Wrote the right answer, then changed it to a wrong one",careless,high
+M-080,S04,Ananya Iyer,Mathematics,Statistics,T1,Unit Test 1,2026-09-07,Q15,4,155,180,false,false,false,false,Applied the rule to the wrong case,conceptual,high
+M-081,S04,Ananya Iyer,English,Reading Comprehension,T1,Unit Test 1,2026-09-07,Q11,2,93,180,false,false,true,true,Missed a zero when copying the answer,careless,high
+M-082,S04,Ananya Iyer,Physics,Electricity,T2,Unit Test 2,2026-09-28,Q12,1,147,180,false,false,true,true,"Wrote the right answer, then changed it to a wrong one",careless,high
+M-083,S04,Ananya Iyer,Physics,Force,T2,Unit Test 2,2026-09-28,Q13,3,32,180,true,false,true,true,Left the working half-finished as time ran out,time-pressure,high
+M-084,S04,Ananya Iyer,Mathematics,Algebra,T2,Unit Test 2,2026-09-28,Q16,1,32,180,true,false,true,true,Rushed the final step and miscalculated,time-pressure,high
+M-085,S04,Ananya Iyer,Chemistry,Carbon Compounds,T3,Mid-Term,2026-10-19,Q11,2,120,180,false,false,true,true,"Wrote the right answer, then changed it to a wrong one",careless,high
+M-086,S04,Ananya Iyer,English,Literature,T3,Mid-Term,2026-10-19,Q3,4,174,180,false,false,false,false,Used the wrong formula for this topic,conceptual,high
+M-087,S04,Ananya Iyer,Biology,Plant Biology,T3,Mid-Term,2026-10-19,Q4,2,42,180,true,false,true,true,Left the working half-finished as time ran out,time-pressure,high
+M-088,S04,Ananya Iyer,Chemistry,Periodic Table,T3,Mid-Term,2026-10-19,Q17,1,65,180,true,false,true,true,Rushed the final step and miscalculated,time-pressure,high
+M-089,S04,Ananya Iyer,Computer Science,Loops,T4,Unit Test 3,2026-11-09,Q5,1,107,180,false,false,true,true,Missed a zero when copying the answer,careless,high
+M-090,S04,Ananya Iyer,Computer Science,Loops,T4,Unit Test 3,2026-11-09,Q15,2,48,180,true,false,true,true,Skipped the checking step to save time,time-pressure,high
+M-091,S04,Ananya Iyer,English,Reading Comprehension,T4,Unit Test 3,2026-11-09,Q14,1,132,180,false,false,true,true,Arithmetic slip in the last step,careless,high
+M-092,S04,Ananya Iyer,Chemistry,Chemical Reactions,T5,Pre-Board,2026-11-30,Q14,1,159,180,false,false,true,true,Arithmetic slip in the last step,careless,high
+M-093,S04,Ananya Iyer,Biology,Heredity,T5,Pre-Board,2026-11-30,Q13,3,173,180,false,false,false,false,Applied the rule to the wrong case,conceptual,high
+M-094,S04,Ananya Iyer,Computer Science,Data Types,T5,Pre-Board,2026-11-30,Q13,3,52,180,true,false,true,true,Rushed the final step and miscalculated,time-pressure,high
+M-095,S04,Ananya Iyer,Computer Science,Data Types,T5,Pre-Board,2026-11-30,Q14,1,81,180,false,false,true,true,Arithmetic slip in the last step,careless,high
+M-096,S05,Rohan Mehta,English,Literature,T1,Unit Test 1,2026-09-07,Q1,3,26,180,true,false,true,true,Rushed the final step and miscalculated,time-pressure,high
+M-097,S05,Rohan Mehta,Physics,Motion,T1,Unit Test 1,2026-09-07,Q4,2,120,180,false,false,true,true,Arithmetic slip in the last step,careless,high
+M-098,S05,Rohan Mehta,Physics,Heat,T1,Unit Test 1,2026-09-07,Q8,1,64,180,true,false,true,true,Skipped the checking step to save time,time-pressure,high
+M-099,S05,Rohan Mehta,Computer Science,File Handling,T1,Unit Test 1,2026-09-07,Q13,4,144,180,false,false,false,false,Applied the rule to the wrong case,conceptual,high
+M-100,S05,Rohan Mehta,Chemistry,Periodic Table,T2,Unit Test 2,2026-09-28,Q14,4,171,180,false,false,false,false,Applied the rule to the wrong case,conceptual,high
+M-101,S05,Rohan Mehta,Chemistry,Acids & Bases,T2,Unit Test 2,2026-09-28,Q17,2,128,180,false,false,true,true,"Wrote the right answer, then changed it to a wrong one",careless,high
+M-102,S05,Rohan Mehta,Physics,Light,T2,Unit Test 2,2026-09-28,Q6,1,141,180,false,false,true,true,Copied the number wrong from the previous line,careless,high
+M-103,S05,Rohan Mehta,Mathematics,Algebra,T3,Mid-Term,2026-10-19,Q10,3,130,180,false,true,true,false,Answered part (a) when the question asked for part (b),misreading,high
+M-104,S05,Rohan Mehta,Computer Science,Conditionals,T3,Mid-Term,2026-10-19,Q16,1,85,180,false,false,true,true,"Wrote the right answer, then changed it to a wrong one",careless,high
+M-105,S05,Rohan Mehta,Biology,Plant Biology,T3,Mid-Term,2026-10-19,Q6,1,155,180,false,true,true,false,Answered for the wrong quantity asked in the question,misreading,high
+M-106,S05,Rohan Mehta,English,Writing,T4,Unit Test 3,2026-11-09,Q7,2,109,180,false,false,true,true,Missed a zero when copying the answer,careless,high
+M-107,S05,Rohan Mehta,Mathematics,Statistics,T4,Unit Test 3,2026-11-09,Q15,2,117,180,false,false,true,true,Arithmetic slip in the last step,careless,high
+M-108,S05,Rohan Mehta,Biology,Life Processes,T4,Unit Test 3,2026-11-09,Q13,2,36,180,true,false,true,true,Left the working half-finished as time ran out,time-pressure,high
+M-109,S05,Rohan Mehta,Biology,Ecology,T5,Pre-Board,2026-11-30,Q16,1,108,180,false,false,true,true,Missed a zero when copying the answer,careless,high
+M-110,S05,Rohan Mehta,Mathematics,Arithmetic,T5,Pre-Board,2026-11-30,Q18,3,49,180,true,false,true,true,Rushed the final step and miscalculated,time-pressure,high
+M-111,S05,Rohan Mehta,Chemistry,Acids & Bases,T5,Pre-Board,2026-11-30,Q3,2,142,180,false,false,true,true,Missed a zero when copying the answer,careless,high
+M-112,S06,Meera Nair,Chemistry,Carbon Compounds,T1,Unit Test 1,2026-09-07,Q6,3,128,180,false,false,false,false,Started from a wrong first principle,conceptual,high
+M-113,S06,Meera Nair,Physics,Light,T1,Unit Test 1,2026-09-07,Q11,2,145,180,false,false,false,false,Started from a wrong first principle,conceptual,high
+M-114,S06,Meera Nair,Mathematics,Arithmetic,T1,Unit Test 1,2026-09-07,Q18,2,144,180,false,true,true,false,Used cm instead of m — missed the unit in the question,misreading,high
+M-115,S06,Meera Nair,Physics,Motion,T2,Unit Test 2,2026-09-28,Q17,4,160,180,false,false,false,false,Applied the rule to the wrong case,conceptual,high
+M-116,S06,Meera Nair,English,Grammar,T2,Unit Test 2,2026-09-28,Q3,3,42,180,true,false,true,true,Left the working half-finished as time ran out,time-pressure,high
+M-117,S06,Meera Nair,Biology,Plant Biology,T2,Unit Test 2,2026-09-28,Q2,4,120,180,false,false,false,false,Mixed up two similar-looking concepts,conceptual,high
+M-118,S06,Meera Nair,Computer Science,Python Basics,T2,Unit Test 2,2026-09-28,Q3,2,148,180,false,false,false,false,Started from a wrong first principle,conceptual,high
+M-119,S06,Meera Nair,English,Reading Comprehension,T3,Mid-Term,2026-10-19,Q15,3,154,180,false,false,false,false,Started from a wrong first principle,conceptual,high
+M-120,S06,Meera Nair,English,Literature,T3,Mid-Term,2026-10-19,Q8,1,35,180,true,false,true,true,Left the working half-finished as time ran out,time-pressure,high
+M-121,S06,Meera Nair,Biology,Life Processes,T3,Mid-Term,2026-10-19,Q9,3,124,180,false,false,false,false,Used the wrong formula for this topic,conceptual,high
+M-122,S06,Meera Nair,Computer Science,Data Types,T3,Mid-Term,2026-10-19,Q2,2,64,180,true,false,true,true,Left the working half-finished as time ran out,time-pressure,high
+M-123,S06,Meera Nair,Chemistry,Carbon Compounds,T4,Unit Test 3,2026-11-09,Q7,1,53,180,true,false,true,true,Rushed the final step and miscalculated,time-pressure,high
+M-124,S06,Meera Nair,Biology,Life Processes,T4,Unit Test 3,2026-11-09,Q11,3,167,180,false,false,false,false,Started from a wrong first principle,conceptual,high
+M-125,S06,Meera Nair,English,Vocabulary,T4,Unit Test 3,2026-11-09,Q17,3,32,180,true,false,true,true,Rushed the final step and miscalculated,time-pressure,high
+M-126,S06,Meera Nair,Chemistry,Mole Concept,T5,Pre-Board,2026-11-30,Q12,3,130,180,false,false,false,false,Mixed up two similar-looking concepts,conceptual,high
+M-127,S06,Meera Nair,Chemistry,Carbon Compounds,T5,Pre-Board,2026-11-30,Q8,3,34,180,true,false,true,true,Skipped the checking step to save time,time-pressure,high
+M-128,S06,Meera Nair,Physics,Motion,T5,Pre-Board,2026-11-30,Q5,4,124,180,false,false,false,false,Applied the rule to the wrong case,conceptual,high
+M-129,S06,Meera Nair,Mathematics,Statistics,T5,Pre-Board,2026-11-30,Q10,3,148,180,false,false,false,false,Mixed up two similar-looking concepts,conceptual,high
+M-130,S07,Arjun Reddy,Computer Science,Loops,T1,Unit Test 1,2026-09-07,Q9,1,146,180,false,true,true,false,"Missed the word ""not"" in the question stem",misreading,high
+M-131,S07,Arjun Reddy,Computer Science,Python Basics,T1,Unit Test 1,2026-09-07,Q10,3,42,180,true,false,true,true,Skipped the checking step to save time,time-pressure,high
+M-132,S07,Arjun Reddy,Biology,Life Processes,T1,Unit Test 1,2026-09-07,Q7,1,150,180,false,false,true,true,"Wrote the right answer, then changed it to a wrong one",careless,high
+M-133,S07,Arjun Reddy,English,Grammar,T1,Unit Test 1,2026-09-07,Q10,1,168,180,false,false,true,true,Missed a zero when copying the answer,careless,high
+M-134,S07,Arjun Reddy,Biology,Heredity,T2,Unit Test 2,2026-09-28,Q14,3,37,180,true,false,true,true,Rushed the final step and miscalculated,time-pressure,high
+M-135,S07,Arjun Reddy,English,Vocabulary,T2,Unit Test 2,2026-09-28,Q1,1,91,180,false,false,true,true,Copied the number wrong from the previous line,careless,high
+M-136,S07,Arjun Reddy,Biology,Plant Biology,T2,Unit Test 2,2026-09-28,Q3,3,59,180,true,false,true,true,Rushed the final step and miscalculated,time-pressure,high
+M-137,S07,Arjun Reddy,Mathematics,Trigonometry,T2,Unit Test 2,2026-09-28,Q7,1,116,180,false,true,true,false,Used cm instead of m — missed the unit in the question,misreading,high
+M-138,S07,Arjun Reddy,Chemistry,Carbon Compounds,T3,Mid-Term,2026-10-19,Q9,1,83,180,false,false,true,true,Missed a zero when copying the answer,careless,high
+M-139,S07,Arjun Reddy,Computer Science,Loops,T3,Mid-Term,2026-10-19,Q4,1,32,180,true,false,true,true,Skipped the checking step to save time,time-pressure,high
+M-140,S07,Arjun Reddy,Mathematics,Geometry,T3,Mid-Term,2026-10-19,Q2,3,170,180,false,false,false,false,Started from a wrong first principle,conceptual,high
+M-141,S07,Arjun Reddy,Chemistry,Carbon Compounds,T3,Mid-Term,2026-10-19,Q16,4,139,180,false,false,false,false,Mixed up two similar-looking concepts,conceptual,high
+M-142,S07,Arjun Reddy,Chemistry,Carbon Compounds,T4,Unit Test 3,2026-11-09,Q15,1,103,180,false,false,true,true,Copied the number wrong from the previous line,careless,high
+M-143,S07,Arjun Reddy,Computer Science,Python Basics,T4,Unit Test 3,2026-11-09,Q13,2,95,180,false,false,true,true,"Wrote the right answer, then changed it to a wrong one",careless,high
+M-144,S07,Arjun Reddy,Physics,Motion,T4,Unit Test 3,2026-11-09,Q18,2,132,180,false,false,true,true,"Wrote the right answer, then changed it to a wrong one",careless,high
+M-145,S07,Arjun Reddy,Computer Science,File Handling,T4,Unit Test 3,2026-11-09,Q11,2,102,180,false,false,true,true,"Wrote the right answer, then changed it to a wrong one",careless,high
+M-146,S07,Arjun Reddy,English,Reading Comprehension,T5,Pre-Board,2026-11-30,Q6,4,155,180,false,false,false,false,Applied the rule to the wrong case,conceptual,high
+M-147,S07,Arjun Reddy,Computer Science,Loops,T5,Pre-Board,2026-11-30,Q8,4,142,180,false,false,false,false,Mixed up two similar-looking concepts,conceptual,high
+M-148,S07,Arjun Reddy,Chemistry,Mole Concept,T5,Pre-Board,2026-11-30,Q11,2,110,180,false,false,true,true,Missed a zero when copying the answer,careless,high
+M-149,S08,Sara Khan,Physics,Force,T1,Unit Test 1,2026-09-07,Q14,2,155,180,false,false,false,false,Started from a wrong first principle,conceptual,high
+M-150,S08,Sara Khan,Computer Science,Python Basics,T1,Unit Test 1,2026-09-07,Q8,1,61,180,true,false,true,true,Rushed the final step and miscalculated,time-pressure,high
+M-151,S08,Sara Khan,Mathematics,Arithmetic,T1,Unit Test 1,2026-09-07,Q18,3,101,180,false,true,true,false,Answered part (a) when the question asked for part (b),misreading,high
+M-152,S08,Sara Khan,Computer Science,Data Types,T2,Unit Test 2,2026-09-28,Q2,2,161,180,false,false,true,true,"Wrote the right answer, then changed it to a wrong one",careless,high
+M-153,S08,Sara Khan,Physics,Force,T2,Unit Test 2,2026-09-28,Q6,3,159,180,false,false,false,false,Mixed up two similar-looking concepts,conceptual,high
+M-154,S08,Sara Khan,Computer Science,Data Types,T2,Unit Test 2,2026-09-28,Q8,2,152,180,false,false,false,false,Used the wrong formula for this topic,conceptual,high
+M-155,S08,Sara Khan,Biology,Life Processes,T3,Mid-Term,2026-10-19,Q13,1,93,180,false,false,true,true,Missed a zero when copying the answer,careless,high
+M-156,S08,Sara Khan,English,Grammar,T3,Mid-Term,2026-10-19,Q8,1,114,180,false,false,true,true,Missed a zero when copying the answer,careless,high
+M-157,S08,Sara Khan,Computer Science,Python Basics,T3,Mid-Term,2026-10-19,Q14,2,128,180,false,false,true,true,Arithmetic slip in the last step,careless,high
+M-158,S08,Sara Khan,Chemistry,Mole Concept,T4,Unit Test 3,2026-11-09,Q7,2,34,180,true,false,true,true,Skipped the checking step to save time,time-pressure,high
+M-159,S08,Sara Khan,Computer Science,Conditionals,T4,Unit Test 3,2026-11-09,Q9,1,29,180,true,false,true,true,Rushed the final step and miscalculated,time-pressure,high
+M-160,S08,Sara Khan,Physics,Motion,T4,Unit Test 3,2026-11-09,Q3,2,137,180,false,false,false,false,Used the wrong formula for this topic,conceptual,high
+M-161,S08,Sara Khan,Physics,Electricity,T4,Unit Test 3,2026-11-09,Q12,4,176,180,false,false,false,false,Started from a wrong first principle,conceptual,high
+M-162,S08,Sara Khan,Mathematics,Arithmetic,T5,Pre-Board,2026-11-30,Q1,3,137,180,false,false,false,false,Used the wrong formula for this topic,conceptual,high
+M-163,S08,Sara Khan,Physics,Force,T5,Pre-Board,2026-11-30,Q11,2,49,180,true,false,true,true,Left the working half-finished as time ran out,time-pressure,high
+M-164,S08,Sara Khan,English,Literature,T5,Pre-Board,2026-11-30,Q2,2,152,180,false,false,true,true,Copied the number wrong from the previous line,careless,high
+M-165,S08,Sara Khan,Computer Science,Conditionals,T5,Pre-Board,2026-11-30,Q7,1,96,180,false,false,true,true,Copied the number wrong from the previous line,careless,high
