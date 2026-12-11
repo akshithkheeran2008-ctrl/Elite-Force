@@ -50,8 +50,16 @@ afterEach(() => {
 });
 
 describe('demo login validation', () => {
-  it('accepts username 123456789 with password 0000', () => {
-    expect(validateDemoLogin('123456789', '0000').ok).toBe(true);
+  it('accepts username 123456789 with password 0000 as a student', () => {
+    const result = validateDemoLogin('123456789', '0000');
+    expect(result.ok).toBe(true);
+    expect(result.role).toBe('student');
+  });
+
+  it('accepts username teacher with password 0000 as the demo teacher', () => {
+    const result = validateDemoLogin('teacher', '0000');
+    expect(result.ok).toBe(true);
+    expect(result.role).toBe('teacher');
   });
 
   it('accepts a username with surrounding spaces', () => {
@@ -86,6 +94,12 @@ describe('demo user and profile', () => {
     expect(demoProfile().role).toBe('student');
     expect(demoProfile().id).toBe('demo-user');
   });
+
+  it('demo teacher preview is a teacher', async () => {
+    const { demoTeacherProfile, demoTeacherUser } = await import('../src/services/demoAuth.js');
+    expect(demoTeacherUser().email).toBe('teacher');
+    expect(demoTeacherProfile().role).toBe('teacher');
+  });
 });
 
 describe('demo login through AuthProvider', () => {
@@ -104,6 +118,21 @@ describe('demo login through AuthProvider', () => {
     expect(latest.isStudent).toBe(true);
     expect(latest.isTeacher).toBe(false);
     expect(hasDemoSession()).toBe(true);
+  });
+
+  it('signs in as the demo teacher preview with teacher access', async () => {
+    renderInto(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>
+    );
+    await act(async () => {
+      await latest.signInDemo('teacher', '0000');
+    });
+    expect(latest.user?.email).toBe('teacher');
+    expect(latest.role).toBe('teacher');
+    expect(latest.isTeacher).toBe(true);
+    expect(latest.isStudent).toBe(false);
   });
 
   it('rejects wrong credentials without signing in', async () => {
@@ -177,6 +206,23 @@ describe('demo login and teacher pages', () => {
     });
     expect(container.textContent).toContain('Teacher-only page');
     expect(container.textContent).not.toContain('Teacher content');
+  });
+
+  it('signed-in demo teacher sees the teacher page', async () => {
+    const { TeacherGate } = await import('../src/teacherRoutes.js');
+    renderInto(
+      <AuthProvider>
+        <TeacherGate>
+          <p>Teacher content</p>
+        </TeacherGate>
+        <Probe />
+      </AuthProvider>
+    );
+    await act(async () => {
+      await latest.signInDemo('teacher', '0000');
+    });
+    expect(container.textContent).toContain('Teacher content');
+    expect(container.textContent).not.toContain('Teacher-only page');
   });
 
   it('signed-out demo visitor still sees the demo teacher view', async () => {

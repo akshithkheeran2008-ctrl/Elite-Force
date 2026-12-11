@@ -12,6 +12,14 @@
 export const DEMO_USERNAME = '123456789';
 export const DEMO_PASSWORD = '0000';
 
+// Demo teacher preview: the only teacher sign-in that exists without
+// Supabase. It shows the teacher pages against the seeded demo class
+// so the portal can be tried end to end. Real teacher access (connected
+// mode) is granted by a school admin only — this login never touches
+// real data or real accounts.
+export const DEMO_TEACHER_USERNAME = 'teacher';
+export const DEMO_TEACHER_PASSWORD = '0000';
+
 const STORAGE_KEY = 'elite-force-demo-session';
 
 /**
@@ -19,16 +27,19 @@ const STORAGE_KEY = 'elite-force-demo-session';
  * password is compared exactly (no trimming — a password is typed).
  * @param {unknown} username
  * @param {unknown} password
- * @returns {{ ok: boolean, message: string }}
+ * @returns {{ ok: boolean, message: string, role: 'student' | 'teacher' | null }}
  */
 export function validateDemoLogin(username, password) {
   if (typeof username !== 'string' || typeof password !== 'string') {
-    return { ok: false, message: 'Enter your username and password.' };
+    return { ok: false, message: 'Enter your username and password.', role: null };
   }
-  if (username.trim() !== DEMO_USERNAME || password !== DEMO_PASSWORD) {
-    return { ok: false, message: 'Wrong username or password.' };
+  if (username.trim() === DEMO_USERNAME && password === DEMO_PASSWORD) {
+    return { ok: true, message: '', role: 'student' };
   }
-  return { ok: true, message: '' };
+  if (username.trim() === DEMO_TEACHER_USERNAME && password === DEMO_TEACHER_PASSWORD) {
+    return { ok: true, message: '', role: 'teacher' };
+  }
+  return { ok: false, message: 'Wrong username or password.', role: null };
 }
 
 /** @returns {import('./auth.js').AuthUser} */
@@ -47,20 +58,46 @@ export function demoProfile() {
   };
 }
 
-export function saveDemoSession() {
+/** @returns {import('./auth.js').AuthUser} */
+export function demoTeacherUser() {
+  return { id: 'demo-teacher', email: DEMO_TEACHER_USERNAME };
+}
+
+/** @returns {import('./auth.js').Profile} */
+export function demoTeacherProfile() {
+  return {
+    id: 'demo-teacher',
+    email: DEMO_TEACHER_USERNAME,
+    display_name: 'Demo Teacher',
+    role: 'teacher',
+    student_id: null
+  };
+}
+
+/** @param {'student' | 'teacher'} [role] */
+export function saveDemoSession(role = 'student') {
   try {
-    localStorage.setItem(STORAGE_KEY, '1');
+    localStorage.setItem(STORAGE_KEY, role);
   } catch {
     // Private mode / blocked storage: the session just won't survive a refresh.
   }
 }
 
-export function hasDemoSession() {
+/** @returns {'student' | 'teacher' | null} */
+export function getDemoSession() {
   try {
-    return localStorage.getItem(STORAGE_KEY) === '1';
+    const value = localStorage.getItem(STORAGE_KEY);
+    if (value === 'teacher') return 'teacher';
+    // '1' is the pre-teacher format: a student session.
+    if (value === 'student' || value === '1') return 'student';
+    return null;
   } catch {
-    return false;
+    return null;
   }
+}
+
+export function hasDemoSession() {
+  return getDemoSession() !== null;
 }
 
 export function clearDemoSession() {
