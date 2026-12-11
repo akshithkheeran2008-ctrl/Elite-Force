@@ -1,5 +1,7 @@
 # Elite Force — Learning from Failure: Mistake Analytics
 
+**Try it live:** [eliteforce-three.vercel.app/#/dashboard](https://eliteforce-three.vercel.app/#/dashboard)
+
 A mistake-analytics demo for students: classify every lost mark, find the
 repeating error, and fix the top one first. Built for the problem statement
 **"Learning from failure"** (mistake analytics).
