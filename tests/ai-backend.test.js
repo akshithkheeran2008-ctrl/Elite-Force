@@ -44,7 +44,7 @@ function geminiSuccess(text = 'AI answer here') {
 
 /** Server-shaped success body, as /api/gemini returns it to the browser. @param {string} [text] */
 function serverSuccess(text = 'AI answer here') {
-  return jsonResponse(200, { ok: true, text, model: 'gemini-2.0-flash' });
+  return jsonResponse(200, { ok: true, text, model: 'gemini-3.8-flash' });
 }
 
 /** Never wait on a retry backoff in tests. */
@@ -151,7 +151,7 @@ describe('handleAiRequest (serverless core)', () => {
     expect(result.status).toBe(200);
     expect(result.json.ok).toBe(true);
     expect(result.json.text).toBe('from string body');
-    expect(result.json.model).toBe('gemini-2.0-flash');
+    expect(result.json.model).toBe('gemini-3.8-flash');
     expect(result.json.usage).toEqual(
       expect.objectContaining({ totalTokenCount: 30 })
     );
@@ -164,7 +164,7 @@ describe('handleAiRequest (serverless core)', () => {
       { apiKey: TEST_KEY, fetchImpl, sleepImpl: noSleep }
     );
     expect(result.status).toBe(200);
-    expect(result.json).toEqual({ ok: true, text: 'trimmed answer', model: 'gemini-2.0-flash', usage: expect.any(Object) });
+    expect(result.json).toEqual({ ok: true, text: 'trimmed answer', model: 'gemini-3.8-flash', usage: expect.any(Object) });
     expect(JSON.stringify(result.json)).not.toContain('KEYMARKER');
   });
 
@@ -183,7 +183,7 @@ describe('handleAiRequest (serverless core)', () => {
       { method: 'POST', body: { task: 'tutor', input: 'hi' } },
       { apiKey: TEST_KEY, model: 'bad model!!/x?y=1', fetchImpl, sleepImpl: noSleep }
     );
-    expect(seenUrls[1]).toContain('gemini-2.0-flash');
+    expect(seenUrls[1]).toContain('gemini-3.8-flash');
   });
 
   it('retries once on 429 then succeeds', async () => {
@@ -425,7 +425,7 @@ describe('aiClient callGemini', () => {
     const result = await callGemini({ task: 'tutor', input: 'hello', fetchImpl });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     expect(result).toEqual(
-      expect.objectContaining({ ok: true, text: 'hello back', model: 'gemini-2.0-flash' })
+      expect.objectContaining({ ok: true, text: 'hello back', model: 'gemini-3.8-flash' })
     );
   });
 
@@ -550,14 +550,14 @@ describe('aiStore saveAiInteraction', () => {
       task: 'tutor',
       input: 'y'.repeat(600),
       outputText: 'answer',
-      model: 'gemini-2.0-flash'
+      model: 'gemini-3.8-flash'
     });
     expect(row).toEqual({
       user_id: 'user-1',
       task: 'tutor',
       input_summary: 'y'.repeat(500),
       output_text: 'answer',
-      model: 'gemini-2.0-flash'
+      model: 'gemini-3.8-flash'
     });
     expect(
       buildAiInteractionRow({ userId: '', task: 'tutor', input: 'hi' })

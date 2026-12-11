@@ -27,7 +27,7 @@ export const AI_TASKS = ['mistake-analysis', 'question-solve', 'tutor', 'study-p
 export const MAX_INPUT_CHARS = 4000;
 
 /** Fallback model when GEMINI_MODEL is unset. */
-export const DEFAULT_GEMINI_MODEL = 'gemini-2.0-flash';
+export const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
 
 /** Upstream call budget (ms). Matches the frontend client's timeout. */
 export const UPSTREAM_TIMEOUT_MS = 30000;

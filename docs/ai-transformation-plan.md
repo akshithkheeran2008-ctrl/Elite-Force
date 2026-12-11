@@ -182,7 +182,7 @@ only. The deterministic chatbot is unaffected — it never needed a key.
 No AI call is ever attempted without a key, and no error toast is shown
 for a missing key; the UI explains the state instead.
 
-**Cost/latency note:** model is `gemini-2.0-flash` (same as AURA).
+**Cost/latency note:** model is `gemini-3.8-flash` (gemini-2.0-flash was retired by Google — generateContent now returns 404 for it).
 Prompts are capped (profile aggregates + at most 10 recent mistakes;
 solver/tutor inputs capped by length in `aiClient.js`). The function
 rate-limits per user (20 calls/hour, best-effort in-memory counter in
