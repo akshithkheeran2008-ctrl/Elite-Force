@@ -45,6 +45,13 @@ export default defineConfig({
         // it stays cached across app deploys, and one chunk compresses
         // better than splitting icons across the lazy page chunks.
         manualChunks(id) {
+          // Supabase SDK stays in its own lazy chunk: it is only ever
+          // dynamically imported (src/services/supabase.js), so demo
+          // mode never downloads it. It must NOT fall into 'vendor',
+          // or the entry chunk would load it eagerly.
+          if (id.includes('@supabase/')) {
+            return 'supabase';
+          }
           if (id.includes('node_modules/')) {
             return 'vendor';
           }

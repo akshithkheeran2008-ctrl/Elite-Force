@@ -28,6 +28,8 @@ export default function AddMistakeForm() {
   const { addMistake } = useApp();
   const [form, setForm] = useState(EMPTY);
   const [result, setResult] = useState(/** @type {AddResult | null} */ (null));
+  const [formError, setFormError] = useState('');
+  const [saving, setSaving] = useState(false);
 
   function set(key, value) {
     setForm((f) => ({ ...f, [key]: value }));
@@ -35,8 +37,32 @@ export default function AddMistakeForm() {
 
   function submit(e) {
     e.preventDefault();
+    setFormError('');
+    setResult(null);
     const test = TESTS.find((t) => t.id === form.testId);
-    const out = addMistake({ ...form, date: test ? test.date : '2026-11-30' });
+    let out;
+    try {
+      // Demo mode returns the result synchronously; connected mode returns
+      // a promise that resolves only after the row is saved in Supabase.
+      out = addMistake({ ...form, date: test ? test.date : '2026-11-30' });
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Could not log the mistake.');
+      return;
+    }
+    if (out && typeof out.then === 'function') {
+      setSaving(true);
+      out
+        .then((resolved) => {
+          setResult(resolved);
+          setForm((f) => ({ ...EMPTY, studentId: f.studentId }));
+        })
+        .catch((err) => {
+          // The save failed, so nothing was appended — no fake success.
+          setFormError(err instanceof Error ? err.message : 'Could not save the mistake.');
+        })
+        .finally(() => setSaving(false));
+      return;
+    }
     setResult(out);
     setForm((f) => ({ ...EMPTY, studentId: f.studentId }));
   }
@@ -188,14 +214,12 @@ export default function AddMistakeForm() {
           </label>
         </fieldset>
         <div className="sm:col-span-2 lg:col-span-3">
-          <button
-            type="submit"
-            className="btn btn-cyan"
-          >
-            Log mistake &amp; classify
+          <button type="submit" className="btn btn-cyan" disabled={saving}>
+            {saving ? 'Saving…' : 'Log mistake & classify'}
           </button>
         </div>
       </form>
+      {formError ? <p className="mt-4 text-sm text-rose-300">{formError}</p> : null}
       {result ? (
         <p className="mt-4 flex flex-wrap items-center gap-2 rounded-lg bg-white/5 px-3 py-2 text-sm text-slate-300">
           Logged as {result.mistake.id} — classified <TypeBadge type={result.mistake.type} />

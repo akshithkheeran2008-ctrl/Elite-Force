@@ -70,8 +70,10 @@ describe('App smoke', () => {
     const el = renderApp('#/dashboard');
     const before = el.textContent;
     expect(before).toContain('165');
-    const form = el.querySelector('form');
-    expect(form).not.toBeNull();
+    const form = [...el.querySelectorAll('form')].find((f) =>
+      f.textContent.includes('Log mistake')
+    );
+    expect(form).not.toBeUndefined();
     act(() => {
       form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     });
