@@ -103,14 +103,27 @@
    transparent. The white base stays clean; the strongest spot is
    #F2EBFD, where near-black #211922 text still reads 14.73:1
    (passes 4.5:1). No fixed glow layers, no other gradients. */
+/* App shell background — white Pinterest base with a slight neon blue
+   wash: one soft violet-blue glow at the top-centre and one gentle
+   neon blue pool at the bottom-right. Both use large soft falloffs at
+   low opacity, so the page stays clean white and text stays readable:
+   the strongest spot composites to about #E9F1FE, near-black text on
+   it ≈ 15:1. */
 .app-bg {
   background-color: #ffffff;
-  background-image: radial-gradient(
-    ellipse 900px 520px at 50% 0%,
-    rgba(124, 58, 237, 0.1),
-    rgba(37, 99, 235, 0.08) 55%,
-    transparent 75%
-  );
+  background-image:
+    radial-gradient(
+      ellipse 900px 520px at 50% 0%,
+      rgba(124, 58, 237, 0.1),
+      rgba(37, 99, 235, 0.12) 55%,
+      transparent 75%
+    ),
+    radial-gradient(
+      ellipse 700px 420px at 88% 100%,
+      rgba(37, 99, 235, 0.14),
+      rgba(37, 99, 235, 0.05) 55%,
+      transparent 72%
+    );
 }
 
 /* Grid Background (used by boot screen + error state) — flat white.
