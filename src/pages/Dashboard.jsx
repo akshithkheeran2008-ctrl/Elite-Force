@@ -97,8 +97,8 @@ export default function Dashboard() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="font-display text-2xl font-bold text-[#211922]">Dashboard</h1>
-        <p className="mt-1 text-sm text-[rgba(33,25,34,0.6)]">
+        <h1 className="font-display text-2xl font-bold text-paper">Dashboard</h1>
+        <p className="mt-1 text-sm text-mist/70">
           {kpis.totalMistakes} recorded mistakes across {kpis.totalStudents} students,{' '}
           {SUBJECTS.length} subjects and {TESTS.length} tests. Measured from {mistakes.length}{' '}
           recorded mistakes — every number below recomputes from the mistake log, nothing is
@@ -112,46 +112,46 @@ export default function Dashboard() {
           value={kpis.totalStudents}
           sub="Class 10 demo cohort"
           icon={Users}
-          accent="text-[rgba(33,25,34,0.6)]"
+          accent="text-mist/70"
         />
         <StatCard
           label="Mistakes logged"
           value={kpis.totalMistakes}
           sub={`${kpis.avgMistakesPerStudent} per student on average`}
           icon={XCircle}
-          accent="text-[rgba(33,25,34,0.6)]"
+          accent="text-mist/70"
         />
         <StatCard
           label="Marks lost"
           value={kpis.totalMarksLost}
           sub={`${kpis.avgMarksLostPerStudent} per student on average`}
           icon={TrendingDown}
-          accent="text-[rgba(33,25,34,0.6)]"
+          accent="text-mist/70"
         />
         <StatCard
           label="Top error type"
           value={ERROR_TYPE_LABELS[kpis.topErrorType]}
           sub={`${kpis.topErrorTypeMarksLost} marks lost to it`}
           icon={AlertTriangle}
-          accent="text-[rgba(33,25,34,0.6)]"
+          accent="text-mist/70"
         />
         <StatCard
           label="Costliest topic"
           value={kpis.topTopic}
           sub={`${kpis.topTopicMarksLost} marks lost`}
           icon={BookOpen}
-          accent="text-[rgba(33,25,34,0.6)]"
+          accent="text-mist/70"
         />
         <StatCard
           label="Repeat topics"
           value={kpis.repeatTopicCount}
           sub="Topics seen 3+ times across the class"
           icon={Target}
-          accent="text-[rgba(33,25,34,0.6)]"
+          accent="text-mist/70"
         />
       </div>
 
-      <p className="text-xs text-[rgba(33,25,34,0.6)]">
+      <p className="text-xs text-mist/70">
         Measured from {mistakes.length} recorded mistakes. No estimates on this page.
       </p>
 
@@ -169,12 +169,12 @@ export default function Dashboard() {
               display={`${classProfile.byType[t].count} mistakes · ${classProfile.byType[t].marksLost} marks · ${classProfile.byType[t].sharePct}%`}
               barClass={
                 t === 'conceptual'
-                  ? 'bg-[#B42318]'
+                  ? 'bg-crimson'
                   : t === 'careless'
-                    ? 'bg-[#B54708]'
+                    ? 'bg-flame'
                     : t === 'time-pressure'
-                      ? 'bg-[#175CD3]'
-                      : 'bg-[#6941C6]'
+                      ? 'bg-aqua'
+                      : 'bg-royal'
               }
             />
           ))}
@@ -210,7 +210,7 @@ export default function Dashboard() {
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="text-xs uppercase tracking-wide text-[rgba(33,25,34,0.6)]">
+              <tr className="text-xs uppercase tracking-wide text-mist/70">
                 <th className="py-2">Student</th>
                 <th className="py-2">Mistakes</th>
                 <th className="py-2">Marks lost</th>
@@ -220,14 +220,14 @@ export default function Dashboard() {
             </thead>
             <tbody>
               {topStudents.map((p) => (
-                <tr key={p.studentId} className="border-t border-[#EFEFEF]">
-                  <td className="py-2 font-medium text-[#211922]">{studentName(p.studentId)}</td>
-                  <td className="py-2 font-mono text-[rgba(33,25,34,0.6)]">{p.totalMistakes}</td>
-                  <td className="py-2 font-mono text-[#211922]"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#B42318]" aria-hidden="true" />{p.totalMarksLost}</td>
+                <tr key={p.studentId} className="border-t border-mist/20">
+                  <td className="py-2 font-medium text-paper">{studentName(p.studentId)}</td>
+                  <td className="py-2 font-mono text-mist/70">{p.totalMistakes}</td>
+                  <td className="py-2 font-mono text-paper"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-crimson" aria-hidden="true" />{p.totalMarksLost}</td>
                   <td className="py-2">
                     <TypeBadge type={p.topType} />
                   </td>
-                  <td className="py-2 text-[rgba(33,25,34,0.6)]">
+                  <td className="py-2 text-mist/70">
                     {p.byTopic[0]?.topic} ({p.byTopic[0]?.marksLost} marks)
                   </td>
                 </tr>
@@ -246,31 +246,31 @@ export default function Dashboard() {
             <div className="grid gap-3 sm:grid-cols-3">
               <div>
                 <p className="label">Marks lost</p>
-                <p className="mt-1 font-mono text-lg text-[#211922]">
+                <p className="mt-1 font-mono text-lg text-paper">
                   {periodComparison.earlier.marksLost} → {periodComparison.later.marksLost}{' '}
-                  <span className="text-sm text-[rgba(33,25,34,0.6)]">
+                  <span className="text-sm text-mist/70">
                     ({signed(periodComparison.deltaMarksLost)})
                   </span>
                 </p>
-                <p className="mt-1 text-xs text-[rgba(33,25,34,0.6)]">
+                <p className="mt-1 text-xs text-mist/70">
                   {testName(previousTest.testId)} → {testName(latestTest.testId)}
                 </p>
               </div>
               <div>
                 <p className="label">Mistakes</p>
-                <p className="mt-1 font-mono text-lg text-[#211922]">
+                <p className="mt-1 font-mono text-lg text-paper">
                   {periodComparison.earlier.count} → {periodComparison.later.count}{' '}
-                  <span className="text-sm text-[rgba(33,25,34,0.6)]">
+                  <span className="text-sm text-mist/70">
                     ({signed(periodComparison.deltaCount)})
                   </span>
                 </p>
-                <p className="mt-1 text-xs text-[rgba(33,25,34,0.6)]">
+                <p className="mt-1 text-xs text-mist/70">
                   {testName(previousTest.testId)} → {testName(latestTest.testId)}
                 </p>
               </div>
               <div>
                 <p className="label">Costliest error type</p>
-                <p className="mt-1 text-sm text-[#211922]">
+                <p className="mt-1 text-sm text-paper">
                   {periodComparison.earlier.topType
                     ? ERROR_TYPE_LABELS[periodComparison.earlier.topType]
                     : '—'}{' '}
@@ -279,17 +279,17 @@ export default function Dashboard() {
                     ? ERROR_TYPE_LABELS[periodComparison.later.topType]
                     : '—'}
                 </p>
-                <p className="mt-1 text-xs text-[rgba(33,25,34,0.6)]">
+                <p className="mt-1 text-xs text-mist/70">
                   {periodComparison.earlier.topTypeMarksLost} marks →{' '}
                   {periodComparison.later.topTypeMarksLost} marks
                 </p>
               </div>
             </div>
             <div>
-              <h3 className="text-sm font-semibold text-[#211922]">
+              <h3 className="text-sm font-semibold text-paper">
                 Per-student improvement — first half vs second half
               </h3>
-              <p className="mt-1 text-xs text-[rgba(33,25,34,0.6)]">
+              <p className="mt-1 text-xs text-mist/70">
                 First half ({halves.earlier.map(testName).join(', ')}) vs second half (
                 {halves.later.map(testName).join(', ')}
                 {halves.earlier.length + halves.later.length < TESTS.length
@@ -298,16 +298,16 @@ export default function Dashboard() {
                 ). Negative change = fewer marks lost in the second half.
               </p>
               {studentImprovement.length === 0 ? (
-                <p className="mt-3 text-sm text-[rgba(33,25,34,0.6)]">
+                <p className="mt-3 text-sm text-mist/70">
                   Not enough recorded tests yet to compare halves.
                 </p>
               ) : (
                 <div className="mt-3 grid gap-4 md:grid-cols-2">
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-[#211922]">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-paper">
                       Top improvers
                     </p>
-                    <ul className="mt-2 space-y-1 text-sm text-[rgba(33,25,34,0.6)]">
+                    <ul className="mt-2 space-y-1 text-sm text-mist/70">
                       {improvers.map((r) => (
                         <li key={r.studentId} className="flex justify-between gap-2">
                           <span>{studentName(r.studentId)}</span>
@@ -320,15 +320,15 @@ export default function Dashboard() {
                     </ul>
                   </div>
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-[#B42318]">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-crimson-soft">
                       Decliners
                     </p>
                     {decliners.length === 0 ? (
-                      <p className="mt-2 text-sm text-[rgba(33,25,34,0.6)]">
+                      <p className="mt-2 text-sm text-mist/70">
                         No student lost more marks in the second half than in the first.
                       </p>
                     ) : (
-                      <ul className="mt-2 space-y-1 text-sm text-[rgba(33,25,34,0.6)]">
+                      <ul className="mt-2 space-y-1 text-sm text-mist/70">
                         {decliners.map((r) => (
                           <li key={r.studentId} className="flex justify-between gap-2">
                             <span>{studentName(r.studentId)}</span>
@@ -346,7 +346,7 @@ export default function Dashboard() {
             </div>
           </div>
         ) : (
-          <p className="text-sm text-[rgba(33,25,34,0.6)]">
+          <p className="text-sm text-mist/70">
             At least two recorded tests are needed to show progress.
           </p>
         )}
@@ -358,7 +358,7 @@ export default function Dashboard() {
         title="Mistake log"
         subtitle={`${filtered.length} mistakes · ${filteredMarks} marks lost in the current filter.`}
       >
-        {listError ? <p className="mb-3 text-sm text-[#211922]"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#B42318]" aria-hidden="true" />{listError}</p> : null}
+        {listError ? <p className="mb-3 text-sm text-paper"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-crimson" aria-hidden="true" />{listError}</p> : null}
         <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <FilterSelect
             label="Student"
@@ -387,8 +387,8 @@ export default function Dashboard() {
         </div>
         <div className="max-h-96 overflow-auto">
           <table className="w-full text-left text-sm">
-            <thead className="sticky top-0 bg-white">
-              <tr className="text-xs uppercase tracking-wide text-[rgba(33,25,34,0.6)]">
+            <thead className="sticky top-0 bg-ink">
+              <tr className="text-xs uppercase tracking-wide text-mist/70">
                 <th className="py-2">ID</th>
                 <th className="py-2">Student</th>
                 <th className="py-2">Subject / Topic</th>
@@ -401,18 +401,18 @@ export default function Dashboard() {
             </thead>
             <tbody>
               {filtered.map((m) => (
-                <tr key={m.id} className="border-t border-[#EFEFEF]">
-                  <td className="py-2 font-mono text-xs text-[rgba(33,25,34,0.6)]">{m.id}</td>
-                  <td className="py-2 text-[#211922]">{studentName(m.studentId)}</td>
-                  <td className="py-2 text-[rgba(33,25,34,0.6)]">
+                <tr key={m.id} className="border-t border-mist/20">
+                  <td className="py-2 font-mono text-xs text-mist/70">{m.id}</td>
+                  <td className="py-2 text-paper">{studentName(m.studentId)}</td>
+                  <td className="py-2 text-mist/70">
                     {m.subject} / {m.topic}
                   </td>
-                  <td className="py-2 text-[rgba(33,25,34,0.6)]">{testName(m.testId)}</td>
+                  <td className="py-2 text-mist/70">{testName(m.testId)}</td>
                   <td className="py-2">
                     <TypeBadge type={m.type} />
                   </td>
-                  <td className="py-2 font-mono text-[#211922]"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#B42318]" aria-hidden="true" />{m.marksLost}</td>
-                  <td className="py-2 text-[rgba(33,25,34,0.6)]">{m.detail}</td>
+                  <td className="py-2 font-mono text-paper"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-crimson" aria-hidden="true" />{m.marksLost}</td>
+                  <td className="py-2 text-mist/70">{m.detail}</td>
                   <td className="py-2">
                     {isOwnMistake(m.id) ? (
                       <span className="flex gap-2">
@@ -461,7 +461,7 @@ export default function Dashboard() {
             </tbody>
           </table>
           {filtered.length === 0 ? (
-            <p className="py-6 text-center text-sm text-[rgba(33,25,34,0.6)]">
+            <p className="py-6 text-center text-sm text-mist/70">
               No mistakes match this filter.
             </p>
           ) : null}

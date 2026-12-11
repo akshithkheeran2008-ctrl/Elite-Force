@@ -23,7 +23,7 @@ export default function LoginGate({ children }) {
   if (loading) {
     return (
       <div className="app-bg flex min-h-screen items-center justify-center px-4">
-        <p className="text-sm text-[rgba(33,25,34,0.6)]">Checking your session…</p>
+        <p className="text-sm text-mist/70">Checking your session…</p>
       </div>
     );
   }
@@ -34,18 +34,18 @@ export default function LoginGate({ children }) {
     <div className="app-bg flex min-h-screen items-center justify-center px-4 py-10">
       <div className="w-full max-w-md">
         <div className="mb-5 flex flex-col items-center text-center">
-          <span className="logo-glow-sm flex h-14 w-14 items-center justify-center rounded-2xl bg-[#7C3AED]/10 ring-1 ring-[#7C3AED]/40">
-            <Trophy className="h-7 w-7 text-[#7C3AED]" aria-hidden="true" />
+          <span className="logo-glow-sm flex h-14 w-14 items-center justify-center rounded-2xl bg-flame/10 ring-1 ring-flame/40">
+            <Trophy className="h-7 w-7 text-flame" aria-hidden="true" />
           </span>
-          <h1 className="mt-3 font-display text-2xl font-bold text-[#211922]">Elite Force</h1>
-          <p className="text-sm text-[rgba(33,25,34,0.6)]">Learning from failure — sign in to continue.</p>
-          <p className="mt-2 max-w-sm text-xs leading-relaxed text-[rgba(33,25,34,0.6)]">
+          <h1 className="mt-3 font-display text-2xl font-bold text-paper">Elite Force</h1>
+          <p className="text-sm text-mist/70">Learning from failure — sign in to continue.</p>
+          <p className="mt-2 max-w-sm text-xs leading-relaxed text-mist/70">
             Mistake analytics for Class 10. Classify every lost mark, find the repeating error, fix
             the top one first.
           </p>
         </div>
         <AuthPanel />
-        <p className="mt-4 text-center font-mono text-xs text-[rgba(33,25,34,0.6)]">
+        <p className="mt-4 text-center font-mono text-xs text-mist/70">
           ELITE FORCE · MISTAKE ANALYTICS · SHA-256 AUDIT CHAIN
         </p>
       </div>

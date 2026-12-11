@@ -39,10 +39,10 @@ function ChatToggle({ open, toggleRef, onToggle }) {
       aria-label={
         open ? 'Close Elite Force Assistant chatbot' : 'Open Elite Force Assistant chatbot'
       }
-      className="glass-strong fixed bottom-24 right-4 z-[90] flex h-14 w-14 items-center justify-center rounded-full text-[#7C3AED] shadow-xl hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-[#7C3AED] md:bottom-6 md:right-6"
+      className="glass-strong fixed bottom-24 right-4 z-[90] flex h-14 w-14 items-center justify-center rounded-full text-flame shadow-xl hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-flame md:bottom-6 md:right-6"
     >
       {open ? (
-        <X className="h-6 w-6 text-[#211922]" aria-hidden="true" />
+        <X className="h-6 w-6 text-ink" aria-hidden="true" />
       ) : (
         <Sparkles className="h-7 w-7" aria-hidden="true" />
       )}
@@ -119,24 +119,24 @@ function ChatPanel({ close, listRef, messages, ask, input, setInput, inputRef, s
       }
     >
       <header
-        className="flex cursor-move touch-none items-center gap-2 border-b border-[#EFEFEF] px-4 py-3 select-none"
+        className="flex cursor-move touch-none items-center gap-2 border-b border-mist px-4 py-3 select-none"
         onPointerDown={onDragStart}
         onPointerMove={onDragMove}
         onPointerUp={onDragEnd}
         onPointerCancel={onDragEnd}
         title="Drag to move · Double-tap / double-click to maximize"
       >
-        <GripVertical className="h-5 w-5 shrink-0 text-[rgba(33,25,34,0.6)]" aria-hidden="true" />
+        <GripVertical className="h-5 w-5 shrink-0 text-ink/60" aria-hidden="true" />
         <div className="min-w-0 flex-1">
-          <h2 className="text-sm font-bold text-[#211922]">Elite Force Assistant</h2>
-          <p className="text-xs text-[rgba(33,25,34,0.6)]">Drag to move · Double-tap to maximize</p>
+          <h2 className="text-sm font-bold text-ink">Elite Force Assistant</h2>
+          <p className="text-xs text-ink/60">Drag to move · Double-tap to maximize</p>
         </div>
         <button
           type="button"
           onClick={() => setMaximized((v) => !v)}
           aria-label={maximized ? 'Restore chatbot to small size' : 'Maximize chatbot'}
           title={maximized ? 'Restore to small size' : 'Maximize for a bigger view'}
-          className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[rgba(33,25,34,0.6)] hover:bg-[#EFEFEF] hover:text-[#211922] focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
+          className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink/60 hover:bg-paper hover:text-ink focus:outline-none focus:ring-2 focus:ring-flame"
         >
           {maximized ? (
             <Minimize2 className="h-4 w-4" aria-hidden="true" />
@@ -148,7 +148,7 @@ function ChatPanel({ close, listRef, messages, ask, input, setInput, inputRef, s
           type="button"
           onClick={close}
           aria-label="Close Elite Force Assistant chatbot"
-          className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[rgba(33,25,34,0.6)] hover:bg-[#EFEFEF] hover:text-[#211922] focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
+          className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink/60 hover:bg-paper hover:text-ink focus:outline-none focus:ring-2 focus:ring-flame"
         >
           <X className="h-5 w-5" aria-hidden="true" />
         </button>
@@ -165,13 +165,8 @@ function ChatPanel({ close, listRef, messages, ask, input, setInput, inputRef, s
             key={m.id}
             className={
               m.role === 'user'
-                ? 'ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm px-3 py-2 text-sm text-white'
-                : 'mr-auto w-fit max-w-[85%] rounded-2xl rounded-bl-sm bg-[#EFEFEF] px-3 py-2 text-sm text-[#211922]'
-            }
-            style={
-              m.role === 'user'
-                ? { background: 'linear-gradient(135deg, #7C3AED, #2563EB)' }
-                : undefined
+                ? 'ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-flame px-3 py-2 text-sm text-ink'
+                : 'mr-auto w-fit max-w-[85%] rounded-2xl rounded-bl-sm bg-paper px-3 py-2 text-sm text-ink'
             }
           >
             {m.text}
@@ -185,7 +180,7 @@ function ChatPanel({ close, listRef, messages, ask, input, setInput, inputRef, s
             key={s}
             type="button"
             onClick={() => ask(s)}
-            className="min-h-[44px] rounded-full border border-[#EFEFEF] bg-[#EFEFEF] px-2.5 py-1 text-xs text-[#211922] hover:bg-black/5 focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
+            className="min-h-[44px] rounded-full border border-aqua/40 bg-aqua/10 px-2.5 py-1 text-xs text-ink hover:bg-aqua/20 focus:outline-none focus:ring-2 focus:ring-aqua"
           >
             {s}
           </button>
@@ -193,7 +188,7 @@ function ChatPanel({ close, listRef, messages, ask, input, setInput, inputRef, s
       </div>
 
       <form
-        className="flex items-center gap-2 border-t border-[#EFEFEF] px-3 py-3"
+        className="flex items-center gap-2 border-t border-mist px-3 py-3"
         onSubmit={(e) => {
           e.preventDefault();
           ask(input);
@@ -208,12 +203,12 @@ function ChatPanel({ close, listRef, messages, ask, input, setInput, inputRef, s
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="Ask Elite Force…"
-          className="min-h-[44px] flex-1 rounded-xl border border-[#EFEFEF] bg-white px-3 text-sm text-[#211922] placeholder:text-[rgba(33,25,34,0.5)] focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
+          className="min-h-[44px] flex-1 rounded-xl border border-mist bg-white px-3 text-sm text-ink placeholder:text-ink/50 focus:outline-none focus:ring-2 focus:ring-flame"
         />
         <button
           type="submit"
           aria-label="Send message"
-          className="btn btn-cyan flex h-11 w-11 shrink-0 items-center justify-center rounded-xl shadow-sm hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
+          className="btn btn-cyan flex h-11 w-11 shrink-0 items-center justify-center rounded-xl shadow-sm hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-flame"
         >
           <Send className="h-5 w-5" aria-hidden="true" />
         </button>

@@ -76,9 +76,9 @@ const TEACHER_NAV_ROUTES = [CLASS_ROUTE, ...TEACHER_ROUTES];
 const ROUTES = [...CORE_ROUTES, ...TEACHER_ROUTES, CLASS_ROUTE];
 const TEACHER_ROUTE_IDS = new Set(TEACHER_NAV_ROUTES.map((r) => r.id));
 
-// Sidebar nav icons are neutral dark grey; the active item's icon is
-// violet (handled in navLink). No multicolour icon cycling.
-const NAV_TINT = 'text-[rgba(33,25,34,0.6)]';
+// Sidebar nav icons are neutral mist; the active item's icon is
+// flame (handled in navLink). No multicolour icon cycling.
+const NAV_TINT = 'text-mist/70';
 
 /**
  * One sidebar link. Kept as a helper so the core and teacher groups
@@ -95,11 +95,11 @@ function navLink(route, currentId) {
       href={`#/${route.id}`}
       aria-current={active ? 'page' : undefined}
       className={`relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
-        active ? 'nav-active' : 'text-[rgba(33,25,34,0.6)] hover:bg-[#EFEFEF] hover:text-[#211922]'
+        active ? 'nav-active' : 'text-mist/70 hover:bg-mist/10 hover:text-paper'
       }`}
     >
       <Icon
-        className={`h-4 w-4 ${active ? 'text-[#7C3AED]' : NAV_TINT}`}
+        className={`h-4 w-4 ${active ? 'text-flame' : NAV_TINT}`}
         aria-hidden="true"
       />
       {route.label}
@@ -120,7 +120,7 @@ function TeacherDemoNote({ routeId }) {
   const { user, role } = useAuth();
   if (connected || role !== 'teacher' || !user || !TEACHER_ROUTE_IDS.has(routeId)) return null;
   return (
-    <p className="mb-4 rounded-lg bg-[#EFEFEF] px-3 py-2 text-sm text-[#211922] ring-1 ring-[#EFEFEF]">
+    <p className="mb-4 rounded-lg bg-mist/10 px-3 py-2 text-sm text-paper ring-1 ring-mist/20">
       Demo mode — teacher view of seeded class. You are signed in as the demo teacher; in
       connected mode, sign in with a teacher account to see your own students.
     </p>
@@ -152,17 +152,17 @@ function Shell({ current }) {
         <aside className="w-full shrink-0 lg:sticky lg:top-5 lg:h-fit lg:w-64">
           <div className="panel p-4">
             <div className="flex items-center gap-3">
-              <span className="logo-glow-sm flex h-10 w-10 items-center justify-center rounded-xl bg-[#7C3AED]/10 ring-1 ring-[#7C3AED]/40">
-                <Trophy className="h-5 w-5 text-[#7C3AED]" aria-hidden="true" />
+              <span className="logo-glow-sm flex h-10 w-10 items-center justify-center rounded-xl bg-flame/10 ring-1 ring-flame/40">
+                <Trophy className="h-5 w-5 text-flame" aria-hidden="true" />
               </span>
               <div>
-                <p className="font-display text-lg font-bold leading-tight text-[#211922]">
+                <p className="font-display text-lg font-bold leading-tight text-paper">
                   Elite Force
                 </p>
-                <p className="text-xs text-[rgba(33,25,34,0.6)]">Learning from failure</p>
+                <p className="text-xs text-mist/70">Learning from failure</p>
               </div>
             </div>
-            <p className="mt-3 text-xs leading-relaxed text-[rgba(33,25,34,0.6)]">
+            <p className="mt-3 text-xs leading-relaxed text-mist/70">
               Mistake analytics for Class 10. Classify every lost mark, find the repeating
               error, fix the top one first.
             </p>
@@ -175,9 +175,9 @@ function Shell({ current }) {
                 </>
               ) : null}
             </nav>
-            <div className="mt-4 rounded-lg bg-[#EFEFEF] p-3">
+            <div className="mt-4 rounded-lg bg-mist/10 p-3">
               <p className="label mb-1">Demo data</p>
-              <p className="text-xs leading-relaxed text-[rgba(33,25,34,0.6)]">
+              <p className="text-xs leading-relaxed text-mist/70">
                 Simulated only — 8 students, 165 mistakes, deterministic seed. No real students
                 or marks.
               </p>
@@ -187,13 +187,13 @@ function Shell({ current }) {
         </aside>
         <main className="min-w-0 flex-1">
           <TeacherDemoNote routeId={current.id} />
-          <Suspense fallback={<p className="p-5 text-sm text-[rgba(33,25,34,0.6)]">Loading page…</p>}>
+          <Suspense fallback={<p className="p-5 text-sm text-mist/70">Loading page…</p>}>
             {current.el}
           </Suspense>
         </main>
       </div>
       <footer className="mx-auto max-w-7xl px-4 pb-6">
-        <p className="text-center font-mono text-xs text-[rgba(33,25,34,0.6)]">
+        <p className="text-center font-mono text-xs text-mist/70">
           ELITE FORCE · MISTAKE ANALYTICS · SIMULATED DEMO DATA · SHA-256 AUDIT CHAIN
         </p>
       </footer>

@@ -1,75 +1,88 @@
 @import 'tailwindcss';
 
-/* Violet-blue theme — single source of truth.
-   Replaces the previous red-accent theme. The white base stays;
-   the accent is now a standard Tailwind violet with blue.
+/* Premium enterprise dark theme — single source of truth.
+   Replaces the previous Pinterest-white + purple-blue theme.
    Palette (exact values — nothing else is used for accents):
-   - white #FFFFFF .......... page background and cards
-   - light grey #EFEFEF ..... secondary surfaces, pills, secondary buttons
-   - warm off-white #F6F6F3 . subtle alternate surface
-   - near-black #211922 ..... primary text
-   - violet #7C3AED ......... primary accent: active states, links,
-     focus rings, trophy/logo, solid accents
-   - blue #2563EB ........... secondary accent: info highlights, second
-     stop of the primary gradient
-   - primary gradient ....... linear-gradient(135deg, #7C3AED, #2563EB),
-     white text; hover linear-gradient(135deg, #6D28D9, #1D4ED8)
-   - secondary text rgba(33,25,34,0.6)
-   - pale violet tint rgba(124,58,237,0.08) — used where the old pale
-     tints were (trophy square, demo-account box)
-   - backdrop shade ......... one soft radial violet-blue tint on the
-     page backdrop only (violet 0.10 blending into blue 0.08,
-     top-centre, large soft falloff); the white base stays clean.
-   Error-type colours (four distinct muted hues, readable on white —
-   semantic data colours, NOT touched by this change):
-   - conceptual #B42318, careless #B54708, time-pressure #175CD3,
-     misreading #6941C6
-   Surfaces:
-   - .glass / .panel (alias): solid #FFFFFF, 1px
-     rgba(33,25,34,0.08) border, radius 20px, soft shadow
-     0 1px 2px rgba(33,25,34,0.08), 0 4px 16px rgba(33,25,34,0.06).
-     No blur, no inset sheen.
-   - .glass-strong: solid #FFFFFF, radius 20px — modals, sticky
-     table headers, chatbot panel.
-   - .glass-subtle: #F6F6F3, radius 14px — inputs, pills (999px),
-     small cards.
+   - Off Black #253342 ... page background, primary surfaces
+   - ink-lift #2E3B4A .... raised card surfaces
+   - ink-deep #1C2632 .... deep background, strong cards, inputs
+   - paper #F4F7FA ....... primary text
+   - mist #CBD6E2 ........ secondary text, borders
+   - Orange #F07857 ...... primary buttons, focus rings, accents
+   - flame-hover #F28C70 . primary button hover (slightly LIGHTER orange:
+     a darker hover would drop ink text below 4.5:1, so hover brightens)
+   - flame-soft #F5A792 .. softened orange for small text / badges on dark
+   - Teal #43A5BE ........ information accents
+   - aqua-soft #85C4D5 ... softened teal for small text / badges on dark
+   - Indigo #5C62D6 ...... analytics
+   - royal-soft #B6B8ED .. softened indigo for small text / badges on dark
+   - Kelly Green #4FB06D . success states
+   - Sea Green #53DAA5 ... healthy states
+   - Dark Red #B82C34 .... critical states
+   - crimson-soft #DFA0A4  softened dark red for small text / badges on dark
+   Surfaces are FLAT solids — no gradients, no backdrop filters, no
+   blur, no translucency, no aurora/glass effects anywhere in this file.
    Measured contrasts (WCAG, relative luminance — computed):
-   - near-black #211922 on white #FFFFFF: 17.12:1
-   - white on violet #7C3AED: 5.70:1
-   - white on blue #2563EB: 5.17:1
-   - white on hover violet #6D28D9: 7.10:1
-   - white on hover blue #1D4ED8: 6.70:1
-   - near-black #211922 on light grey #EFEFEF: 14.89:1
-   - near-black #211922 on the backdrop's strongest shaded spot
-     (#F2EBFD — white + violet at 0.10 opacity): 14.73:1 — passes
-     4.5:1. Worst case where the violet and blue tints overlap
-     (#E2E0FC): 13.29:1 — still passes 4.5:1.
-   - secondary text rgba(33,25,34,0.6) on white: 4.51:1
-   - conceptual #B42318 on white: 6.57:1; careless #B54708: 5.43:1;
-     time-pressure #175CD3: 5.99:1; misreading #6941C6: 6.62:1.
-   HARD RULE: numbers render in neutral near-black #211922 only —
+   - paper #F4F7FA on ink #253342: 11.98:1
+   - mist #CBD6E2 on ink #253342: 8.74:1
+   - ink #253342 on flame #F07857: 4.62:1 (primary button text — passes
+     4.5:1; white text on this orange would be only 2.79:1, so it is
+     never used on orange)
+   - ink #253342 on flame-hover #F28C70: 5.37:1
+   - paper #F4F7FA on crimson #B82C34: 5.66:1
+   - ink #253342 on kelly #4FB06D: 4.76:1
+   - royal-soft #B6B8ED on ink #253342: 6.79:1
+   - crimson-soft #DFA0A4 on ink #253342: 5.95:1
+   - flame-soft #F5A792 on ink #253342: 6.64:1
+   - aqua-soft #85C4D5 on ink #253342: 6.66:1
+   - Badge text (soft colour on a 15% tint of its accent, worst case on
+     an ink-lift panel): careless 4.85:1, time-pressure 4.74:1,
+     conceptual 5.07:1, misreading 5.34:1 — all pass 4.5:1. The solid
+     accents themselves (flame 4.09:1, aqua 4.00:1 on ink-lift) are
+     below 4.5:1 as small text, so badge/label text always uses the
+     -soft variants, never the solid accent.
+   HARD RULE: numbers render in neutral paper #F4F7FA only —
    no rule in this file colours a numeric value (stat value, score,
-   marks) in violet, blue or any accent. Colour is for labels, icons, bars,
-   badges only. */
+   marks) in orange, teal, indigo or any accent. Colour is for labels,
+   icons, bars, badges only.
+   Legacy tokens below are re-mapped to palette values so old
+   utilities still render correctly. The four error-type tokens keep
+   four distinct hues, re-mapped to palette colours: conceptual ->
+   crimson, careless -> flame, time-pressure -> aqua, misreading ->
+   royal. */
 @theme {
-  --color-midnight: #211922;
-  --color-paper: #211922;
-  --color-mist: #211922;
-  --color-violet: #7c3aed;
-  --color-fuchsia: #7c3aed;
-  --color-teal: #2563eb;
-  --color-gold: #b54708;
-  --color-emerald: #211922;
-  --color-rose: #b42318;
-  --color-pinterest: #7c3aed;
-  --color-pinterest-hover: #6d28d9;
-  --color-ink: #211922;
-  --color-cloud: #efefef;
-  --color-offwhite: #f6f6f3;
-  --color-error-conceptual: #b42318;
-  --color-error-careless: #b54708;
-  --color-error-time: #175cd3;
-  --color-error-misreading: #6941c6;
+  --color-ink: #253342;
+  --color-ink-lift: #2e3b4a;
+  --color-ink-deep: #1c2632;
+  --color-paper: #f4f7fa;
+  --color-mist: #cbd6e2;
+  --color-flame: #f07857;
+  --color-flame-hover: #f28c70;
+  --color-flame-soft: #f5a792;
+  --color-aqua: #43a5be;
+  --color-aqua-soft: #85c4d5;
+  --color-royal: #5c62d6;
+  --color-royal-soft: #b6b8ed;
+  --color-kelly: #4fb06d;
+  --color-sea: #53daa5;
+  --color-crimson: #b82c34;
+  --color-crimson-soft: #dfa0a4;
+  /* Legacy tokens, re-mapped to the enterprise palette. */
+  --color-midnight: #253342;
+  --color-violet: #5c62d6;
+  --color-fuchsia: #5c62d6;
+  --color-teal: #43a5be;
+  --color-gold: #f07857;
+  --color-emerald: #4fb06d;
+  --color-rose: #b82c34;
+  --color-pinterest: #f07857;
+  --color-pinterest-hover: #f28c70;
+  --color-cloud: #cbd6e2;
+  --color-offwhite: #f4f7fa;
+  --color-error-conceptual: #b82c34;
+  --color-error-careless: #f07857;
+  --color-error-time: #43a5be;
+  --color-error-misreading: #5c62d6;
 }
 
 @layer base {
@@ -77,14 +90,14 @@
     --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     --font-mono: 'JetBrains Mono', monospace;
     --font-display: 'Sora', 'Orbitron', sans-serif;
-    /* Violet-blue theme */
-    --ink: #211922;
+    /* Enterprise dark theme */
+    --ink: #253342;
   }
 
   body {
     font-family: var(--font-sans);
-    background-color: #ffffff;
-    color: #211922;
+    background-color: #253342;
+    color: #f4f7fa;
     overflow-x: hidden;
   }
 }
@@ -97,107 +110,88 @@
   font-family: var(--font-mono), 'JetBrains Mono', monospace;
 }
 
-/* App shell background — flat white #FFFFFF with ONE soft
-   violet-blue radial shade, top-centre, large soft falloff:
-   violet at 0.10 opacity blending into blue at 0.08, fading to
-   transparent. The white base stays clean; the strongest spot is
-   #F2EBFD, where near-black #211922 text still reads 14.73:1
-   (passes 4.5:1). No fixed glow layers, no other gradients. */
-/* App shell background — white Pinterest base with a slight neon blue
-   wash: one soft violet-blue glow at the top-centre and one gentle
-   neon blue pool at the bottom-right. Both use large soft falloffs at
-   low opacity, so the page stays clean white and text stays readable:
-   the strongest spot composites to about #E9F1FE, near-black text on
-   it ≈ 15:1. */
+/* App shell background — flat Off Black #253342. No gradients,
+   no glow layers, no wash. */
 .app-bg {
-  background-color: #ffffff;
-  background-image:
-    radial-gradient(
-      ellipse 900px 520px at 50% 0%,
-      rgba(124, 58, 237, 0.1),
-      rgba(37, 99, 235, 0.12) 55%,
-      transparent 75%
-    ),
-    radial-gradient(
-      ellipse 700px 420px at 88% 100%,
-      rgba(37, 99, 235, 0.14),
-      rgba(37, 99, 235, 0.05) 55%,
-      transparent 72%
-    );
+  background-color: #253342;
+  background-image: none;
 }
 
-/* Grid Background (used by boot screen + error state) — flat white.
-   The old faint grid lines needed gradients, so they are gone; the
-   surface is plain white like the rest of the app. */
+/* Grid Background (used by boot screen + error state) — flat ink.
+   No grid lines, no gradients. */
 .grid-bg {
-  background-color: #ffffff;
+  background-color: #253342;
   background-image: none;
   background-size: auto;
 }
 
-/* White cards — the default surface. .panel is an alias of
-   .glass (many call sites use .panel); both are the same solid white
-   card. No blur, no inset sheen, no top highlight. */
+/* Dark cards — the default surface. .panel is an alias of
+   .glass (many call sites use .panel); both are the same solid
+   ink-lift card with a low-opacity mist border. Flat, opaque,
+   no backdrop filter, no translucency. */
 .glass,
 .panel {
-  background: #ffffff;
-  border: 1px solid rgba(33, 25, 34, 0.08);
+  background: #2e3b4a;
+  border: 1px solid rgba(203, 214, 226, 0.18);
   border-radius: 20px;
   position: relative;
   box-shadow:
-    0 1px 2px rgba(33, 25, 34, 0.08),
-    0 4px 16px rgba(33, 25, 34, 0.06);
+    0 1px 2px rgba(0, 0, 0, 0.25),
+    0 8px 24px rgba(0, 0, 0, 0.2);
   transition:
     transform 0.25s ease,
     box-shadow 0.25s ease,
     border-color 0.25s ease;
 }
 
-/* Strong card — modals, sticky table headers, chatbot panel. */
+/* Strong card — modals, sticky table headers, chatbot panel.
+   Deeper ink with a stronger mist border. */
 .glass-strong {
-  background: #ffffff;
-  border: 1px solid rgba(33, 25, 34, 0.08);
+  background: #1c2632;
+  border: 1px solid rgba(203, 214, 226, 0.28);
   border-radius: 20px;
   box-shadow:
-    0 1px 2px rgba(33, 25, 34, 0.08),
-    0 8px 24px rgba(33, 25, 34, 0.08);
+    0 1px 2px rgba(0, 0, 0, 0.3),
+    0 12px 32px rgba(0, 0, 0, 0.35);
 }
 
 /* Subtle card — inputs, pills, small cards. Pills use .glass-pill
-   (999px); small cards use the 14px radius here. Warm off-white
-   surface so it reads as a step down from the white cards. */
+   (999px); small cards use the 14px radius here. Ink surface so it
+   reads as a step down from the ink-lift cards. */
 .glass-subtle {
-  background: #f6f6f3;
-  border: 1px solid rgba(33, 25, 34, 0.08);
+  background: #253342;
+  border: 1px solid rgba(203, 214, 226, 0.18);
   border-radius: 14px;
-  box-shadow: 0 1px 2px rgba(33, 25, 34, 0.06);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
 }
 
 .glass-pill {
   border-radius: 999px;
 }
 
-/* Chatbot panel: solid white card with near-black text — the old
-   dark translucent panel is gone. Must come after .panel so it wins
-   over the default card radius/position. */
+/* Chatbot panel: WHITE, deliberately — the one white surface in the
+   app (the earlier enterprise build kept it white). The panel's own
+   classes use dark ink text throughout, so the white background is
+   required, not a leftover. Must come after .panel so it wins over
+   the default card background. */
 .panel.chatbot-panel {
   position: fixed;
   background: #ffffff;
-  border-color: rgba(33, 25, 34, 0.08);
-  color: #211922;
-  box-shadow: 0 24px 60px -12px rgba(33, 25, 34, 0.18);
+  border-color: rgba(203, 214, 226, 0.6);
+  color: #253342;
+  box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.5);
 }
 
 /* Opt-in hover lift for stat cards and interactive panels. */
 .card-hover:hover {
   transform: translateY(-2px);
-  border-color: rgba(124, 58, 237, 0.45);
+  border-color: rgba(240, 120, 87, 0.55);
   box-shadow:
-    0 1px 2px rgba(33, 25, 34, 0.08),
-    0 12px 28px -12px rgba(33, 25, 34, 0.16);
+    0 1px 2px rgba(0, 0, 0, 0.25),
+    0 12px 28px -12px rgba(0, 0, 0, 0.4);
 }
 
-/* Corner brackets — violet top-left and bottom-right. */
+/* Corner brackets — flame top-left and bottom-right. */
 .panel-corners {
   position: relative;
 }
@@ -211,25 +205,24 @@
   z-index: 10;
 }
 .panel-corners::before {
-  border-top: 2px solid rgba(124, 58, 237, 0.75);
-  border-left: 2px solid rgba(124, 58, 237, 0.75);
+  border-top: 2px solid rgba(240, 120, 87, 0.75);
+  border-left: 2px solid rgba(240, 120, 87, 0.75);
   border-top-left-radius: 8px;
   top: -1px;
   left: -1px;
 }
 .panel-corners::after {
-  border-bottom: 2px solid rgba(124, 58, 237, 0.75);
-  border-right: 2px solid rgba(124, 58, 237, 0.75);
+  border-bottom: 2px solid rgba(240, 120, 87, 0.75);
+  border-right: 2px solid rgba(240, 120, 87, 0.75);
   border-bottom-right-radius: 8px;
   bottom: -1px;
   right: -1px;
 }
 
-/* Headline numbers inside panels render in neutral near-black only —
-   no glow, no accent colour. (The old rule used a white glow, which
-   is invisible on white and served no purpose.) */
+/* Headline numbers inside panels render in neutral paper only —
+   no glow, no accent colour. */
 .panel .font-display.text-2xl {
-  color: #211922;
+  color: #f4f7fa;
   text-shadow: none;
 }
 
@@ -255,31 +248,21 @@ table td:last-child {
 .label {
   text-transform: uppercase;
   letter-spacing: 0.2em;
-  color: rgba(33, 25, 34, 0.6);
+  color: rgba(203, 214, 226, 0.65);
   font-family: 'JetBrains Mono', monospace;
   font-size: 10px;
   font-weight: 600;
 }
 
-/* Accent text — solid violet, for brand and headings ONLY.
-   Never apply to numbers or numeric values. */
-.text-gradient {
-  background: none;
-  -webkit-background-clip: border-box;
-  background-clip: border-box;
-  color: #7c3aed;
-}
-
-/* Buttons — violet-blue palette. Class names (btn-cyan etc.) are kept
+/* Buttons — enterprise dark palette. Class names (btn-cyan etc.) are kept
    so the ~50 call sites do not churn; the colours they render are the
-   violet-blue palette. .btn-cyan is the primary: violet→blue gradient
-   linear-gradient(135deg, #7C3AED, #2563EB) with white text (5.70:1
-   on the violet end, 5.17:1 on the blue end), hover darker gradient
-   #6D28D9 → #1D4ED8 (7.10:1 / 6.70:1). .btn-allow is solid
-   near-black #211922 with white text (17.12:1). .btn-block uses the
-   same primary gradient with white text (no former accent hex
-   remains in this file). .btn-outline is the secondary: light grey #EFEFEF with
-   near-black text (14.89:1). */
+   enterprise palette. .btn-cyan is the primary: solid flame #F07857
+   with OFF BLACK #253342 text (4.62:1 — white text on this orange
+   would be only 2.79:1, so it is never used), hover flame-hover
+   #F28C70 (5.37:1). .btn-allow is solid kelly #4FB06D with ink text (4.76:1).
+   .btn-block is solid crimson #B82C34 with paper text (5.66:1).
+   .btn-outline is the secondary: transparent/ink with a mist border
+   and paper text. Focus rings are flame. */
 .btn {
   padding: 9px 14px;
   border-radius: 12px;
@@ -290,48 +273,47 @@ table td:last-child {
   transition: all 0.15s ease;
 }
 .btn-cyan {
-  background: linear-gradient(135deg, #7c3aed, #2563eb);
-  color: #ffffff;
-  box-shadow: 0 1px 2px rgba(33, 25, 34, 0.12);
+  background: #f07857;
+  color: #253342;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
 }
 .btn-cyan:hover {
-  background: linear-gradient(135deg, #6d28d9, #1d4ed8);
+  background: #f28c70;
   transform: translateY(-1px);
 }
 .btn-allow {
-  background: #211922;
-  color: #ffffff;
+  background: #4fb06d;
+  color: #253342;
 }
 .btn-allow:hover {
-  filter: brightness(1.3);
+  filter: brightness(1.08);
 }
 .btn-block {
-  background: linear-gradient(135deg, #7c3aed, #2563eb);
-  color: #ffffff;
+  background: #b82c34;
+  color: #f4f7fa;
 }
 .btn-block:hover {
-  background: linear-gradient(135deg, #6d28d9, #1d4ed8);
+  background: #9e262e;
 }
 .btn-outline {
-  background: #efefef;
-  color: #211922;
-  border-color: #efefef;
+  background: transparent;
+  color: #f4f7fa;
+  border-color: rgba(203, 214, 226, 0.4);
 }
 .btn-outline:hover {
-  background: #efefef;
-  filter: brightness(0.95);
-  border-color: rgba(33, 25, 34, 0.12);
-  color: #211922;
+  background: rgba(203, 214, 226, 0.08);
+  border-color: #cbd6e2;
+  color: #f4f7fa;
 }
 
-/* Active navigation item — light-grey #EFEFEF pill with violet #7C3AED
-   text and a solid violet left edge (3px bar). */
+/* Active navigation item — flame-tinted ink-lift pill with flame
+   text and a solid flame left edge (3px bar). */
 .nav-active {
   position: relative;
-  background: #efefef;
-  border: 1px solid #efefef;
+  background: rgba(240, 120, 87, 0.12);
+  border: 1px solid rgba(240, 120, 87, 0.35);
   box-shadow: none;
-  color: #7c3aed;
+  color: #f07857;
 }
 .nav-active::before {
   content: '';
@@ -341,39 +323,31 @@ table td:last-child {
   bottom: 20%;
   width: 3px;
   border-radius: 999px;
-  background: #7c3aed;
+  background: #f07857;
   box-shadow: none;
 }
 
-/* Light input — search, selects and command palette fields. */
+/* Dark input — search, selects and command palette fields. */
 .glass-input {
-  background: #ffffff;
-  border: 1px solid rgba(33, 25, 34, 0.14);
+  background: #1c2632;
+  border: 1px solid rgba(203, 214, 226, 0.2);
 }
 .glass-input:focus-within,
 .glass-input:focus {
-  border-color: #7c3aed;
-  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.15);
+  border-color: #f07857;
+  box-shadow: 0 0 0 3px rgba(240, 120, 87, 0.2);
 }
 
-/* Status badges — no glow. Badges read flat on white. */
+/* Status badges — no glow. Badges read flat on dark. */
 span[class*='ring-1'] {
   filter: none;
 }
 
-/* Soft shadows — neutral, with a violet-tinted variant. */
+/* Soft shadows — neutral dark, for use on dark surfaces. */
 .shadow-glow {
   box-shadow:
-    0 1px 2px rgba(33, 25, 34, 0.08),
-    0 8px 24px rgba(33, 25, 34, 0.1);
-}
-.shadow-glow-green {
-  box-shadow:
-    0 1px 2px rgba(33, 25, 34, 0.08),
-    0 8px 24px rgba(33, 25, 34, 0.1);
-}
-.shadow-glow-red {
-  box-shadow: 0 4px 16px rgba(124, 58, 237, 0.18);
+    0 1px 2px rgba(0, 0, 0, 0.25),
+    0 8px 24px rgba(0, 0, 0, 0.3);
 }
 
 @keyframes blink {
@@ -387,7 +361,7 @@ span[class*='ring-1'] {
 
 /* Scanline — the old CRT effect is removed. The class is kept defined
    (no JSX references it, verified by grep) but its band is a flat
-   near-black wash at 0.03 opacity, so it is effectively invisible and
+   mist wash at 0.03 opacity, so it is effectively invisible and
    harmless if anything ever re-adds the class. No gradient. */
 .scanline {
   pointer-events: none;
@@ -398,7 +372,7 @@ span[class*='ring-1'] {
 }
 .scanline::after {
   content: '';
-  background: rgba(33, 25, 34, 0.03);
+  background: rgba(203, 214, 226, 0.03);
   height: 35%;
   animation: 6s linear infinite scan;
   position: absolute;
@@ -451,21 +425,21 @@ span[class*='ring-1'] {
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #efefef;
+  background: #1c2632;
 }
 ::-webkit-scrollbar-thumb {
-  background: #7c3aed;
+  background: #f07857;
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #6d28d9;
+  background: #f28c70;
 }
 
 /* Accessibility: Focus indicators for keyboard navigation */
 :focus-visible {
-  outline: 2px solid #7c3aed !important;
+  outline: 2px solid #f07857 !important;
   outline-offset: 2px !important;
-  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.15) !important;
+  box-shadow: 0 0 0 3px rgba(240, 120, 87, 0.2) !important;
 }
 
 /* Accessibility: Support prefers-reduced-motion */
@@ -493,13 +467,13 @@ span[class*='ring-1'] {
 
 /* CSP-safe replacements for inline styles */
 .logo-glow-sm {
-  filter: drop-shadow(0 0 10px rgba(124, 58, 237, 0.25));
+  filter: drop-shadow(0 0 10px rgba(240, 120, 87, 0.25));
 }
 .logo-glow-lg {
-  filter: drop-shadow(0 0 25px rgba(124, 58, 237, 0.3));
+  filter: drop-shadow(0 0 25px rgba(240, 120, 87, 0.3));
 }
 .boot-sweep-bg {
-  background: rgba(124, 58, 237, 0.08);
+  background: #2e3b4a;
 }
 .bar-h-4 {
   height: 4%;

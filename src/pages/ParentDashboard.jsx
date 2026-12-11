@@ -74,8 +74,8 @@ export default function ParentDashboard() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="font-display text-2xl font-bold text-[#211922]">Parent Dashboard</h1>
-        <p className="mt-1 text-sm text-[rgba(33,25,34,0.6)]">
+        <h1 className="font-display text-2xl font-bold text-paper">Parent Dashboard</h1>
+        <p className="mt-1 text-sm text-mist/70">
           {name}&apos;s progress · {DEMO_LABEL}. Only your linked child&apos;s data is shown here.
         </p>
       </div>
@@ -86,21 +86,21 @@ export default function ParentDashboard() {
           value={childProfile.totalMistakes}
           sub={`${childProfile.totalMarksLost} marks lost in total`}
           icon={Target}
-          accent="text-[rgba(33,25,34,0.6)]"
+          accent="text-mist/70"
         />
         <StatCard
           label="Child's marks lost"
           value={childProfile.totalMarksLost}
           sub={`${childProfile.avgMarksLostPerMistake} per mistake on average`}
           icon={TrendingDown}
-          accent="text-[rgba(33,25,34,0.6)]"
+          accent="text-mist/70"
         />
         <StatCard
           label="Top error type"
           value={ERROR_TYPE_LABELS[childProfile.topType]}
           sub={`${childProfile.topTypeMarksLost} marks · ${childProfile.topTypeSharePct}% of mistakes`}
           icon={AlertTriangle}
-          accent="text-[rgba(33,25,34,0.6)]"
+          accent="text-mist/70"
         />
         <StatCard
           label="Costliest topic"
@@ -111,7 +111,7 @@ export default function ParentDashboard() {
               : 'No mistakes recorded yet'
           }
           icon={BookOpen}
-          accent="text-[rgba(33,25,34,0.6)]"
+          accent="text-mist/70"
         />
         <StatCard
           label="Latest test score"
@@ -122,14 +122,14 @@ export default function ParentDashboard() {
               : 'No test recorded yet'
           }
           icon={TrendingDown}
-          accent="text-[rgba(33,25,34,0.6)]"
+          accent="text-mist/70"
         />
         <StatCard
           label="Repeat topics"
           value={childProfile.repeatTopics.length}
           sub="Topics wrong 3+ times"
           icon={Repeat}
-          accent="text-[rgba(33,25,34,0.6)]"
+          accent="text-mist/70"
         />
       </div>
 
@@ -138,12 +138,12 @@ export default function ParentDashboard() {
         subtitle="Marks lost per test, and the score derived from it (test total minus marks lost)."
       >
         {childProfile.perTest.length === 0 ? (
-          <p className="text-sm text-[rgba(33,25,34,0.6)]">No tests recorded yet.</p>
+          <p className="text-sm text-mist/70">No tests recorded yet.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead>
-                <tr className="text-xs uppercase tracking-wide text-[rgba(33,25,34,0.6)]">
+                <tr className="text-xs uppercase tracking-wide text-mist/70">
                   <th className="py-2">Test</th>
                   <th className="py-2">Date</th>
                   <th className="py-2">Mistakes</th>
@@ -156,13 +156,13 @@ export default function ParentDashboard() {
                   const test = TESTS.find((t) => t.id === row.testId);
                   const total = test?.totalMarks ?? 240;
                   return (
-                    <tr key={row.testId} className="border-t border-[#EFEFEF]">
-                      <td className="py-2 font-medium text-[#211922]">{testName(row.testId)}</td>
-                      <td className="py-2 text-[rgba(33,25,34,0.6)]">{test?.date ?? '—'}</td>
-                      <td className="py-2 font-mono text-[rgba(33,25,34,0.6)]">{row.count}</td>
-                      <td className="py-2 font-mono text-[#211922]"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#B42318]" aria-hidden="true" />{row.marksLost}</td>
-                      <td className="py-2 font-mono text-[#211922]">
-                        <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#211922]" aria-hidden="true" />
+                    <tr key={row.testId} className="border-t border-mist/20">
+                      <td className="py-2 font-medium text-paper">{testName(row.testId)}</td>
+                      <td className="py-2 text-mist/70">{test?.date ?? '—'}</td>
+                      <td className="py-2 font-mono text-mist/70">{row.count}</td>
+                      <td className="py-2 font-mono text-paper"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-crimson" aria-hidden="true" />{row.marksLost}</td>
+                      <td className="py-2 font-mono text-paper">
+                        <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-paper" aria-hidden="true" />
                         {total - row.marksLost} / {total}
                       </td>
                     </tr>
@@ -173,25 +173,25 @@ export default function ParentDashboard() {
           </div>
         )}
         {periodComparison && latestTest && previousTest ? (
-          <p className="mt-3 text-sm text-[rgba(33,25,34,0.6)]">
+          <p className="mt-3 text-sm text-mist/70">
             Previous test vs latest test: marks lost{' '}
             <span className="font-mono">{periodComparison.earlier.marksLost}</span> →{' '}
             <span className="font-mono">{periodComparison.later.marksLost}</span>{' '}
-            <span className="font-mono text-[rgba(33,25,34,0.6)]">
+            <span className="font-mono text-mist/70">
               ({signed(periodComparison.deltaMarksLost)})
             </span>{' '}
             · mistakes <span className="font-mono">{periodComparison.earlier.count}</span> →{' '}
             <span className="font-mono">{periodComparison.later.count}</span>{' '}
-            <span className="font-mono text-[rgba(33,25,34,0.6)]">
+            <span className="font-mono text-mist/70">
               ({signed(periodComparison.deltaCount)})
             </span>{' '}
-            <span className="text-[rgba(33,25,34,0.6)]">
+            <span className="text-mist/70">
               ({testName(previousTest.testId)} → {testName(latestTest.testId)}; negative means fewer
               marks lost)
             </span>
           </p>
         ) : (
-          <p className="mt-3 text-sm text-[rgba(33,25,34,0.6)]">
+          <p className="mt-3 text-sm text-mist/70">
             At least two recorded tests are needed to show progress.
           </p>
         )}
@@ -200,7 +200,7 @@ export default function ParentDashboard() {
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Weak areas" subtitle="Subjects ranked by marks lost.">
           {childProfile.bySubject.length === 0 ? (
-            <p className="text-sm text-[rgba(33,25,34,0.6)]">No mistakes recorded yet.</p>
+            <p className="text-sm text-mist/70">No mistakes recorded yet.</p>
           ) : (
             childProfile.bySubject.map((row) => (
               <BarRow
@@ -215,13 +215,13 @@ export default function ParentDashboard() {
         </Panel>
         <Panel title="Repeated mistakes" subtitle="Topics wrong 3+ times — a pattern, not bad luck.">
           {childProfile.repeatTopics.length === 0 ? (
-            <p className="text-sm text-[rgba(33,25,34,0.6)]">No topic repeated 3+ times yet.</p>
+            <p className="text-sm text-mist/70">No topic repeated 3+ times yet.</p>
           ) : (
-            <ul className="space-y-2 text-sm text-[rgba(33,25,34,0.6)]">
+            <ul className="space-y-2 text-sm text-mist/70">
               {childProfile.repeatTopics.map((row) => (
                 <li key={`${row.subject}-${row.topic}`} className="flex justify-between gap-2">
                   <span>
-                    {row.topic} <span className="text-[rgba(33,25,34,0.6)]">({row.subject})</span>
+                    {row.topic} <span className="text-mist/70">({row.subject})</span>
                   </span>
                   <span className="font-mono text-xs">
                     ×{row.count} · {row.marksLost} marks

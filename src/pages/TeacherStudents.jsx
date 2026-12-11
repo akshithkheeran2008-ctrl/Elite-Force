@@ -14,8 +14,8 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { Panel, StatCard } from '../components/ui.jsx';
 import { listOwnStudents } from '../services/teacher.js';
 
-const INPUT = 'glass-input w-full rounded-lg px-3 py-2 text-sm text-[#211922] outline-none';
-const LABEL = 'flex flex-col gap-1 text-xs font-medium text-[rgba(33,25,34,0.6)]';
+const INPUT = 'glass-input w-full rounded-lg px-3 py-2 text-sm text-paper outline-none';
+const LABEL = 'flex flex-col gap-1 text-xs font-medium text-mist/70';
 
 export default function TeacherStudentsPage() {
   // The roster lives in AppContext: a student added here is visible on
@@ -83,8 +83,8 @@ export default function TeacherStudentsPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="font-display text-2xl font-bold text-[#211922]">My Students</h1>
-        <p className="mt-1 text-sm text-[rgba(33,25,34,0.6)]">
+        <h1 className="font-display text-2xl font-bold text-paper">My Students</h1>
+        <p className="mt-1 text-sm text-mist/70">
           {connected
             ? 'Your students, saved to Supabase. Only you can see and manage them.'
             : 'Demo mode — the seeded class. Students you add here are visible on every page in this session, until you refresh.'}
@@ -92,9 +92,9 @@ export default function TeacherStudentsPage() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard label="Students" value={roster.length} icon={Users} accent="text-[rgba(33,25,34,0.6)]" />
+        <StatCard label="Students" value={roster.length} icon={Users} accent="text-mist/70" />
         <StatCard label="Mistakes logged" value={mistakes.length} />
-        <StatCard label="Marks lost" value={totalMarksLost} accent="text-[rgba(33,25,34,0.6)]" />
+        <StatCard label="Marks lost" value={totalMarksLost} accent="text-mist/70" />
       </div>
 
       <Panel title="Add a student" subtitle="Name and grade — both are required.">
@@ -123,8 +123,8 @@ export default function TeacherStudentsPage() {
             <UserPlus className="h-4 w-4" aria-hidden="true" /> Add student
           </button>
         </form>
-        {formError ? <p className="mt-3 text-sm text-[#211922]"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#B42318]" aria-hidden="true" />{formError}</p> : null}
-        {notice ? <p className="mt-3 text-sm text-[#211922]">{notice}</p> : null}
+        {formError ? <p className="mt-3 text-sm text-paper"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-crimson" aria-hidden="true" />{formError}</p> : null}
+        {notice ? <p className="mt-3 text-sm text-paper">{notice}</p> : null}
       </Panel>
 
       <Panel
@@ -132,12 +132,12 @@ export default function TeacherStudentsPage() {
         subtitle="Remove asks first — a removed student's logged mistakes go too."
       >
         {roster.length === 0 ? (
-          <p className="text-sm text-[rgba(33,25,34,0.6)]">No students yet. Add one above.</p>
+          <p className="text-sm text-mist/70">No students yet. Add one above.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead>
-                <tr className="text-xs uppercase tracking-wide text-[rgba(33,25,34,0.6)]">
+                <tr className="text-xs uppercase tracking-wide text-mist/70">
                   <th className="py-2">Student</th>
                   <th className="py-2">Grade</th>
                   <th className="py-2">Mistakes</th>
@@ -151,16 +151,16 @@ export default function TeacherStudentsPage() {
                   const count = profile?.totalMistakes ?? 0;
                   const lost = profile?.totalMarksLost ?? 0;
                   return (
-                    <tr key={s.id} className="border-t border-[#EFEFEF]">
-                      <td className="py-2 font-medium text-[#211922]">{s.name}</td>
-                      <td className="py-2 text-[rgba(33,25,34,0.6)]">{s.grade}</td>
-                      <td className="py-2 font-mono text-[rgba(33,25,34,0.6)]">{count}</td>
-                      <td className="py-2 font-mono text-[rgba(33,25,34,0.6)]">{lost}</td>
+                    <tr key={s.id} className="border-t border-mist/20">
+                      <td className="py-2 font-medium text-paper">{s.name}</td>
+                      <td className="py-2 text-mist/70">{s.grade}</td>
+                      <td className="py-2 font-mono text-mist/70">{count}</td>
+                      <td className="py-2 font-mono text-mist/70">{lost}</td>
                       <td className="py-2">
                         {confirmId === s.id ? (
                           <span className="flex flex-wrap items-center gap-2">
-                            <span className="text-xs text-[#211922]">
-                              <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-[#B42318]" aria-hidden="true" />
+                            <span className="text-xs text-paper">
+                              <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-crimson" aria-hidden="true" />
                               Remove {s.name}? {count} logged mistake(s) will also be removed.
                             </span>
                             <button

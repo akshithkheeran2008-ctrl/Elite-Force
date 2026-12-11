@@ -114,8 +114,8 @@ export default function AiSolverPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold text-[#211922]">AI Question Solver</h1>
-          <p className="mt-1 text-sm text-[rgba(33,25,34,0.6)]">
+          <h1 className="font-display text-2xl font-bold text-paper">AI Question Solver</h1>
+          <p className="mt-1 text-sm text-mist/70">
             Ask any question in plain words. The AI solves it step by step — follow-ups stay in
             the same thread.
           </p>
@@ -148,14 +148,14 @@ export default function AiSolverPage() {
             options={AI_DIFFICULTIES.map((d) => ({ value: d, label: d }))}
           />
         </div>
-        <label className="mt-3 flex flex-col gap-1 text-xs font-medium text-[rgba(33,25,34,0.6)]">
+        <label className="mt-3 flex flex-col gap-1 text-xs font-medium text-mist/70">
           Your question
           <textarea
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
             rows={4}
             placeholder="e.g. Solve 2x + 6 = 14 and explain each step"
-            className="glass-input rounded-lg px-3 py-2 text-sm text-[#211922] outline-none"
+            className="glass-input rounded-lg px-3 py-2 text-sm text-paper outline-none"
           />
         </label>
         <div className="mt-3">
@@ -176,11 +176,11 @@ export default function AiSolverPage() {
             {thread.map((entry, i) => (
               <div key={i}>
                 {entry.role === 'user' ? (
-                  <p className="mb-1 text-sm font-semibold text-[#211922]">
-                    <span className="text-[#7C3AED]">You:</span> {entry.text}
+                  <p className="mb-1 text-sm font-semibold text-paper">
+                    <span className="text-flame-soft">You:</span> {entry.text}
                   </p>
                 ) : (
-                  <div className="rounded-lg bg-[#EFEFEF] p-3 ring-1 ring-[#EFEFEF]">
+                  <div className="rounded-lg bg-mist/10 p-3 ring-1 ring-mist/20">
                     <AiAnswer status="success" text={entry.text} />
                   </div>
                 )}
@@ -207,8 +207,8 @@ export default function AiSolverPage() {
           }
         />
         {status === 'success' ? (
-          <p className="mt-3 flex items-center gap-2 text-xs text-[rgba(33,25,34,0.6)]">
-            <HelpCircle className="h-3.5 w-3.5 text-[rgba(33,25,34,0.6)]" aria-hidden="true" />
+          <p className="mt-3 flex items-center gap-2 text-xs text-mist/70">
+            <HelpCircle className="h-3.5 w-3.5 text-mist/70" aria-hidden="true" />
             Check the steps against your own working — the AI can be wrong.
           </p>
         ) : null}

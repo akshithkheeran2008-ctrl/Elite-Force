@@ -26,8 +26,8 @@ import {
   DEMO_USERNAME
 } from '../services/demoAuth.js';
 
-const INPUT = 'glass-input w-full rounded-lg px-3 py-2 text-sm text-[#211922] outline-none';
-const LABEL = 'flex flex-col gap-1 text-xs font-medium text-[rgba(33,25,34,0.6)]';
+const INPUT = 'glass-input w-full rounded-lg px-3 py-2 text-sm text-paper outline-none';
+const LABEL = 'flex flex-col gap-1 text-xs font-medium text-mist/70';
 
 /** @type {Record<'student' | 'teacher' | 'parent', { username: string, password: string, label: string }>} */
 const DEMO_CREDS = {
@@ -127,7 +127,7 @@ export default function LocalAuthForms() {
 
   return (
     <div className="space-y-3">
-      <p className="text-xs leading-relaxed text-[rgba(33,25,34,0.6)]">
+      <p className="text-xs leading-relaxed text-mist/70">
         Sign in with your own Gmail and the password you choose — or create an account. No Supabase
         project needed; accounts live in this browser only.
       </p>
@@ -162,7 +162,7 @@ export default function LocalAuthForms() {
       </div>
 
       {roleTab === 'teacher' ? (
-        <p className="text-xs leading-relaxed text-[rgba(33,25,34,0.6)]">
+        <p className="text-xs leading-relaxed text-mist/70">
           Teacher accounts are granted by a school admin — there is no teacher sign-up here. Try the
           demo teacher login below.
         </p>
@@ -272,14 +272,14 @@ export default function LocalAuthForms() {
                   ? 'Create my account'
                   : 'Sign in with my Gmail'}
             </button>
-            {formError ? <p className="text-sm text-[#B42318]">{formError}</p> : null}
-            {notice ? <p className="text-sm text-[#211922]">{notice}</p> : null}
+            {formError ? <p className="text-sm text-crimson-soft">{formError}</p> : null}
+            {notice ? <p className="text-sm text-paper">{notice}</p> : null}
           </form>
         </>
       )}
 
-      <div className="space-y-3 border-t border-[#EFEFEF] pt-3">
-        <p className="text-xs leading-relaxed text-[rgba(33,25,34,0.6)]">
+      <div className="space-y-3 border-t border-mist/20 pt-3">
+        <p className="text-xs leading-relaxed text-mist/70">
           Or enter with the demo login — type the username and password, then press Sign in.
         </p>
         <form onSubmit={submitDemo} className="space-y-3">
@@ -311,15 +311,15 @@ export default function LocalAuthForms() {
           <button type="submit" className="btn btn-cyan w-full" disabled={busy}>
             {busy ? 'Please wait…' : 'Sign in (demo)'}
           </button>
-          {demoError ? <p className="text-sm text-[#B42318]">{demoError}</p> : null}
+          {demoError ? <p className="text-sm text-crimson-soft">{demoError}</p> : null}
         </form>
-        <p className="text-center text-xs text-[rgba(33,25,34,0.6)]">
-          Demo student — username <span className="text-[#211922]">{DEMO_USERNAME}</span>, password{' '}
-          <span className="text-[#211922]">{DEMO_PASSWORD}</span>. Demo teacher — username{' '}
-          <span className="text-[#211922]">{DEMO_TEACHER_USERNAME}</span>, password{' '}
-          <span className="text-[#211922]">{DEMO_TEACHER_PASSWORD}</span>. Demo parent — username{' '}
-          <span className="text-[#211922]">{DEMO_PARENT_USERNAME}</span>, password{' '}
-          <span className="text-[#211922]">{DEMO_PARENT_PASSWORD}</span>.
+        <p className="text-center text-xs text-mist/70">
+          Demo student — username <span className="text-paper">{DEMO_USERNAME}</span>, password{' '}
+          <span className="text-paper">{DEMO_PASSWORD}</span>. Demo teacher — username{' '}
+          <span className="text-paper">{DEMO_TEACHER_USERNAME}</span>, password{' '}
+          <span className="text-paper">{DEMO_TEACHER_PASSWORD}</span>. Demo parent — username{' '}
+          <span className="text-paper">{DEMO_PARENT_USERNAME}</span>, password{' '}
+          <span className="text-paper">{DEMO_PARENT_PASSWORD}</span>.
         </p>
       </div>
     </div>

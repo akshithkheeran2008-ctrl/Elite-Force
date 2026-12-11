@@ -162,8 +162,8 @@ export default function AiStudyPlannerPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold text-[#211922]">AI Study Planner</h1>
-          <p className="mt-1 text-sm text-[rgba(33,25,34,0.6)]">
+          <h1 className="font-display text-2xl font-bold text-paper">AI Study Planner</h1>
+          <p className="mt-1 text-sm text-mist/70">
             A day-by-day revision plan up to your exam, built around{' '}
             {studentName(selectedStudent)}&apos;s weakest topics.
           </p>
@@ -183,27 +183,27 @@ export default function AiStudyPlannerPage() {
 
       <Panel title="Plan inputs" subtitle="Weak topics are prefilled from the student's real weakest topics — edit them freely.">
         {validationErrors.length > 0 ? (
-          <div role="alert" className="mb-3 rounded-lg bg-[#B42318]/10 p-3 ring-1 ring-[#B42318]/40">
+          <div role="alert" className="mb-3 rounded-lg bg-crimson/10 p-3 ring-1 ring-crimson/40">
             {validationErrors.map((e) => (
-              <p key={e} className="text-sm text-[#211922]">
-                <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#B42318]" aria-hidden="true" />
+              <p key={e} className="text-sm text-paper">
+                <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-crimson" aria-hidden="true" />
                 {e}
               </p>
             ))}
           </div>
         ) : null}
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="flex flex-col gap-1 text-xs font-medium text-[rgba(33,25,34,0.6)]">
+          <label className="flex flex-col gap-1 text-xs font-medium text-mist/70">
             Exam date
             <input
               type="date"
               value={examDate}
               min={todayLocalDateString()}
               onChange={(e) => setExamDate(e.target.value)}
-              className="glass-input rounded-lg px-3 py-2 text-sm text-[#211922] outline-none"
+              className="glass-input rounded-lg px-3 py-2 text-sm text-paper outline-none"
             />
           </label>
-          <label className="flex flex-col gap-1 text-xs font-medium text-[rgba(33,25,34,0.6)]">
+          <label className="flex flex-col gap-1 text-xs font-medium text-mist/70">
             Available hours per day (0.5–12)
             <input
               type="number"
@@ -212,15 +212,15 @@ export default function AiStudyPlannerPage() {
               step={0.5}
               value={hoursPerDay}
               onChange={(e) => setHoursPerDay(Number(e.target.value))}
-              className="glass-input rounded-lg px-3 py-2 text-sm text-[#211922] outline-none"
+              className="glass-input rounded-lg px-3 py-2 text-sm text-paper outline-none"
             />
           </label>
         </div>
         <fieldset className="mt-3">
-          <legend className="text-xs font-medium text-[rgba(33,25,34,0.6)]">Subjects</legend>
+          <legend className="text-xs font-medium text-mist/70">Subjects</legend>
           <div className="mt-1 flex flex-wrap gap-3">
             {allSubjects.map((s) => (
-              <label key={s} className="flex items-center gap-1.5 text-sm text-[rgba(33,25,34,0.6)]">
+              <label key={s} className="flex items-center gap-1.5 text-sm text-mist/70">
                 <input
                   type="checkbox"
                   checked={subjects.includes(s)}
@@ -231,14 +231,14 @@ export default function AiStudyPlannerPage() {
             ))}
           </div>
         </fieldset>
-        <label className="mt-3 flex flex-col gap-1 text-xs font-medium text-[rgba(33,25,34,0.6)]">
+        <label className="mt-3 flex flex-col gap-1 text-xs font-medium text-mist/70">
           Weak topics (comma-separated)
           <input
             type="text"
             value={weakTopicsText}
             onChange={(e) => setWeakTopicsText(e.target.value)}
             placeholder="Algebra, Trigonometry"
-            className="glass-input rounded-lg px-3 py-2 text-sm text-[#211922] outline-none"
+            className="glass-input rounded-lg px-3 py-2 text-sm text-paper outline-none"
           />
         </label>
         <div className="mt-3 flex flex-wrap gap-2">
@@ -271,12 +271,12 @@ export default function AiStudyPlannerPage() {
           <div className="space-y-4">
             {days.map((day) => (
               <div key={day.title}>
-                <h3 className="mb-2 text-sm font-bold text-[#211922]">{day.title}</h3>
+                <h3 className="mb-2 text-sm font-bold text-paper">{day.title}</h3>
                 <ul className="space-y-1.5">
                   {day.lines.map((line) => {
                     const key = `${day.title}::${line}`;
                     return (
-                      <li key={key} className="flex items-start gap-2 text-sm text-[rgba(33,25,34,0.6)]">
+                      <li key={key} className="flex items-start gap-2 text-sm text-mist/70">
                         <input
                           type="checkbox"
                           checked={completed.has(key)}
@@ -284,7 +284,7 @@ export default function AiStudyPlannerPage() {
                           aria-label={`Mark complete: ${line}`}
                           className="mt-0.5"
                         />
-                        <span className={completed.has(key) ? 'line-through text-[rgba(33,25,34,0.6)]' : ''}>
+                        <span className={completed.has(key) ? 'line-through text-mist/70' : ''}>
                           {line}
                         </span>
                       </li>
@@ -294,7 +294,7 @@ export default function AiStudyPlannerPage() {
               </div>
             ))}
           </div>
-          <p className="mt-3 text-xs text-[rgba(33,25,34,0.6)]">
+          <p className="mt-3 text-xs text-mist/70">
             {completed.size} task{completed.size === 1 ? '' : 's'} completed.
           </p>
         </Panel>
@@ -309,15 +309,15 @@ export default function AiStudyPlannerPage() {
           emptyHint="No plan yet — fill in the inputs and generate one."
           onRegenerate={days.length > 0 ? () => generate(false) : null}
         />
-        {savedNote ? <p className="mt-3 text-xs text-[#211922]">{savedNote}</p> : null}
+        {savedNote ? <p className="mt-3 text-xs text-paper">{savedNote}</p> : null}
       </Panel>
 
       {savedPlans.length > 0 ? (
         <Panel title="Saved plans" subtitle="Plans saved in this session (demo) or your account (connected).">
-          <ul className="space-y-1 text-sm text-[rgba(33,25,34,0.6)]">
+          <ul className="space-y-1 text-sm text-mist/70">
             {savedPlans.map((p) => (
               <li key={p.id} className="flex items-center gap-2">
-                <CalendarDays className="h-3.5 w-3.5 text-[rgba(33,25,34,0.6)]" aria-hidden="true" />
+                <CalendarDays className="h-3.5 w-3.5 text-mist/70" aria-hidden="true" />
                 Exam {p.examDate} · {p.hoursPerDay} hours/day
                 {p.createdAt ? ` · saved ${p.createdAt.slice(0, 10)}` : ''}
               </li>
