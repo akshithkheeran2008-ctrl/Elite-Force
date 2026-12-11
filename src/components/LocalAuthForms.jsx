@@ -29,6 +29,9 @@ export default function LocalAuthForms() {
   const [formError, setFormError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  const [demoUsername, setDemoUsername] = useState('');
+  const [demoPassword, setDemoPassword] = useState('');
+  const [demoError, setDemoError] = useState('');
 
   function switchTab(next) {
     setTab(next);
@@ -61,18 +64,15 @@ export default function LocalAuthForms() {
     }
   }
 
-  async function enterDemo(role) {
-    setFormError('');
-    setNotice('');
+  async function submitDemo(e) {
+    e.preventDefault();
+    setDemoError('');
     setBusy(true);
     try {
-      if (role === 'teacher') {
-        await signInDemo(DEMO_TEACHER_USERNAME, DEMO_TEACHER_PASSWORD);
-      } else {
-        await signInDemo(DEMO_USERNAME, DEMO_PASSWORD);
-      }
+      await signInDemo(demoUsername, demoPassword);
+      setDemoPassword('');
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Could not sign you in.');
+      setDemoError(err instanceof Error ? err.message : 'Could not sign you in.');
     } finally {
       setBusy(false);
     }
@@ -81,8 +81,8 @@ export default function LocalAuthForms() {
   return (
     <div className="space-y-3">
       <p className="text-xs leading-relaxed text-slate-400">
-        Sign in with your own Gmail and the password you choose — or create an account. No
-        Supabase project needed; accounts live in this browser only.
+        Sign in with your own Gmail and the password you choose — or create an account. No Supabase
+        project needed; accounts live in this browser only.
       </p>
       <div className="flex gap-2" role="tablist" aria-label="Account">
         <button
@@ -160,36 +160,50 @@ export default function LocalAuthForms() {
           </label>
         ) : null}
         <button type="submit" className="btn btn-cyan w-full" disabled={busy}>
-          {busy
-            ? 'Please wait…'
-            : tab === 'signup'
-              ? 'Create my account'
-              : 'Sign in with my Gmail'}
+          {busy ? 'Please wait…' : tab === 'signup' ? 'Create my account' : 'Sign in with my Gmail'}
         </button>
         {formError ? <p className="text-sm text-rose-300">{formError}</p> : null}
         {notice ? <p className="text-sm text-emerald-300">{notice}</p> : null}
       </form>
-      <div className="space-y-2 border-t border-white/10 pt-3">
-        <button
-          type="button"
-          className="btn btn-outline w-full"
-          onClick={() => enterDemo('student')}
-          disabled={busy}
-        >
-          Enter as demo student
-        </button>
-        <button
-          type="button"
-          className="btn btn-outline w-full"
-          onClick={() => enterDemo('teacher')}
-          disabled={busy}
-        >
-          Enter as demo teacher (preview)
-        </button>
+      <div className="space-y-3 border-t border-white/10 pt-3">
+        <p className="text-xs leading-relaxed text-slate-400">
+          Or enter with the demo login — type the username and password, then press Sign in.
+        </p>
+        <form onSubmit={submitDemo} className="space-y-3">
+          <label className={LABEL}>
+            Demo username
+            <input
+              className={INPUT}
+              value={demoUsername}
+              onChange={(e) => setDemoUsername(e.target.value)}
+              disabled={busy}
+              placeholder={DEMO_USERNAME}
+              autoComplete="username"
+              required
+            />
+          </label>
+          <label className={LABEL}>
+            Demo password
+            <input
+              className={INPUT}
+              type="password"
+              value={demoPassword}
+              onChange={(e) => setDemoPassword(e.target.value)}
+              disabled={busy}
+              placeholder={DEMO_PASSWORD}
+              autoComplete="current-password"
+              required
+            />
+          </label>
+          <button type="submit" className="btn btn-outline w-full" disabled={busy}>
+            {busy ? 'Please wait…' : 'Sign in (demo)'}
+          </button>
+          {demoError ? <p className="text-sm text-rose-300">{demoError}</p> : null}
+        </form>
         <p className="text-center text-xs text-slate-400">
-          Demo student — username <span className="text-slate-200">{DEMO_USERNAME}</span>,
-          password <span className="text-slate-200">{DEMO_PASSWORD}</span>. Demo teacher —
-          username <span className="text-slate-200">{DEMO_TEACHER_USERNAME}</span>, password{' '}
+          Demo student — username <span className="text-slate-200">{DEMO_USERNAME}</span>, password{' '}
+          <span className="text-slate-200">{DEMO_PASSWORD}</span>. Demo teacher — username{' '}
+          <span className="text-slate-200">{DEMO_TEACHER_USERNAME}</span>, password{' '}
           <span className="text-slate-200">{DEMO_TEACHER_PASSWORD}</span>.
         </p>
       </div>

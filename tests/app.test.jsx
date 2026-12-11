@@ -9,9 +9,34 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 let root = null;
 let container = null;
 
-function renderApp(hash = '#/dashboard') {
-  // The login gate requires a sign-in: tests enter as the demo student.
-  localStorage.setItem('elite-force-demo-session', 'student');
+function setInputValue(el, value) {
+  const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+  act(() => {
+    setter.call(el, value);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+}
+
+/**
+ * Sign in through the login gate as the demo student, the way a real
+ * user does: type the demo username + password and submit the form.
+ * No session is restored on load, so tests must sign in every time.
+ */
+async function signInAsDemoStudent(el) {
+  const form = [...el.querySelectorAll('form')].find((f) =>
+    f.textContent.includes('Sign in (demo)')
+  );
+  expect(form, 'demo login form').not.toBeUndefined();
+  const [username, password] = form.querySelectorAll('input');
+  setInputValue(username, '123456789');
+  setInputValue(password, '0000');
+  await act(async () => {
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  });
+  expect(el.textContent).toContain('Signed in as 123456789');
+}
+
+async function renderApp(hash = '#/dashboard') {
   window.location.hash = hash;
   container = document.createElement('div');
   document.body.appendChild(container);
@@ -19,6 +44,7 @@ function renderApp(hash = '#/dashboard') {
   act(() => {
     root.render(<App />);
   });
+  await signInAsDemoStudent(container);
   return container;
 }
 
@@ -36,15 +62,15 @@ afterEach(() => {
 });
 
 describe('App smoke', () => {
-  it('renders the dashboard with the class totals', () => {
-    const el = renderApp('#/dashboard');
+  it('renders the dashboard with the class totals', async () => {
+    const el = await renderApp('#/dashboard');
     expect(el.textContent).toContain('Elite Force');
     expect(el.textContent).toContain('Dashboard');
     expect(el.textContent).toContain('165');
     expect(el.textContent).toContain('360');
   });
 
-  it('hash routing renders each page heading', () => {
+  it('hash routing renders each page heading', async () => {
     const cases = [
       ['#/profile', 'Error Profile'],
       ['#/patterns', 'Patterns & Trends'],
@@ -54,7 +80,7 @@ describe('App smoke', () => {
       ['#/audit', 'Audit Trail']
     ];
     for (const [hash, heading] of cases) {
-      const el = renderApp(hash);
+      const el = await renderApp(hash);
       expect(el.textContent).toContain(heading);
       act(() => root.unmount());
       container.remove();
@@ -63,14 +89,14 @@ describe('App smoke', () => {
     }
   });
 
-  it('the audit page shows an intact chain', () => {
-    const el = renderApp('#/audit');
+  it('the audit page shows an intact chain', async () => {
+    const el = await renderApp('#/audit');
     expect(el.textContent).toContain('INTACT');
     expect(el.textContent).toContain('Verify chain');
   });
 
-  it('logging a mistake updates the dashboard count', () => {
-    const el = renderApp('#/dashboard');
+  it('logging a mistake updates the dashboard count', async () => {
+    const el = await renderApp('#/dashboard');
     const before = el.textContent;
     expect(before).toContain('165');
     const form = [...el.querySelectorAll('form')].find((f) =>

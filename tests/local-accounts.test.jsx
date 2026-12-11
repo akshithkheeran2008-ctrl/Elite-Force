@@ -143,7 +143,7 @@ describe('local accounts through AuthProvider', () => {
     expect(latest.user?.email).toBe('aarav@gmail.com');
   });
 
-  it('restores the local session on a fresh mount', async () => {
+  it('does NOT restore the local session on a fresh mount — the gate shows again', async () => {
     renderInto(
       <AuthProvider>
         <Probe />
@@ -152,14 +152,15 @@ describe('local accounts through AuthProvider', () => {
     await act(async () => {
       await latest.signUpLocal({ email: 'aarav@gmail.com', password: 'my-secret-pass' });
     });
+    expect(latest.user?.email).toBe('aarav@gmail.com');
+    // Remount: a fresh load never restores the session — you sign in again.
     act(() => root.unmount());
     renderInto(
       <AuthProvider>
         <Probe />
       </AuthProvider>
     );
-    expect(latest.user?.email).toBe('aarav@gmail.com');
-    expect(latest.role).toBe('student');
+    expect(latest.user).toBe(null);
   });
 });
 

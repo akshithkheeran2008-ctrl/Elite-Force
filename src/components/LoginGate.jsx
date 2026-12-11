@@ -6,7 +6,8 @@
  * It reuses AuthPanel, so the form is the same one as in the sidebar —
  * Supabase email + password when configured, local accounts (your own
  * Gmail + a password you choose) plus the demo login in demo mode.
- * The session survives refresh, so you only sign in once per browser.
+ * The gate always shows on a fresh load: no session is restored in
+ * demo mode, so you sign in on every visit.
  */
 import { Trophy } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -39,8 +40,8 @@ export default function LoginGate({ children }) {
           <h1 className="mt-3 font-display text-2xl font-bold text-white">Elite Force</h1>
           <p className="text-sm text-slate-400">Learning from failure — sign in to continue.</p>
           <p className="mt-2 max-w-sm text-xs leading-relaxed text-slate-400">
-            Mistake analytics for Class 10. Classify every lost mark, find the repeating error,
-            fix the top one first.
+            Mistake analytics for Class 10. Classify every lost mark, find the repeating error, fix
+            the top one first.
           </p>
         </div>
         <AuthPanel />

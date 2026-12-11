@@ -150,7 +150,7 @@ describe('demo login through AuthProvider', () => {
     expect(hasDemoSession()).toBe(false);
   });
 
-  it('restores the demo session on a fresh mount', async () => {
+  it('does NOT restore the demo session on a fresh mount — the gate shows again', async () => {
     renderInto(
       <AuthProvider>
         <Probe />
@@ -160,15 +160,15 @@ describe('demo login through AuthProvider', () => {
       await latest.signInDemo('123456789', '0000');
     });
     expect(latest.user?.email).toBe('123456789');
-    // Remount: a new provider reads the saved session.
+    // Remount: a fresh load never restores the session — you sign in again.
     act(() => root.unmount());
     renderInto(
       <AuthProvider>
         <Probe />
       </AuthProvider>
     );
-    expect(latest.user?.email).toBe('123456789');
-    expect(latest.role).toBe('student');
+    expect(latest.user).toBe(null);
+    expect(latest.role).toBe(null);
   });
 
   it('signs out and clears the saved session', async () => {

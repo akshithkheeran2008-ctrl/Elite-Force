@@ -271,13 +271,26 @@ describe('AppProvider unconfigured', () => {
     expect(captured.mistakes).toHaveLength(165);
   });
 
-  it('the full app mounts the Account panel in demo mode', () => {
-    // The login gate requires a sign-in: enter as the demo student.
-    localStorage.setItem('elite-force-demo-session', 'student');
+  it('the full app mounts the Account panel in demo mode', async () => {
+    // The login gate requires a sign-in: type the demo login and submit.
     const el = renderInto(<App />);
+    const form = [...el.querySelectorAll('form')].find((f) =>
+      f.textContent.includes('Sign in (demo)')
+    );
+    expect(form, 'demo login form').not.toBeUndefined();
+    const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+    const [username, password] = form.querySelectorAll('input');
+    act(() => {
+      setter.call(username, '123456789');
+      username.dispatchEvent(new Event('input', { bubbles: true }));
+      setter.call(password, '0000');
+      password.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await act(async () => {
+      form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    });
     expect(el.textContent).toContain('Account');
     expect(el.textContent).toContain('Demo mode');
     expect(el.textContent).toContain('165');
-    localStorage.removeItem('elite-force-demo-session');
   });
 });

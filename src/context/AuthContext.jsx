@@ -4,8 +4,9 @@
  * Separate from AppContext on purpose: AppContext owns the mistake log,
  * this one owns the signed-in user and their profile row. In demo mode
  * (no Supabase config) there is no Supabase session — instead the demo
- * login (`123456789` / `0000`, student only) creates a local session
- * that survives refresh via localStorage.
+ * login (`123456789` / `0000`, student) or a local account signs you in
+ * for this visit only. No session is restored on load: the login gate
+ * always shows first, and you enter by signing in again.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
@@ -22,14 +23,12 @@ import {
   demoTeacherProfile,
   demoTeacherUser,
   demoUser,
-  getDemoSession,
   saveDemoSession,
   validateDemoLogin
 } from '../services/demoAuth.js';
 import {
   clearLocalSession,
   createLocalAccount,
-  getLocalSession,
   signInLocal as localSignIn
 } from '../services/localAccounts.js';
 import { isConfigured } from '../services/supabase.js';
@@ -67,35 +66,11 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(() => isConfigured());
   const [error, setError] = useState(/** @type {string | null} */ (null));
 
-  // Demo mode: restore the signed-in session across refreshes. The
-  // demo login wins if it was used; otherwise the local account
-  // session (own Gmail + chosen password) is restored. There is no
-  // Supabase session to load here.
-  useEffect(() => {
-    if (configured) return;
-    const demoRole = getDemoSession();
-    if (demoRole === 'teacher') {
-      setUser(demoTeacherUser());
-      setProfile(demoTeacherProfile());
-      return;
-    }
-    if (demoRole === 'student') {
-      setUser(demoUser());
-      setProfile(demoProfile());
-      return;
-    }
-    const local = getLocalSession();
-    if (local) {
-      setUser({ id: local.id, email: local.email });
-      setProfile({
-        id: local.id,
-        email: local.email,
-        display_name: local.display_name,
-        role: 'student',
-        student_id: null
-      });
-    }
-  }, [configured]);
+  // Demo mode: no session is restored on load — the login gate always
+  // shows first, and you only enter when you sign in (local account
+  // or demo login). A saved session from an earlier visit is never
+  // used to skip the gate. (Connected mode still restores the
+  // Supabase session below.)
 
   useEffect(() => {
     if (!configured) return undefined;

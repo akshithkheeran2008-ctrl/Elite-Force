@@ -135,9 +135,9 @@ by a school admin with the SQL in `SUPABASE_SETUP.md`.
 
 ## Sign in at entry
 
-The portal asks you to sign in before anything else renders. Your session survives refresh, so you only sign in once per browser.
+The portal asks you to sign in before anything else renders. The login page stays until you sign in — it never skips ahead on its own. In demo mode there is no saved session: every fresh load shows the sign-in screen again, and you enter by typing your login.
 
-- **Demo mode (no setup):** create an account with your own Gmail and a password you choose — the account lives in this browser only, is always a student, and the password is stored as a salted SHA-256 hash, never in plain text. Or enter with the demo login (username `123456789`, password `0000`). To preview the teacher pages in demo mode, enter as the demo teacher (username `teacher`, password `0000`).
+- **Demo mode (no setup):** create an account with your own Gmail and a password you choose — the account lives in this browser only, is always a student, and the password is stored as a salted SHA-256 hash, never in plain text. Or enter with the demo login: type the username and password, then press **Sign in (demo)** — student `123456789` / `0000`, teacher preview `teacher` / `0000`.
 - **Connected mode:** sign in or create an account with email + password through Supabase Auth. New accounts are always students; teacher access is granted by a school admin.
 
 ## Setup (connected mode)

@@ -27,15 +27,25 @@ function sleep(ms) {
 }
 
 async function renderApp(hash) {
-  // The login gate requires a sign-in: teacher-page tests enter as the
-  // demo teacher preview.
-  localStorage.setItem('elite-force-demo-session', 'teacher');
   window.location.hash = hash;
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
   await act(async () => {
     root.render(<App />);
+    await sleep(0);
+  });
+  // The login gate requires a sign-in: teacher-page tests enter as the
+  // demo teacher preview, typing the credentials into the demo form.
+  const form = [...container.querySelectorAll('form')].find((f) =>
+    f.textContent.includes('Sign in (demo)')
+  );
+  expect(form, 'demo login form').not.toBeUndefined();
+  const [username, password] = form.querySelectorAll('input');
+  setInputValue(username, 'teacher');
+  setInputValue(password, '0000');
+  await act(async () => {
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     await sleep(0);
   });
   return container;
@@ -71,7 +81,6 @@ afterEach(() => {
     container = null;
   }
   window.location.hash = '';
-  localStorage.removeItem('elite-force-demo-session');
 });
 
 function setInputValue(el, value) {

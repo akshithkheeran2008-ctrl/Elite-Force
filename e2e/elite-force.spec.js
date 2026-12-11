@@ -1,20 +1,21 @@
 import { test, expect } from '@playwright/test';
 
-// The login gate requires a sign-in at entry: E2E enters as the demo
-// student by seeding the saved demo session before the app loads.
-async function signInAsStudent(page) {
-  await page.addInitScript(() => {
-    localStorage.setItem('elite-force-demo-session', 'student');
-  });
+// The login gate never skips ahead: every test signs in through the
+// demo login form, typing the username and password like a real user.
+async function signInAsDemo(page, username, password) {
+  await page.getByLabel('Demo username').fill(username);
+  await page.getByLabel('Demo password').fill(password);
+  await page.getByRole('button', { name: 'Sign in (demo)' }).click();
 }
 
 test.describe('Elite Force', () => {
   test.beforeEach(async ({ page }) => {
-    await signInAsStudent(page);
+    await page.goto('/#/dashboard');
+    await signInAsDemo(page, '123456789', '0000');
+    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
   });
 
   test('dashboard loads with class totals', async ({ page }) => {
-    await page.goto('/#/dashboard');
     await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
     await expect(page.getByText('165', { exact: true }).first()).toBeVisible();
     await expect(page.getByText('Marks lost').first()).toBeVisible();
@@ -29,7 +30,7 @@ test.describe('Elite Force', () => {
       ['#/simulation', 'Simulation'],
       ['#/audit', 'Audit Trail']
     ];
-    await page.goto('/#/dashboard');
+
     for (const [hash, heading] of pages) {
       await page.goto(`/${hash}`);
       await expect(page.getByRole('heading', { name: heading }).first()).toBeVisible();
@@ -37,7 +38,6 @@ test.describe('Elite Force', () => {
   });
 
   test('sidebar navigation works by clicking', async ({ page }) => {
-    await page.goto('/#/dashboard');
     await page.getByRole('link', { name: 'Simulation' }).click();
     await expect(page.getByRole('heading', { name: 'Simulation' })).toBeVisible();
     await expect(page).toHaveURL(/#\/simulation/);
@@ -53,7 +53,6 @@ test.describe('Elite Force', () => {
   });
 
   test('logging a mistake updates the dashboard and the audit trail', async ({ page }) => {
-    await page.goto('/#/dashboard');
     await page.getByRole('button', { name: /Log mistake/ }).click();
     await expect(page.getByText(/Logged as M-166/)).toBeVisible();
     await page.goto('/#/audit');

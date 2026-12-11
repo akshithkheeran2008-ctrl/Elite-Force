@@ -16,11 +16,11 @@ import { test, expect } from '@playwright/test';
 
 const E2E_DETAIL = 'E2E dropped a minus sign when transposing';
 
-/** Seed the saved demo session before the app loads (the login gate). */
-async function signInAs(page, role) {
-  await page.addInitScript((demoRole) => {
-    localStorage.setItem('elite-force-demo-session', demoRole);
-  }, role);
+/** Sign in through the demo login form — the gate never skips ahead. */
+async function signInAsDemo(page, username, password) {
+  await page.getByLabel('Demo username').fill(username);
+  await page.getByLabel('Demo password').fill(password);
+  await page.getByRole('button', { name: 'Sign in (demo)' }).click();
 }
 
 /** Answer /api/gemini the way the real function does with no key. */
@@ -42,13 +42,13 @@ async function mockAiNotConfigured(page) {
 test.describe('Elite Force — AI transformation (demo mode)', () => {
   test.beforeEach(async ({ page }) => {
     // Most tests enter as the demo student; the teacher test below
-    // overrides this by navigating after seeding the teacher session.
-    await signInAs(page, 'student');
+    // signs in as the demo teacher instead.
+    await page.goto('/#/dashboard');
+    await signInAsDemo(page, '123456789', '0000');
+    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
   });
 
   test('mistake CRUD: log → Error Profile → edit → delete', async ({ page }) => {
-    await page.goto('/#/dashboard');
-
     // Log with a distinctive note, so the row can be found in the lists.
     await page.getByLabel('What happened? (optional note)').fill(E2E_DETAIL);
     await page.getByRole('button', { name: 'Log mistake & classify' }).click();
@@ -100,7 +100,10 @@ test.describe('Elite Force — AI transformation (demo mode)', () => {
   });
 
   test('teacher pages load in demo mode with the demo-teacher note', async ({ page }) => {
-    await signInAs(page, 'teacher');
+    // Sign out, then sign back in as the demo teacher.
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await expect(page.getByText('sign in to continue')).toBeVisible();
+    await signInAsDemo(page, 'teacher', '0000');
     await page.goto('/#/teacher-students');
     await expect(page.getByRole('heading', { name: 'My Students' })).toBeVisible();
     await expect(page.getByText('Demo mode — teacher view of seeded class')).toBeVisible();
@@ -123,7 +126,6 @@ test.describe('Elite Force — AI transformation (demo mode)', () => {
   });
 
   test('dashboard copy reflects a newly logged mistake', async ({ page }) => {
-    await page.goto('/#/dashboard');
     await expect(page.getByText(/Aarav Sharma loses the most — 73 marks lost/)).toBeVisible();
     await page.getByRole('button', { name: 'Log mistake & classify' }).click();
     await expect(page.getByText(/Logged as M-166/)).toBeVisible();
