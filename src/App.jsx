@@ -13,10 +13,11 @@ import {
   Trophy
 } from 'lucide-react';
 import { AppProvider, useApp } from './context/AppContext.jsx';
-import { AuthProvider } from './context/AuthContext.jsx';
+import { AuthProvider, useAuth } from './context/AuthContext.jsx';
 import { TEACHER_ROUTES } from './teacherRoutes.js';
 import AuthPanel from './components/AuthPanel.jsx';
 import Chatbot from './components/Chatbot.jsx';
+import LoginGate from './components/LoginGate.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import ErrorProfilePage from './pages/ErrorProfile.jsx';
 import PatternsPage from './pages/Patterns.jsx';
@@ -44,11 +45,12 @@ const CORE_ROUTES = [
 ];
 
 // Teacher pages join the same hash router. They are lazy (see
-// teacherRoutes.js) and gated: in demo mode there is no signed-in user,
-// so they render for the demo teacher with the seeded class (see
-// TeacherDemoNote below); in connected mode TeacherGate shows them
-// only to a signed-in teacher and anyone else gets the teacher-only
-// message instead.
+// teacherRoutes.js) and gated: the login gate asks you to sign in
+// before anything renders, and TeacherGate shows teacher pages only
+// to a signed-in teacher — a signed-in student gets the teacher-only
+// message instead. In demo mode the demo teacher preview (username
+// `teacher`) opens them against the seeded class; real teacher access
+// needs Supabase and an admin grant.
 const ROUTES = [...CORE_ROUTES, ...TEACHER_ROUTES];
 const TEACHER_ROUTE_IDS = new Set(TEACHER_ROUTES.map((r) => r.id));
 
@@ -77,19 +79,21 @@ function navLink(route, currentId) {
 }
 
 /**
- * Banner shown above teacher pages in demo mode only: nobody is
- * signed in, so the page is the demo teacher's view of the seeded
- * class. In connected mode the banner is absent (TeacherGate has
- * already confirmed a signed-in teacher).
+ * Banner shown above teacher pages in demo mode when signed in as the
+ * demo teacher: the seeded class is the demo teacher's class. A
+ * signed-in student never sees it (TeacherGate shows the teacher-only
+ * message instead), and in connected mode it is absent (TeacherGate
+ * has already confirmed a signed-in teacher).
  * @param {{ routeId: string }} props
  */
 function TeacherDemoNote({ routeId }) {
   const { connected } = useApp();
-  if (connected || !TEACHER_ROUTE_IDS.has(routeId)) return null;
+  const { user, role } = useAuth();
+  if (connected || role !== 'teacher' || !user || !TEACHER_ROUTE_IDS.has(routeId)) return null;
   return (
     <p className="mb-4 rounded-lg bg-cyan-500/10 px-3 py-2 text-sm text-cyan-200 ring-1 ring-cyan-400/40">
-      Demo mode — teacher view of seeded class. No one is signed in, so this is the seeded demo
-      class; in connected mode, sign in with a teacher account to see your own students.
+      Demo mode — teacher view of seeded class. You are signed in as the demo teacher; in
+      connected mode, sign in with a teacher account to see your own students.
     </p>
   );
 }
@@ -112,8 +116,9 @@ export default function App() {
 
   return (
     <AuthProvider>
-      <AppProvider>
-        <div className="app-bg min-h-screen">
+      <LoginGate>
+        <AppProvider>
+          <div className="app-bg min-h-screen">
           <div className="mx-auto flex max-w-7xl flex-col gap-5 px-4 py-5 lg:flex-row">
             <aside className="w-full shrink-0 lg:sticky lg:top-5 lg:h-fit lg:w-64">
               <div className="panel p-4">
@@ -160,8 +165,9 @@ export default function App() {
             </p>
           </footer>
           <Chatbot />
-        </div>
-      </AppProvider>
+          </div>
+        </AppProvider>
+      </LoginGate>
     </AuthProvider>
   );
 }

@@ -5,10 +5,11 @@
  * file never touches App.jsx itself. Each route element is wrapped in
  * TeacherGate, which is the single place the teacher-only rule lives:
  *
- * - Demo mode (no Supabase configured): nobody signed in → the pages
- *   render for the demo teacher — the seeded class is the demo
- *   teacher's class. Signed in with the demo login (student only) →
- *   the teacher-only message, same as a real student.
+ * - Demo mode (no Supabase configured): the login gate asks you to
+ *   sign in first. The demo teacher preview (username `teacher`) sees
+ *   the pages against the seeded class; a demo student (local account
+ *   or demo login) gets the teacher-only message. Real teacher access
+ *   needs Supabase + an admin grant.
  * - Connected mode: only a signed-in user whose profile role is
  *   'teacher' sees the page. Anyone else (a student, or nobody signed
  *   in) gets a clear "teacher-only" message, never a blank page.
@@ -70,9 +71,11 @@ export function TeacherOnlyMessage() {
 export function TeacherGate({ children }) {
   const { configured, profile, loading, user } = useAuth();
   if (!configured) {
-    // Demo mode: signed in as the demo student → teacher-only message.
-    // Nobody signed in → the demo teacher's view of the seeded class.
-    if (user && profile?.role !== 'teacher') return createElement(TeacherOnlyMessage);
+    // Demo mode: the login gate already required a sign-in. A demo
+    // teacher (preview) sees the pages; a demo student gets the
+    // teacher-only message. (Unsigned visitors never reach this gate.)
+    if (profile?.role === 'teacher') return children;
+    if (user) return createElement(TeacherOnlyMessage);
     return children;
   }
   if (loading) return null;
