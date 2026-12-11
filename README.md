@@ -133,6 +133,13 @@ signed-in user whose profile role is `teacher` sees them; anyone else
 New accounts are always created as students — teacher access is granted
 by a school admin with the SQL in `SUPABASE_SETUP.md`.
 
+## Sign in at entry
+
+The portal asks you to sign in before anything else renders. Your session survives refresh, so you only sign in once per browser.
+
+- **Demo mode (no setup):** create an account with your own Gmail and a password you choose — the account lives in this browser only, is always a student, and the password is stored as a salted SHA-256 hash, never in plain text. Or enter with the demo login (username `123456789`, password `0000`). To preview the teacher pages in demo mode, enter as the demo teacher (username `teacher`, password `0000`).
+- **Connected mode:** sign in or create an account with email + password through Supabase Auth. New accounts are always students; teacher access is granted by a school admin.
+
 ## Setup (connected mode)
 
 Demo mode needs nothing. For persistence, accounts and AI, follow

@@ -9,12 +9,19 @@ import { test, expect } from '@playwright/test';
 //   intercepts the call with the exact 503 body api/gemini.js returns
 //   when GEMINI_API_KEY is absent. That tests the UI's handling of the
 //   documented backend state, not a live Gemini call.
-// - The student-blocked teacher case cannot be driven in demo-mode
-//   E2E: demo mode has no signed-in user, so TeacherGate lets the
-//   demo teacher through by design. It is covered by the TeacherGate
-//   role-guard unit tests in tests/teacher.test.jsx instead.
+// - The student-blocked teacher case is driven here in demo-mode
+//   E2E: a signed-in demo student gets the teacher-only message, and
+//   the demo teacher preview sees the pages. It is also covered by
+//   the TeacherGate role-guard unit tests in tests/teacher.test.jsx.
 
 const E2E_DETAIL = 'E2E dropped a minus sign when transposing';
+
+/** Seed the saved demo session before the app loads (the login gate). */
+async function signInAs(page, role) {
+  await page.addInitScript((demoRole) => {
+    localStorage.setItem('elite-force-demo-session', demoRole);
+  }, role);
+}
 
 /** Answer /api/gemini the way the real function does with no key. */
 async function mockAiNotConfigured(page) {
@@ -33,6 +40,12 @@ async function mockAiNotConfigured(page) {
 }
 
 test.describe('Elite Force — AI transformation (demo mode)', () => {
+  test.beforeEach(async ({ page }) => {
+    // Most tests enter as the demo student; the teacher test below
+    // overrides this by navigating after seeding the teacher session.
+    await signInAs(page, 'student');
+  });
+
   test('mistake CRUD: log → Error Profile → edit → delete', async ({ page }) => {
     await page.goto('/#/dashboard');
 
@@ -87,12 +100,19 @@ test.describe('Elite Force — AI transformation (demo mode)', () => {
   });
 
   test('teacher pages load in demo mode with the demo-teacher note', async ({ page }) => {
+    await signInAs(page, 'teacher');
     await page.goto('/#/teacher-students');
     await expect(page.getByRole('heading', { name: 'My Students' })).toBeVisible();
     await expect(page.getByText('Demo mode — teacher view of seeded class')).toBeVisible();
     await page.getByRole('link', { name: 'Class Analytics' }).click();
     await expect(page.getByRole('heading', { name: 'Class Analytics' })).toBeVisible();
     await expect(page.getByText('Demo mode — teacher view of seeded class')).toBeVisible();
+  });
+
+  test('a signed-in demo student gets the teacher-only message', async ({ page }) => {
+    await page.goto('/#/teacher-students');
+    await expect(page.getByText('Teacher-only page')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'My Students' })).toHaveCount(0);
   });
 
   test('study planner rejects a past exam date', async ({ page }) => {

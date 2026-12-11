@@ -1,6 +1,18 @@
 import { test, expect } from '@playwright/test';
 
+// The login gate requires a sign-in at entry: E2E enters as the demo
+// student by seeding the saved demo session before the app loads.
+async function signInAsStudent(page) {
+  await page.addInitScript(() => {
+    localStorage.setItem('elite-force-demo-session', 'student');
+  });
+}
+
 test.describe('Elite Force', () => {
+  test.beforeEach(async ({ page }) => {
+    await signInAsStudent(page);
+  });
+
   test('dashboard loads with class totals', async ({ page }) => {
     await page.goto('/#/dashboard');
     await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();

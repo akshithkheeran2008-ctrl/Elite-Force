@@ -272,9 +272,12 @@ describe('AppProvider unconfigured', () => {
   });
 
   it('the full app mounts the Account panel in demo mode', () => {
+    // The login gate requires a sign-in: enter as the demo student.
+    localStorage.setItem('elite-force-demo-session', 'student');
     const el = renderInto(<App />);
     expect(el.textContent).toContain('Account');
     expect(el.textContent).toContain('Demo mode');
     expect(el.textContent).toContain('165');
+    localStorage.removeItem('elite-force-demo-session');
   });
 });

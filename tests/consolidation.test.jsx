@@ -11,10 +11,10 @@ import App from '../src/App.jsx';
 // The key property under test: a student added on the Teacher page
 // appears on Dashboard and Compare (the known demo-mode gap), and a
 // test added on the Teacher page can be assigned from the same page.
-// The student-blocked case is NOT testable in demo-mode E2E (there is
-// no signed-in user in demo mode, so TeacherGate lets the demo
-// teacher through by design); it is covered by the TeacherGate role
-// guard unit tests in tests/teacher.test.jsx.
+// Tests enter as the demo teacher preview (the login gate requires a
+// sign-in); the student-blocked case is covered by the TeacherGate
+// role guard unit tests in tests/teacher.test.jsx and
+// tests/demo-auth.test.jsx.
 
 // Tell React this is a test environment so act() works without warnings.
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -27,6 +27,9 @@ function sleep(ms) {
 }
 
 async function renderApp(hash) {
+  // The login gate requires a sign-in: teacher-page tests enter as the
+  // demo teacher preview.
+  localStorage.setItem('elite-force-demo-session', 'teacher');
   window.location.hash = hash;
   container = document.createElement('div');
   document.body.appendChild(container);
@@ -68,6 +71,7 @@ afterEach(() => {
     container = null;
   }
   window.location.hash = '';
+  localStorage.removeItem('elite-force-demo-session');
 });
 
 function setInputValue(el, value) {

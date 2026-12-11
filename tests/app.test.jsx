@@ -10,6 +10,8 @@ let root = null;
 let container = null;
 
 function renderApp(hash = '#/dashboard') {
+  // The login gate requires a sign-in: tests enter as the demo student.
+  localStorage.setItem('elite-force-demo-session', 'student');
   window.location.hash = hash;
   container = document.createElement('div');
   document.body.appendChild(container);
@@ -30,6 +32,7 @@ afterEach(() => {
     container = null;
   }
   window.location.hash = '';
+  localStorage.removeItem('elite-force-demo-session');
 });
 
 describe('App smoke', () => {
