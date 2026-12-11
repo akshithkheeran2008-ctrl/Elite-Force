@@ -1,0 +1,140 @@
+import { useMemo } from 'react';
+import { ArrowDown, ArrowUp, Medal } from 'lucide-react';
+import { ERROR_TYPE_LABELS, STUDENTS, studentName } from '../data/index.js';
+import { useApp } from '../context/AppContext.jsx';
+import { compareStudent } from '../services/index.js';
+import { Panel, StatCard, StudentSelect, TypeBadge } from '../components/ui.jsx';
+
+export default function ComparePage() {
+  const { mistakes, selectedStudent, setSelectedStudent } = useApp();
+  const cmp = useMemo(() => compareStudent(mistakes, selectedStudent), [mistakes, selectedStudent]);
+  const maxType = Math.max(...cmp.byType.map((r) => Math.max(r.student, r.classAvg)), 1);
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="font-display text-2xl font-bold text-white">Compare</h1>
+          <p className="mt-1 text-sm text-slate-400">
+            One student against the class average. Rank 1 means fewest marks lost — the best.
+          </p>
+        </div>
+        <div className="w-64">
+          <StudentSelect
+            value={selectedStudent}
+            onChange={setSelectedStudent}
+            students={STUDENTS}
+          />
+        </div>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard
+          label="Rank (marks lost)"
+          value={`${cmp.rank} / ${cmp.totalStudents}`}
+          sub={`${cmp.betterThan} classmate(s) lost fewer marks`}
+          icon={Medal}
+          accent="text-amber-300"
+        />
+        <StatCard
+          label="Your mistakes"
+          value={cmp.totalMistakes}
+          sub={`Class average: ${cmp.classAvgMistakes}`}
+          icon={ArrowUp}
+        />
+        <StatCard
+          label="Your marks lost"
+          value={cmp.totalMarksLost}
+          sub={`Class average: ${cmp.classAvgMarksLost}`}
+          icon={ArrowDown}
+          accent="text-rose-300"
+        />
+        <StatCard
+          label="Gap vs class"
+          value={`${cmp.totalMarksLost > cmp.classAvgMarksLost ? '+' : ''}${Math.round((cmp.totalMarksLost - cmp.classAvgMarksLost) * 10) / 10}`}
+          sub="Marks lost above (+) or below (−) the class average"
+          icon={ArrowUp}
+          accent={cmp.totalMarksLost > cmp.classAvgMarksLost ? 'text-rose-300' : 'text-emerald-300'}
+        />
+      </div>
+
+      <Panel
+        title="Mistakes by error type — you vs class average"
+        subtitle={`${studentName(selectedStudent)} in colour, class average in grey.`}
+      >
+        {cmp.byType.map((row) => (
+          <div key={row.type} className="mb-4">
+            <div className="mb-1 flex items-baseline justify-between gap-2">
+              <span className="flex items-center gap-2 text-sm text-slate-300">
+                {ERROR_TYPE_LABELS[row.type]} <TypeBadge type={row.type} />
+              </span>
+              <span className="font-mono text-xs text-slate-400">
+                you {row.student} ({row.studentMarksLost} marks) · class avg {row.classAvg} (
+                {row.classAvgMarksLost} marks)
+              </span>
+            </div>
+            <div className="space-y-1">
+              <div className="h-2 overflow-hidden rounded-full bg-white/10">
+                <div
+                  className="h-full rounded-full bg-cyan-400"
+                  style={{ width: `${(row.student / maxType) * 100}%` }}
+                />
+              </div>
+              <div className="h-2 overflow-hidden rounded-full bg-white/10">
+                <div
+                  className="h-full rounded-full bg-slate-500"
+                  style={{ width: `${(row.classAvg / maxType) * 100}%` }}
+                />
+              </div>
+            </div>
+          </div>
+        ))}
+      </Panel>
+
+      <Panel title="Marks lost by subject — you vs class average">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead>
+              <tr className="text-xs uppercase tracking-wide text-slate-500">
+                <th className="py-2">Subject</th>
+                <th className="py-2">Your marks lost</th>
+                <th className="py-2">Class average</th>
+                <th className="py-2">Verdict</th>
+              </tr>
+            </thead>
+            <tbody>
+              {cmp.bySubject.map((row) => (
+                <tr key={row.subject} className="border-t border-white/5">
+                  <td className="py-2 font-medium text-slate-100">{row.subject}</td>
+                  <td className="py-2 font-mono text-slate-300">{row.studentMarksLost}</td>
+                  <td className="py-2 font-mono text-slate-300">{row.classAvgMarksLost}</td>
+                  <td className="py-2 text-sm">
+                    {row.studentMarksLost > row.classAvgMarksLost ? (
+                      <span className="text-rose-300">Above average — fix first</span>
+                    ) : row.studentMarksLost < row.classAvgMarksLost ? (
+                      <span className="text-emerald-300">Below average</span>
+                    ) : (
+                      <span className="text-slate-400">At average</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Panel>
+
+      <Panel
+        title="Reading this page"
+        subtitle="Averages are the mean across all 8 students, recomputed from the log."
+      >
+        <p className="text-sm text-slate-300">
+          {studentName(selectedStudent)} lost {cmp.totalMarksLost} marks against a class average of{' '}
+          {cmp.classAvgMarksLost}, ranking {cmp.rank} of {cmp.totalStudents}. The bars above show
+          where the gap comes from: any error type where the cyan bar runs past the grey one is a
+          personal weakness, not a class-wide problem.
+        </p>
+      </Panel>
+    </div>
+  );
+}

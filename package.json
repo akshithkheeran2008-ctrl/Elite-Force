@@ -1,0 +1,51 @@
+{
+  "dependencies": {
+    "lucide-react": "^0.469.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "description": "Elite Force — Learning from failure: mistake analytics for students (simulated data demo)",
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@playwright/test": "^1.65.2",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "@vitest/coverage-v8": "^5.1.2",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "jsdom": "^31.0.1",
+    "prettier": "^3.10.2",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "license": "MIT",
+  "name": "elite-force",
+  "private": true,
+  "scripts": {
+    "build": "vite build",
+    "check": "node scripts/check.mjs",
+    "check:budget": "node scripts/check-bundle-budget.mjs",
+    "dev": "vite",
+    "format": "prettier --check .",
+    "format:fix": "prettier --write .",
+    "lint": "eslint .",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "test:e2e": "playwright test",
+    "typecheck": "tsc -p jsconfig.json && tsc -p tsconfig.domain.json",
+    "typecheck:domain": "tsc -p tsconfig.domain.json",
+    "verify": "npm run check && npm test && npm run lint && npm run typecheck && npm run build && npm run check:budget"
+  },
+  "type": "module",
+  "version": "1.0.0"
+}
