@@ -73,8 +73,10 @@ function ChatPanel({ close, listRef, messages, ask, input, setInput, inputRef })
     const d = dragRef.current;
     if (!d) return;
     d.moved = Math.max(d.moved, Math.abs(e.clientX - d.startX) + Math.abs(e.clientY - d.startY));
-    const x = Math.min(Math.max(0, e.clientX - d.dx), window.innerWidth - 80);
-    const y = Math.min(Math.max(0, e.clientY - d.dy), window.innerHeight - 80);
+    // Clamp by the panel's own size so the whole panel (including the
+    // input at the bottom) always stays on screen while dragging.
+    const x = Math.min(Math.max(0, e.clientX - d.dx), Math.max(0, window.innerWidth - d.w));
+    const y = Math.min(Math.max(0, e.clientY - d.dy), Math.max(0, window.innerHeight - d.h));
     setPos({ x, y });
   };
 
