@@ -124,21 +124,21 @@ export default function TeacherDashboard() {
           value={assignedStudents.length}
           sub={connected ? 'Your assigned class' : 'Demo class — all 8 students'}
           icon={Users}
-          accent="text-lilac"
+          accent="text-violet"
         />
         <StatCard
           label="Mistakes (assigned)"
           value={totalAssignedMistakes}
           sub={`${mistakes.length} mistakes in the whole log`}
           icon={AlertTriangle}
-          accent="text-neon-orange"
+          accent="text-teal"
         />
         <StatCard
           label="Marks lost (assigned)"
           value={totalAssignedMarks}
           sub={`Top error type: ${ERROR_TYPE_LABELS[classProfile.topType]}`}
           icon={BookOpen}
-          accent="text-ultra-pink"
+          accent="text-rose"
         />
       </div>
 
@@ -167,7 +167,7 @@ export default function TeacherDashboard() {
                     <td className="py-2 font-medium text-paper">{student.name}</td>
                     <td className="py-2 text-mist">{student.grade}</td>
                     <td className="py-2 font-mono text-mist">{p?.totalMistakes ?? 0}</td>
-                    <td className="py-2 font-mono text-paper"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-ultra-pink" aria-hidden="true" />{p?.totalMarksLost ?? 0}</td>
+                    <td className="py-2 font-mono text-paper"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-rose" aria-hidden="true" />{p?.totalMarksLost ?? 0}</td>
                     <td className="py-2">
                       {p ? <TypeBadge type={p.topType} /> : '—'}
                     </td>
@@ -198,7 +198,7 @@ export default function TeacherDashboard() {
                   <span className="font-medium text-paper">{student.name}</span>
                   <span className="font-mono text-xs">
                     {p?.totalMistakes ?? 0} mistakes ·{' '}
-                    <span className="text-paper"><span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-ultra-pink" aria-hidden="true" />{p?.totalMarksLost ?? 0} marks lost</span> · top
+                    <span className="text-paper"><span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-rose" aria-hidden="true" />{p?.totalMarksLost ?? 0} marks lost</span> · top
                     error {p ? ERROR_TYPE_LABELS[p.topType] : '—'}
                   </span>
                 </li>
@@ -263,12 +263,12 @@ export default function TeacherDashboard() {
             </p>
             {feedbackError ? (
               <p role="alert" className="text-sm text-paper">
-                <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-ultra-pink" aria-hidden="true" />
+                <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-rose" aria-hidden="true" />
                 {feedbackError}
               </p>
             ) : null}
             {feedbackStatus ? (
-              <p role="status" className="text-sm text-neon-green">
+              <p role="status" className="text-sm text-emerald">
                 {feedbackStatus}
               </p>
             ) : null}
@@ -315,7 +315,7 @@ export default function TeacherDashboard() {
             <li key={link.href}>
               <a
                 href={link.href}
-                className="block rounded-lg bg-mist/5 px-3 py-2.5 text-sm font-medium text-teal-blue ring-1 ring-mist/10 hover:bg-mist/10 hover:text-teal-blue"
+                className="block rounded-lg bg-mist/5 px-3 py-2.5 text-sm font-medium text-teal ring-1 ring-mist/10 hover:bg-mist/10 hover:text-teal"
               >
                 {link.label} →
               </a>

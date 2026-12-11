@@ -86,21 +86,21 @@ export default function PatternsPage() {
           value={ERROR_TYPE_LABELS[classProfile.topType]}
           sub={`${classProfile.topTypeMarksLost} of ${classProfile.totalMarksLost} marks lost`}
           icon={Flag}
-          accent="text-ultra-pink"
+          accent="text-rose"
         />
         <StatCard
           label={isScopedView ? 'Repeat topics (mine)' : 'Repeat topics (class)'}
           value={classProfile.repeatTopics.length}
           sub="Topics wrong 3+ times across the class"
           icon={Repeat}
-          accent="text-lilac"
+          accent="text-violet"
         />
         <StatCard
           label="Flagged patterns"
           value={flagged.length}
           sub="Students whose top error is ≥50% of their mistakes"
           icon={TrendingUp}
-          accent="text-neon-orange"
+          accent="text-gold"
         />
       </div>
 
@@ -142,12 +142,12 @@ export default function PatternsPage() {
               display={`${classProfile.byType[t].count} mistakes · ${classProfile.byType[t].marksLost} marks · ${classProfile.byType[t].sharePct}%`}
               barClass={
                 t === 'conceptual'
-                  ? 'bg-ultra-pink'
+                  ? 'bg-rose'
                   : t === 'careless'
-                    ? 'bg-neon-orange'
+                    ? 'bg-gold'
                     : t === 'time-pressure'
-                      ? 'bg-teal-blue'
-                      : 'bg-lilac'
+                      ? 'bg-teal'
+                      : 'bg-violet'
               }
             />
           ))}
@@ -227,7 +227,7 @@ export default function PatternsPage() {
                   <td className="py-2 font-medium text-paper">{row.topic}</td>
                   <td className="py-2 text-mist">{row.subject}</td>
                   <td className="py-2 font-mono text-mist">{row.count}</td>
-                  <td className="py-2 font-mono text-paper"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-ultra-pink" aria-hidden="true" />{row.marksLost}</td>
+                  <td className="py-2 font-mono text-paper"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-rose" aria-hidden="true" />{row.marksLost}</td>
                   <td className="py-2">
                     <span className="font-mono text-xs text-mist/70">
                       {Math.round(

@@ -272,8 +272,8 @@ export default function LocalAuthForms() {
                   ? 'Create my account'
                   : 'Sign in with my Gmail'}
             </button>
-            {formError ? <p className="text-sm text-ultra-pink-soft">{formError}</p> : null}
-            {notice ? <p className="text-sm text-neon-green">{notice}</p> : null}
+            {formError ? <p className="text-sm text-rose">{formError}</p> : null}
+            {notice ? <p className="text-sm text-emerald">{notice}</p> : null}
           </form>
         </>
       )}
@@ -311,7 +311,7 @@ export default function LocalAuthForms() {
           <button type="submit" className="btn btn-outline w-full" disabled={busy}>
             {busy ? 'Please wait…' : 'Sign in (demo)'}
           </button>
-          {demoError ? <p className="text-sm text-ultra-pink-soft">{demoError}</p> : null}
+          {demoError ? <p className="text-sm text-rose">{demoError}</p> : null}
         </form>
         <p className="text-center text-xs text-mist/70">
           Demo student — username <span className="text-paper">{DEMO_USERNAME}</span>, password{' '}

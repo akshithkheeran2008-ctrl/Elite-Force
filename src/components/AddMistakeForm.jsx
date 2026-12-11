@@ -200,7 +200,7 @@ export default function AddMistakeForm({ editTarget = null, onEditDone = null })
             onChange={(e) => set('studentId', e.target.value)}
           >
             {STUDENTS.map((s) => (
-              <option key={s.id} value={s.id} className="bg-prussian">
+              <option key={s.id} value={s.id} className="bg-midnight">
                 {s.name}
               </option>
             ))}
@@ -215,7 +215,7 @@ export default function AddMistakeForm({ editTarget = null, onEditDone = null })
               onChange={(e) => changeSubject(e.target.value)}
             >
               {subjects.map((s) => (
-                <option key={s} value={s} className="bg-prussian">
+                <option key={s} value={s} className="bg-midnight">
                   {s}
                 </option>
               ))}
@@ -233,7 +233,7 @@ export default function AddMistakeForm({ editTarget = null, onEditDone = null })
                 placeholder="Subject name (2–40 characters)"
                 aria-label="New subject name"
               />
-              {subjectError ? <p className="text-xs text-ultra-pink-soft">{subjectError}</p> : null}
+              {subjectError ? <p className="text-xs text-rose">{subjectError}</p> : null}
               <span className="flex gap-2">
                 <button
                   type="button"
@@ -258,7 +258,7 @@ export default function AddMistakeForm({ editTarget = null, onEditDone = null })
           ) : (
             <button
               type="button"
-              className="self-start text-xs font-medium text-teal-blue hover:text-teal-blue"
+              className="self-start text-xs font-medium text-teal hover:text-teal"
               onClick={() => setShowSubjectInput(true)}
             >
               + New subject
@@ -275,12 +275,12 @@ export default function AddMistakeForm({ editTarget = null, onEditDone = null })
               disabled={topics.length === 0}
             >
               {topics.length === 0 ? (
-                <option value="" className="bg-prussian">
+                <option value="" className="bg-midnight">
                   Add a topic first
                 </option>
               ) : (
                 topics.map((t) => (
-                  <option key={t} value={t} className="bg-prussian">
+                  <option key={t} value={t} className="bg-midnight">
                     {t}
                   </option>
                 ))
@@ -299,7 +299,7 @@ export default function AddMistakeForm({ editTarget = null, onEditDone = null })
                 placeholder="Topic name (2–40 characters)"
                 aria-label="New topic name"
               />
-              {topicError ? <p className="text-xs text-ultra-pink-soft">{topicError}</p> : null}
+              {topicError ? <p className="text-xs text-rose">{topicError}</p> : null}
               <span className="flex gap-2">
                 <button
                   type="button"
@@ -324,7 +324,7 @@ export default function AddMistakeForm({ editTarget = null, onEditDone = null })
           ) : (
             <button
               type="button"
-              className="self-start text-xs font-medium text-lilac hover:text-lilac"
+              className="self-start text-xs font-medium text-violet hover:text-violet"
               onClick={() => setShowTopicInput(true)}
             >
               + New topic
@@ -339,7 +339,7 @@ export default function AddMistakeForm({ editTarget = null, onEditDone = null })
             onChange={(e) => set('testId', e.target.value)}
           >
             {TESTS.map((t) => (
-              <option key={t.id} value={t.id} className="bg-prussian">
+              <option key={t.id} value={t.id} className="bg-midnight">
                 {t.name}
               </option>
             ))}
@@ -433,7 +433,7 @@ export default function AddMistakeForm({ editTarget = null, onEditDone = null })
           ) : null}
         </div>
       </form>
-      {formError ? <p className="mt-4 text-sm text-ultra-pink-soft">{formError}</p> : null}
+      {formError ? <p className="mt-4 text-sm text-rose">{formError}</p> : null}
       {result ? (
         <p className="mt-4 flex flex-wrap items-center gap-2 rounded-lg bg-mist/5 px-3 py-2 text-sm text-mist">
           {result.edited ? 'Updated' : 'Logged as'} {result.mistake.id} — classified{' '}

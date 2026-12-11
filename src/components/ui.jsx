@@ -1,17 +1,17 @@
 import { ERROR_TYPE_LABELS } from '../data/index.js';
 
 export const TYPE_STYLES = {
-  conceptual: 'bg-ultra-pink/15 text-ultra-pink-soft ring-ultra-pink/40',
-  careless: 'bg-neon-orange/15 text-neon-orange ring-neon-orange/40',
-  'time-pressure': 'bg-teal-blue/15 text-teal-blue ring-teal-blue/40',
-  misreading: 'bg-lilac/15 text-lilac-soft ring-lilac/40'
+  conceptual: 'bg-rose/15 text-rose ring-rose/40',
+  careless: 'bg-gold/15 text-gold ring-gold/40',
+  'time-pressure': 'bg-teal/15 text-teal ring-teal/40',
+  misreading: 'bg-violet/15 text-violet ring-violet/40'
 };
 
 export const TYPE_BAR = {
-  conceptual: 'bg-ultra-pink',
-  careless: 'bg-neon-orange',
-  'time-pressure': 'bg-teal-blue',
-  misreading: 'bg-lilac'
+  conceptual: 'bg-rose',
+  careless: 'bg-gold',
+  'time-pressure': 'bg-teal',
+  misreading: 'bg-violet'
 };
 
 /**
@@ -43,7 +43,7 @@ export function Panel({ title, subtitle, children, className = '' }) {
  * @param {import('react').ComponentType<{ className?: string }>} [props.icon]
  * @param {string} [props.accent]
  */
-export function StatCard({ label, value, sub, icon: Icon, accent = 'text-teal-blue' }) {
+export function StatCard({ label, value, sub, icon: Icon, accent = 'text-violet' }) {
   return (
     <div className="panel card-hover p-4">
       <div className="flex items-start justify-between gap-2">
@@ -76,7 +76,7 @@ export function TypeBadge({ type }) {
  * @param {string | number} [props.display]
  * @param {string} [props.barClass]
  */
-export function BarRow({ label, value, max, display, barClass = 'bg-teal-blue' }) {
+export function BarRow({ label, value, max, display, barClass = 'bg-teal' }) {
   const pct = max > 0 ? Math.min(100, (value / max) * 100) : 0;
   return (
     <div className="mb-3">
@@ -108,7 +108,7 @@ export function FilterSelect({ label, value, onChange, options }) {
         className="glass-input rounded-lg px-3 py-2 text-sm text-paper outline-none"
       >
         {options.map((o) => (
-          <option key={o.value} value={o.value} className="bg-prussian">
+          <option key={o.value} value={o.value} className="bg-midnight">
             {o.label}
           </option>
         ))}

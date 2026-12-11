@@ -48,21 +48,21 @@ export default function AuditTrailPage() {
           value={result.intact ? 'INTACT' : 'BROKEN'}
           sub={result.intact ? 'Every hash recomputes and every link matches.' : result.reason}
           icon={result.intact ? ShieldCheck : ShieldAlert}
-          accent={result.intact ? 'text-neon-green' : 'text-ultra-pink'}
+          accent={result.intact ? 'text-emerald' : 'text-rose'}
         />
         <StatCard
           label="Entries"
           value={auditLog.length}
           sub={`${result.checked} entries checked`}
           icon={ShieldCheck}
-          accent="text-lilac"
+          accent="text-violet"
         />
         <StatCard
           label="Latest hash"
           value={auditLog.length > 0 ? shortHash(auditLog[auditLog.length - 1].hash) : '—'}
           sub="SHA-256, truncated for display"
           icon={ShieldCheck}
-          accent="text-teal-blue"
+          accent="text-teal"
         />
       </div>
 
@@ -88,7 +88,7 @@ export default function AuditTrailPage() {
             ? `✓ Chain intact — ${result.checked} entries verified.`
             : `✖ Chain broken — ${result.reason}`}
         </p>
-        {tamperNote ? <p className="mt-1 text-sm text-paper"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-neon-orange" aria-hidden="true" />{tamperNote}</p> : null}
+        {tamperNote ? <p className="mt-1 text-sm text-paper"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-gold" aria-hidden="true" />{tamperNote}</p> : null}
         <p className="mt-1 text-xs text-mist/70">
           Live status (recomputed on every render):{' '}
           {verified.intact ? 'intact' : `broken — ${verified.reason}`}
@@ -118,7 +118,7 @@ export default function AuditTrailPage() {
                   <td className="py-2 font-mono text-xs text-mist/70">{e.timestamp}</td>
                   <td className="py-2 text-mist">{e.actor}</td>
                   <td className="py-2">
-                    <span className="rounded-full bg-teal-blue/15 px-2.5 py-0.5 text-xs font-semibold text-teal-blue ring-1 ring-teal-blue/40">
+                    <span className="rounded-full bg-teal/15 px-2.5 py-0.5 text-xs font-semibold text-teal ring-1 ring-teal/40">
                       {e.action}
                     </span>
                   </td>

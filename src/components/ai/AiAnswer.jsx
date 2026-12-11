@@ -71,7 +71,7 @@ export default function AiAnswer({
   return (
     <div>
       <div className="mb-3 flex items-center justify-between gap-2">
-        <span className="inline-flex items-center rounded-full bg-lilac/15 px-2.5 py-0.5 text-xs font-semibold text-lilac-soft ring-1 ring-lilac/40">
+        <span className="inline-flex items-center rounded-full bg-violet/15 px-2.5 py-0.5 text-xs font-semibold text-violet ring-1 ring-violet/40">
           AI-generated
         </span>
         {status === 'success' || status === 'error' ? (
@@ -95,8 +95,8 @@ export default function AiAnswer({
       ) : null}
 
       {status === 'error' ? (
-        <div role="alert" className="rounded-lg bg-ultra-pink/10 p-3 ring-1 ring-ultra-pink/40">
-          <p className="text-sm font-semibold text-ultra-pink-soft">
+        <div role="alert" className="rounded-lg bg-rose/10 p-3 ring-1 ring-rose/40">
+          <p className="text-sm font-semibold text-rose">
             {notConfigured ? 'AI is not set up yet' : 'The AI could not answer'}
           </p>
           <p className="mt-1 text-sm text-mist">
@@ -111,7 +111,7 @@ export default function AiAnswer({
 
       {deterministic ? (
         <div className="mt-4 rounded-lg bg-mist/5 p-3 ring-1 ring-mist/10">
-          <p className="mb-2 inline-flex items-center rounded-full bg-neon-green/15 px-2.5 py-0.5 text-xs font-semibold text-neon-green ring-1 ring-neon-green/40">
+          <p className="mb-2 inline-flex items-center rounded-full bg-emerald/15 px-2.5 py-0.5 text-xs font-semibold text-emerald ring-1 ring-emerald/40">
             Verified analytics
           </p>
           {deterministic}

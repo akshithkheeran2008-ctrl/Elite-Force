@@ -124,28 +124,28 @@ export default function ErrorProfilePage() {
           value={profile.totalMistakes}
           sub={`${studentName(selectedStudent)} · 5 tests`}
           icon={Target}
-          accent="text-lilac"
+          accent="text-violet"
         />
         <StatCard
           label="Marks lost"
           value={profile.totalMarksLost}
           sub={`${profile.avgMarksLostPerMistake} per mistake on average`}
           icon={TrendingDown}
-          accent="text-ultra-pink"
+          accent="text-rose"
         />
         <StatCard
           label="Top error type"
           value={ERROR_TYPE_LABELS[profile.topType]}
           sub={`${profile.topTypeMarksLost} marks · ${profile.topTypeSharePct}% of mistakes`}
           icon={AlertTriangle}
-          accent="text-neon-orange"
+          accent="text-gold"
         />
         <StatCard
           label="Repeat topics"
           value={profile.repeatTopics.length}
           sub="Topics wrong 3+ times"
           icon={Repeat}
-          accent="text-teal-blue"
+          accent="text-teal"
         />
       </div>
 
@@ -163,12 +163,12 @@ export default function ErrorProfilePage() {
               display={`${profile.byType[t].count} mistakes · ${profile.byType[t].marksLost} marks · ${profile.byType[t].sharePct}%`}
               barClass={
                 t === 'conceptual'
-                  ? 'bg-ultra-pink'
+                  ? 'bg-rose'
                   : t === 'careless'
-                    ? 'bg-neon-orange'
+                    ? 'bg-gold'
                     : t === 'time-pressure'
-                      ? 'bg-teal-blue'
-                      : 'bg-lilac'
+                      ? 'bg-teal'
+                      : 'bg-violet'
               }
             />
           ))}
@@ -207,10 +207,10 @@ export default function ErrorProfilePage() {
                   <td className="py-2 font-medium text-paper">{row.topic}</td>
                   <td className="py-2 text-mist">{row.subject}</td>
                   <td className="py-2 font-mono text-mist">{row.count}</td>
-                  <td className="py-2 font-mono text-paper"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-ultra-pink" aria-hidden="true" />{row.marksLost}</td>
+                  <td className="py-2 font-mono text-paper"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-rose" aria-hidden="true" />{row.marksLost}</td>
                   <td className="py-2">
                     {row.count >= 3 ? (
-                      <span className="rounded-full bg-lilac/15 px-2.5 py-0.5 text-xs font-semibold text-paper ring-1 ring-lilac/40">
+                      <span className="rounded-full bg-violet/15 px-2.5 py-0.5 text-xs font-semibold text-paper ring-1 ring-violet/40">
                         Repeat ×{row.count}
                       </span>
                     ) : (
@@ -246,10 +246,10 @@ export default function ErrorProfilePage() {
         title={`${studentName(selectedStudent)} — every mistake`}
         subtitle="Newest test first."
       >
-        {listError ? <p className="mb-3 text-sm text-paper"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-ultra-pink" aria-hidden="true" />{listError}</p> : null}
+        {listError ? <p className="mb-3 text-sm text-paper"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-rose" aria-hidden="true" />{listError}</p> : null}
         <div className="max-h-80 overflow-auto">
           <table className="w-full text-left text-sm">
-            <thead className="sticky top-0 bg-prussian-deep">
+            <thead className="sticky top-0 glass-strong">
               <tr className="text-xs uppercase tracking-wide text-mist/70">
                 <th className="py-2">Test</th>
                 <th className="py-2">Subject / Topic</th>
@@ -270,7 +270,7 @@ export default function ErrorProfilePage() {
                   <td className="py-2">
                     <TypeBadge type={m.type} />
                   </td>
-                  <td className="py-2 font-mono text-paper"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-ultra-pink" aria-hidden="true" />{m.marksLost}</td>
+                  <td className="py-2 font-mono text-paper"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-rose" aria-hidden="true" />{m.marksLost}</td>
                   <td className="py-2 font-mono text-xs text-mist/70">
                     {m.timeTakenSec}s / {m.timeAllocatedSec}s
                   </td>

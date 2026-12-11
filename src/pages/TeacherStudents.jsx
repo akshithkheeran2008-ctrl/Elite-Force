@@ -92,9 +92,9 @@ export default function TeacherStudentsPage() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard label="Students" value={roster.length} icon={Users} accent="text-lilac" />
+        <StatCard label="Students" value={roster.length} icon={Users} accent="text-violet" />
         <StatCard label="Mistakes logged" value={mistakes.length} />
-        <StatCard label="Marks lost" value={totalMarksLost} accent="text-ultra-pink" />
+        <StatCard label="Marks lost" value={totalMarksLost} accent="text-rose" />
       </div>
 
       <Panel title="Add a student" subtitle="Name and grade — both are required.">
@@ -123,8 +123,8 @@ export default function TeacherStudentsPage() {
             <UserPlus className="h-4 w-4" aria-hidden="true" /> Add student
           </button>
         </form>
-        {formError ? <p className="mt-3 text-sm text-paper"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-ultra-pink" aria-hidden="true" />{formError}</p> : null}
-        {notice ? <p className="mt-3 text-sm text-neon-green">{notice}</p> : null}
+        {formError ? <p className="mt-3 text-sm text-paper"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-rose" aria-hidden="true" />{formError}</p> : null}
+        {notice ? <p className="mt-3 text-sm text-emerald">{notice}</p> : null}
       </Panel>
 
       <Panel
@@ -160,7 +160,7 @@ export default function TeacherStudentsPage() {
                         {confirmId === s.id ? (
                           <span className="flex flex-wrap items-center gap-2">
                             <span className="text-xs text-paper">
-                              <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-ultra-pink" aria-hidden="true" />
+                              <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-rose" aria-hidden="true" />
                               Remove {s.name}? {count} logged mistake(s) will also be removed.
                             </span>
                             <button

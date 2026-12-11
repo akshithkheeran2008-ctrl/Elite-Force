@@ -80,13 +80,11 @@ const TEACHER_ROUTE_IDS = new Set(TEACHER_NAV_ROUTES.map((r) => r.id));
 // share a colour. Teacher routes continue the cycle after the core
 // routes (their index is offset by coreRoutes.length in Shell).
 const NAV_TINTS = [
-  'text-lilac',
-  'text-neon-green',
-  'text-ultra-pink',
-  'text-neon-orange',
-  'text-teal-blue',
-  'text-lemon',
-  'text-gold'
+  'text-violet',
+  'text-teal',
+  'text-rose',
+  'text-gold',
+  'text-fuchsia'
 ];
 
 /**
@@ -130,7 +128,7 @@ function TeacherDemoNote({ routeId }) {
   const { user, role } = useAuth();
   if (connected || role !== 'teacher' || !user || !TEACHER_ROUTE_IDS.has(routeId)) return null;
   return (
-    <p className="mb-4 rounded-lg bg-teal-blue/10 px-3 py-2 text-sm text-teal-blue ring-1 ring-teal-blue/40">
+    <p className="mb-4 rounded-lg bg-teal/10 px-3 py-2 text-sm text-teal ring-1 ring-teal/40">
       Demo mode — teacher view of seeded class. You are signed in as the demo teacher; in
       connected mode, sign in with a teacher account to see your own students.
     </p>
@@ -162,8 +160,8 @@ function Shell({ current }) {
         <aside className="w-full shrink-0 lg:sticky lg:top-5 lg:h-fit lg:w-64">
           <div className="panel p-4">
             <div className="flex items-center gap-3">
-              <span className="logo-glow-sm flex h-10 w-10 items-center justify-center rounded-xl bg-teal-blue/15 ring-1 ring-teal-blue/40">
-                <Trophy className="h-5 w-5 text-lemon" aria-hidden="true" />
+              <span className="logo-glow-sm flex h-10 w-10 items-center justify-center rounded-xl bg-violet/15 ring-1 ring-violet/40">
+                <Trophy className="h-5 w-5 text-gold" aria-hidden="true" />
               </span>
               <div>
                 <p className="font-display text-lg font-bold leading-tight text-paper">
