@@ -85,14 +85,18 @@
 /* App shell background — liquid-glass aurora: large soft radial
    gradients at low opacity over the midnight base, fixed so the glow
    stays put while content scrolls. Violet top-left, fuchsia top-right,
-   teal bottom-left, gold bottom-right. The gradients use soft 65%
+   teal bottom-left, gold bottom-right, plus a small neon shade in the
+   centre (violet-fuchsia, 0.16) so the middle of the page glows softly
+   and the glass panels there refract it. The gradients use soft 65–70%
    falloffs, so no extra blurred pseudo-layer is needed (avoids a
    full-page repaint cost). No grid lines — they clash with glass.
    Paper text stays readable even directly over a blob: the strongest
-   spot (violet, 0.28) composites to ~#2B1551, paper on it ≈ 12:1. */
+   spot (violet, 0.28) composites to ~#2B1551, paper on it ≈ 12:1;
+   the centre shade composites to ~#1B1032, paper on it ≈ 13:1. */
 .app-bg {
   background-color: #0b0714;
   background-image:
+    radial-gradient(ellipse 38% 32% at 50% 50%, rgba(168, 85, 247, 0.16), rgba(217, 70, 239, 0.08) 45%, transparent 70%),
     radial-gradient(ellipse 55% 45% at 10% -5%, rgba(124, 58, 237, 0.28), transparent 65%),
     radial-gradient(ellipse 50% 40% at 95% 0%, rgba(217, 70, 239, 0.22), transparent 65%),
     radial-gradient(ellipse 50% 40% at 5% 105%, rgba(20, 184, 166, 0.18), transparent 65%),
@@ -112,7 +116,9 @@
 /* Liquid glass panels — the default surface. .panel is an alias of
    .glass (many call sites use .panel); both are the same glass. The
    rgba background is the solid fallback if backdrop-filter is
-   unsupported — the surface is never transparent alone. */
+   unsupported — the surface is never transparent alone. The faint
+   inset neon sheen lets the centre glow show through the glass
+   without tinting the text. */
 .glass,
 .panel {
   background: rgba(255, 255, 255, 0.08);
@@ -123,7 +129,8 @@
   position: relative;
   box-shadow:
     0 8px 32px rgba(0, 0, 0, 0.35),
-    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    inset 0 0 24px rgba(168, 85, 247, 0.08);
   transition:
     transform 0.25s ease,
     box-shadow 0.25s ease,

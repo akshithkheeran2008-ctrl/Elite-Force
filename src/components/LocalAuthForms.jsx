@@ -308,7 +308,7 @@ export default function LocalAuthForms() {
               required
             />
           </label>
-          <button type="submit" className="btn btn-outline w-full" disabled={busy}>
+          <button type="submit" className="btn btn-cyan w-full" disabled={busy}>
             {busy ? 'Please wait…' : 'Sign in (demo)'}
           </button>
           {demoError ? <p className="text-sm text-rose">{demoError}</p> : null}
