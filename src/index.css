@@ -168,26 +168,49 @@ table td:last-child {
   color: transparent;
 }
 
-/* Primary neon button — blue → cyan → violet gradient with glow. */
-.btn-neon {
-  background-image: linear-gradient(135deg, #2563eb, #06b6d4 52%, #7c3aed);
-  box-shadow:
-    0 0 24px -4px rgba(56, 189, 248, 0.55),
-    0 10px 26px -10px rgba(124, 58, 237, 0.5);
-  transition:
-    filter 0.2s ease,
-    transform 0.2s ease,
-    box-shadow 0.2s ease;
+/* Buttons — Agent Shield SOC palette (03nithincs-ops/agent-shield,
+   frontend/css/styles.css :root + .btn-*): primary cyan #06b6d4 (hover
+   #22d3ee) with dark text #04131c, allow green #10b981, block red #ef4444,
+   outline transparent with border #23334d. Replaces the old blue-violet
+   .btn-neon gradient so every button in the app uses one system. */
+.btn {
+  padding: 9px 14px;
+  border-radius: 8px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 0.15s ease;
 }
-.btn-neon:hover {
-  filter: brightness(1.12);
-  transform: translateY(-1px);
-  box-shadow:
-    0 0 32px -2px rgba(56, 189, 248, 0.7),
-    0 14px 30px -10px rgba(124, 58, 237, 0.6);
+.btn-cyan {
+  background: #06b6d4;
+  color: #04131c;
 }
-.btn-neon:active {
-  transform: translateY(0) scale(0.98);
+.btn-cyan:hover {
+  background: #22d3ee;
+}
+.btn-allow {
+  background: #10b981;
+  color: #031f14;
+}
+.btn-allow:hover {
+  filter: brightness(1.1);
+}
+.btn-block {
+  background: #ef4444;
+  color: #fff;
+}
+.btn-block:hover {
+  filter: brightness(1.1);
+}
+.btn-outline {
+  background: transparent;
+  color: #e2e8f0;
+  border-color: #23334d;
+}
+.btn-outline:hover {
+  border-color: #06b6d4;
+  color: #22d3ee;
 }
 
 /* Active navigation item — gradient wash, violet edge and a soft glow. */

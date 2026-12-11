@@ -190,7 +190,7 @@ export default function AddMistakeForm() {
         <div className="sm:col-span-2 lg:col-span-3">
           <button
             type="submit"
-            className="btn-neon rounded-lg px-5 py-2.5 text-sm font-bold text-white"
+            className="btn btn-cyan"
           >
             Log mistake &amp; classify
           </button>

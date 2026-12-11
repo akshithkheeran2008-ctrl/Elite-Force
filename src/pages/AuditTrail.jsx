@@ -69,14 +69,14 @@ export default function AuditTrailPage() {
           <button
             type="button"
             onClick={runVerification}
-            className="btn-neon rounded-lg px-5 py-2.5 text-sm font-bold text-white"
+            className="btn btn-cyan"
           >
             Verify chain
           </button>
           <button
             type="button"
             onClick={demonstrateTamper}
-            className="rounded-lg border border-rose-400/40 bg-rose-500/10 px-5 py-2.5 text-sm font-bold text-rose-200"
+            className="btn btn-block"
           >
             Demonstrate tamper detection
           </button>
