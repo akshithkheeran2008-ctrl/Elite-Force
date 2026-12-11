@@ -12,7 +12,7 @@
  */
 import { MISTAKES, STUDENTS, SUBJECTS, TESTS, TOPICS } from '../data/index.js';
 import { getSupabaseClient, isConfigured } from './supabase.js';
-import { sanitizeText } from './auth.js';
+import { getSession, sanitizeText } from './auth.js';
 
 export { isConfigured } from './supabase.js';
 export { isSupabaseConfigured } from './supabase.js';
@@ -22,6 +22,8 @@ export { isSupabaseConfigured } from './supabase.js';
  * @property {string} id
  * @property {string} name
  * @property {string} grade
+ * @property {string} [createdBy] uuid of the teacher who created this
+ *   student, when known (teacher dashboard ownership checks)
  */
 
 /**
@@ -33,10 +35,41 @@ export { isSupabaseConfigured } from './supabase.js';
  */
 
 /**
+ * @typedef {Object} AssignmentRecord
+ * @property {string} id
+ * @property {string} teacherId
+ * @property {string} testId
+ * @property {string} dueDate '' when unset
+ * @property {string[]} studentIds
+ * @property {string} createdAt
+ */
+
+/**
  * @typedef {Object} Records
  * @property {StudentRecord[]} students
  * @property {TestRecord[]} tests
  * @property {import('../data/index.js').Mistake[]} mistakes
+ * @property {CustomTaxonomy} customTaxonomy the signed-in user's own
+ *   subjects and topics; empty in demo mode and when migration 003
+ *   has not been applied yet
+ * @property {string[]} ownMistakeIds ids (codes) of the mistakes the
+ *   signed-in user created; empty in demo mode, where ownership is
+ *   tracked in memory by the app instead
+ */
+
+/**
+ * @typedef {Object} CustomTaxonomy
+ * @property {string[]} subjects custom subjects the user added
+ * @property {Record<string, string[]>} topics custom topics per subject
+ *   (keyed by subject name, seeded or custom)
+ */
+
+/**
+ * @typedef {Object} CustomTopicRow
+ * @property {string} id
+ * @property {string} userId
+ * @property {string} subject
+ * @property {string} topic '' marks a subject with no topics yet
  */
 
 /**
@@ -56,9 +89,28 @@ export { isSupabaseConfigured } from './supabase.js';
  * @property {string} detail
  */
 
+/** Maximum custom subjects per user. */
+export const MAX_CUSTOM_SUBJECTS = 20;
+/** Maximum custom topics per subject, per user. */
+export const MAX_CUSTOM_TOPICS_PER_SUBJECT = 30;
+/** Custom subject/topic names: 2–40 characters after cleaning. */
+export const TAXONOMY_NAME_MIN_LENGTH = 2;
+export const TAXONOMY_NAME_MAX_LENGTH = 40;
+
+/** @returns {CustomTaxonomy} */
+export function emptyTaxonomy() {
+  return { subjects: [], topics: {} };
+}
+
 /** Demo-mode records: the seeded dataset, unchanged. */
 export function demoRecords() {
-  return { students: STUDENTS, tests: TESTS, mistakes: MISTAKES };
+  return {
+    students: STUDENTS,
+    tests: TESTS,
+    mistakes: MISTAKES,
+    customTaxonomy: emptyTaxonomy(),
+    ownMistakeIds: []
+  };
 }
 
 /**
@@ -67,10 +119,34 @@ export function demoRecords() {
  * @returns {StudentRecord}
  */
 export function mapStudentRow(row) {
-  return {
+  /** @type {StudentRecord} */
+  const student = {
     id: typeof row.id === 'string' ? row.id : '',
     name: typeof row.name === 'string' ? row.name : '',
     grade: typeof row.grade === 'string' ? row.grade : ''
+  };
+  if (typeof row.created_by === 'string' && row.created_by) {
+    student.createdBy = row.created_by;
+  }
+  return student;
+}
+
+/**
+ * Map one `assignments` row from the database to the app's shape.
+ * @param {Record<string, unknown>} row
+ * @returns {AssignmentRecord}
+ */
+export function mapAssignmentRow(row) {
+  const studentIds = Array.isArray(row.student_ids)
+    ? row.student_ids.filter((id) => typeof id === 'string')
+    : [];
+  return {
+    id: stringField(row, 'id'),
+    teacherId: stringField(row, 'teacher_id'),
+    testId: stringField(row, 'test_id'),
+    dueDate: stringField(row, 'due_date'),
+    studentIds,
+    createdAt: stringField(row, 'created_at')
   };
 }
 
@@ -117,6 +193,46 @@ export function mapMistakeRow(row) {
 }
 
 /**
+ * Map one `custom_topics` row from the database to the app's shape.
+ * @param {Record<string, unknown>} row
+ * @returns {CustomTopicRow}
+ */
+export function mapCustomTopicRow(row) {
+  return {
+    id: stringField(row, 'id'),
+    userId: stringField(row, 'user_id'),
+    subject: stringField(row, 'subject'),
+    topic: stringField(row, 'topic')
+  };
+}
+
+/**
+ * Build a CustomTaxonomy from `custom_topics` rows. A row with an empty
+ * topic marks a subject that exists but has no topics yet; it contributes
+ * the subject name and no topic.
+ * @param {Record<string, unknown>[]} rows
+ * @returns {CustomTaxonomy}
+ */
+export function taxonomyFromRows(rows) {
+  /** @type {CustomTaxonomy} */
+  const taxonomy = { subjects: [], topics: {} };
+  for (const row of rows) {
+    const mapped = mapCustomTopicRow(row);
+    if (!mapped.subject) continue;
+    if (!taxonomy.subjects.includes(mapped.subject)) {
+      taxonomy.subjects.push(mapped.subject);
+      taxonomy.topics[mapped.subject] = [];
+    }
+    if (mapped.topic) {
+      const list = taxonomy.topics[mapped.subject] ?? [];
+      if (!list.includes(mapped.topic)) list.push(mapped.topic);
+      taxonomy.topics[mapped.subject] = list;
+    }
+  }
+  return taxonomy;
+}
+
+/**
  * @param {Record<string, unknown>} row
  * @param {string} key
  */
@@ -137,24 +253,40 @@ function numberField(row, key, fallback) {
 
 /**
  * Load every record the app needs. Demo mode returns the seeded data;
- * connected mode fetches all three tables from Supabase.
+ * connected mode fetches all tables from Supabase, including the user's
+ * own custom taxonomy (migration 003) and which mistakes they created.
+ * A failing custom_topics query is treated as an empty taxonomy rather
+ * than failing the whole load — the table does not exist until
+ * migration 003 has been applied to the project.
  * @returns {Promise<Records>}
  */
 export async function loadRecords() {
   if (!isConfigured()) return demoRecords();
   const client = await getSupabaseClient();
   if (!client) return demoRecords();
-  const [studentsRes, testsRes, mistakesRes] = await Promise.all([
-    client.from('students').select('id, name, grade').order('name'),
+  const [studentsRes, testsRes, mistakesRes, taxonomyRes] = await Promise.all([
+    client.from('students').select('id, name, grade, created_by').order('name'),
     client.from('tests').select('id, name, date, total_marks').order('date'),
-    client.from('mistakes').select('*').order('created_at')
+    client.from('mistakes').select('*').order('created_at'),
+    client.from('custom_topics').select('id, user_id, subject, topic').order('subject')
   ]);
   const firstError = studentsRes.error ?? testsRes.error ?? mistakesRes.error;
   if (firstError) throw new Error(firstError.message);
+  const customTaxonomy = taxonomyRes.error
+    ? emptyTaxonomy()
+    : taxonomyFromRows(/** @type {Record<string, unknown>[]} */ (taxonomyRes.data ?? []));
+  const sessionUser = await getSession().catch(() => null);
+  const ownMistakeIds = sessionUser
+    ? /** @type {Record<string, unknown>[]} */ (mistakesRes.data ?? [])
+        .filter((row) => row.created_by === sessionUser.id)
+        .map((row) => stringField(row, 'code'))
+    : [];
   return {
     students: (studentsRes.data ?? []).map(mapStudentRow),
     tests: (testsRes.data ?? []).map(mapTestRow),
-    mistakes: (mistakesRes.data ?? []).map(mapMistakeRow)
+    mistakes: (mistakesRes.data ?? []).map(mapMistakeRow),
+    customTaxonomy,
+    ownMistakeIds
   };
 }
 
@@ -211,26 +343,252 @@ export async function saveMistake(mistake, user) {
 }
 
 /**
+ * Persist one custom subject or topic. A subject with no topics yet is
+ * stored as a row with an empty topic (see 003_custom_taxonomy.sql).
+ * Demo mode is a no-op that returns the row unchanged; connected mode
+ * inserts it and returns the stored shape.
+ * @param {string} subject
+ * @param {string} topic '' for a subject-only row
+ * @param {{ id: string } | null} user
+ * @returns {Promise<CustomTopicRow>}
+ */
+export async function saveCustomTopic(subject, topic, user) {
+  const local = { id: `local-${subject}-${topic}`, userId: user ? user.id : '', subject, topic };
+  if (!isConfigured()) return local;
+  const client = await getSupabaseClient();
+  if (!client) return local;
+  const { data, error } = await client
+    .from('custom_topics')
+    .insert({ user_id: user ? user.id : null, subject, topic })
+    .select()
+    .single();
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error('Supabase returned no row for the saved custom topic.');
+  return mapCustomTopicRow(/** @type {Record<string, unknown>} */ (data));
+}
+
+/**
+ * True when the id belongs to one of the 165 seeded demo mistakes.
+ * Seeded rows are shared demo data, never one user's submission, so they
+ * can never be edited or deleted in demo mode.
+ * @param {string} id
+ */
+export function isSeededMistakeId(id) {
+  return MISTAKES.some((m) => m.id === id);
+}
+
+/**
+ * Map the app-shaped fields present in a patch to `mistakes` columns.
+ * Only fields present in the patch are written.
+ * @param {Partial<import('../data/index.js').Mistake>} patch
+ * @returns {Record<string, unknown>}
+ */
+function mistakePatchToRow(patch) {
+  /** @type {Record<string, string>} */
+  const fieldMap = {
+    studentId: 'student_id',
+    testId: 'test_id',
+    subject: 'subject',
+    topic: 'topic',
+    question: 'question',
+    marksLost: 'marks_lost',
+    timeTakenSec: 'time_taken_sec',
+    timeAllocatedSec: 'time_allocated_sec',
+    rushed: 'rushed',
+    misread: 'misread',
+    knewConcept: 'knew_concept',
+    slip: 'slip',
+    detail: 'detail',
+    type: 'type'
+  };
+  /** @type {Record<string, unknown>} */
+  const row = {};
+  for (const [key, column] of Object.entries(fieldMap)) {
+    const value = patch[/** @type {keyof typeof patch} */ (key)];
+    if (value !== undefined) row[column] = key === 'testId' && value === '' ? null : value;
+  }
+  return row;
+}
+
+/**
+ * Update one of the user's own mistakes. Ownership is checked before
+ * anything is written: connected mode reads the row's `created_by` and
+ * throws unless it equals the signed-in user's id; demo mode throws for
+ * seeded rows (only mistakes added in this session can be edited).
+ * The patch is expected to already carry the engine's reclassification
+ * (the caller runs classifyMistake first); the stored `type` is written
+ * when the patch includes it. Demo mode returns the patch unchanged;
+ * connected mode returns the stored row.
+ * @param {string} id
+ * @param {Partial<import('../data/index.js').Mistake>} patch
+ * @param {{ id: string } | null} user
+ * @returns {Promise<Partial<import('../data/index.js').Mistake>>}
+ */
+export async function updateMistake(id, patch, user) {
+  if (!isConfigured()) {
+    if (isSeededMistakeId(id)) {
+      throw new Error(
+        'Seeded demo mistakes cannot be edited — only mistakes you logged this session can be changed.'
+      );
+    }
+    return { id, ...patch };
+  }
+  const client = await getSupabaseClient();
+  if (!client) return { id, ...patch };
+  const { data: existing, error: fetchError } = await client
+    .from('mistakes')
+    .select('created_by')
+    .eq('code', id)
+    .maybeSingle();
+  if (fetchError) throw new Error(fetchError.message);
+  if (!existing) throw new Error(`No mistake found with id ${id}.`);
+  if (!user || existing.created_by !== user.id) {
+    throw new Error('You can only edit mistakes you logged.');
+  }
+  const { data, error } = await client
+    .from('mistakes')
+    .update(mistakePatchToRow(patch))
+    .eq('code', id)
+    .select()
+    .single();
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error('Supabase returned no row for the updated mistake.');
+  return mapMistakeRow(/** @type {Record<string, unknown>} */ (data));
+}
+
+/**
+ * Delete one of the user's own mistakes. Ownership is checked the same
+ * way as updateMistake: connected mode requires the row's `created_by`
+ * to equal the signed-in user's id; demo mode refuses seeded rows.
+ * Returns the deleted id.
+ * @param {string} id
+ * @param {{ id: string } | null} user
+ * @returns {Promise<string>}
+ */
+export async function deleteMistake(id, user) {
+  if (!isConfigured()) {
+    if (isSeededMistakeId(id)) {
+      throw new Error(
+        'Seeded demo mistakes cannot be deleted — only mistakes you logged this session can be removed.'
+      );
+    }
+    return id;
+  }
+  const client = await getSupabaseClient();
+  if (!client) return id;
+  const { data: existing, error: fetchError } = await client
+    .from('mistakes')
+    .select('created_by')
+    .eq('code', id)
+    .maybeSingle();
+  if (fetchError) throw new Error(fetchError.message);
+  if (!existing) throw new Error(`No mistake found with id ${id}.`);
+  if (!user || existing.created_by !== user.id) {
+    throw new Error('You can only delete mistakes you logged.');
+  }
+  const { error } = await client.from('mistakes').delete().eq('code', id);
+  if (error) throw new Error(error.message);
+  return id;
+}
+
+/**
+ * Clean one custom subject/topic name: control characters stripped,
+ * trimmed, 2–40 characters. Throws a clear Error when the name is too
+ * short or too long (checked before any length cap, so over-long names
+ * are rejected, not silently truncated).
+ * @param {unknown} value
+ * @returns {string}
+ */
+export function cleanTaxonomyName(value) {
+  if (typeof value !== 'string') throw new Error('Name must be text.');
+  const clean = sanitizeText(value, 1000);
+  if (clean.length < TAXONOMY_NAME_MIN_LENGTH) {
+    throw new Error(`Name must be at least ${TAXONOMY_NAME_MIN_LENGTH} characters.`);
+  }
+  if (clean.length > TAXONOMY_NAME_MAX_LENGTH) {
+    throw new Error(`Name must be at most ${TAXONOMY_NAME_MAX_LENGTH} characters.`);
+  }
+  return clean;
+}
+
+/**
+ * Validate a new custom subject name against the seeded subjects and the
+ * user's existing custom subjects (case-insensitive), and the 20-subject
+ * cap. Returns the cleaned name.
+ * @param {unknown} name
+ * @param {CustomTaxonomy} [taxonomy]
+ * @returns {string}
+ */
+export function validateCustomSubject(name, taxonomy = emptyTaxonomy()) {
+  const clean = cleanTaxonomyName(name);
+  const lower = clean.toLowerCase();
+  if (SUBJECTS.some((s) => s.toLowerCase() === lower)) {
+    throw new Error(`"${clean}" is already a subject.`);
+  }
+  if (taxonomy.subjects.some((s) => s.toLowerCase() === lower)) {
+    throw new Error(`"${clean}" is already one of your custom subjects.`);
+  }
+  if (taxonomy.subjects.length >= MAX_CUSTOM_SUBJECTS) {
+    throw new Error(`You can add at most ${MAX_CUSTOM_SUBJECTS} custom subjects.`);
+  }
+  return clean;
+}
+
+/**
+ * Validate a new custom topic name for a subject (seeded or custom)
+ * against that subject's seeded and custom topics (case-insensitive),
+ * and the 30-topics-per-subject cap. Returns the cleaned name.
+ * @param {unknown} name
+ * @param {string} subject
+ * @param {CustomTaxonomy} [taxonomy]
+ * @returns {string}
+ */
+export function validateCustomTopic(name, subject, taxonomy = emptyTaxonomy()) {
+  const clean = cleanTaxonomyName(name);
+  const isKnownSubject = SUBJECTS.includes(subject) || taxonomy.subjects.includes(subject);
+  if (!isKnownSubject) throw new Error(`Unknown subject: ${String(subject)}.`);
+  const lower = clean.toLowerCase();
+  const seeded = TOPICS[subject] ?? [];
+  if (seeded.some((t) => t.toLowerCase() === lower)) {
+    throw new Error(`"${clean}" is already a topic in ${subject}.`);
+  }
+  const custom = taxonomy.topics[subject] ?? [];
+  if (custom.some((t) => t.toLowerCase() === lower)) {
+    throw new Error(`"${clean}" is already one of your custom topics in ${subject}.`);
+  }
+  if (custom.length >= MAX_CUSTOM_TOPICS_PER_SUBJECT) {
+    throw new Error(
+      `You can add at most ${MAX_CUSTOM_TOPICS_PER_SUBJECT} custom topics per subject.`
+    );
+  }
+  return clean;
+}
+
+/**
  * Validate a mistake form before it reaches the engine or the store
  * (audit finding A3). Throws a clear Error on the first problem.
  * Returns a cleaned copy (trimmed text, control characters stripped).
  * Valid inputs pass through unchanged, so demo behaviour is identical.
+ * A subject/topic is accepted when it is in the seeded lists OR in the
+ * user's custom taxonomy (fourth argument, empty by default so existing
+ * callers are unchanged).
  * @param {AddMistakeInput} form
  * @param {StudentRecord[]} students
  * @param {TestRecord[]} tests
+ * @param {CustomTaxonomy} [customTaxonomy]
  * @returns {AddMistakeInput}
  */
-export function validateMistakeInput(form, students, tests) {
+export function validateMistakeInput(form, students, tests, customTaxonomy = emptyTaxonomy()) {
   if (!students.some((s) => s.id === form.studentId)) {
     throw new Error(`Unknown student: ${String(form.studentId)}.`);
   }
-  if (!SUBJECTS.includes(form.subject)) {
+  if (!SUBJECTS.includes(form.subject) && !customTaxonomy.subjects.includes(form.subject)) {
     throw new Error(`Unknown subject: ${String(form.subject)}.`);
   }
   if (!tests.some((t) => t.id === form.testId)) {
     throw new Error(`Unknown test: ${String(form.testId)}.`);
   }
-  const topics = TOPICS[form.subject] ?? [];
+  const topics = [...(TOPICS[form.subject] ?? []), ...(customTaxonomy.topics[form.subject] ?? [])];
   if (!topics.includes(form.topic)) {
     throw new Error(`Unknown topic "${String(form.topic)}" for ${String(form.subject)}.`);
   }
@@ -245,4 +603,140 @@ export function validateMistakeInput(form, students, tests) {
     question: sanitizeText(form.question, 40),
     detail: sanitizeText(form.detail, 500)
   };
+}
+
+// ---------------------------------------------------------------------------
+// Teacher helpers (Phase 3: teacher dashboard). Additive only — the
+// mistake/taxonomy functions above are untouched.
+// ---------------------------------------------------------------------------
+
+/**
+ * Load the signed-in teacher's assignments (migration 004). Demo mode
+ * has no stored assignments, so it returns an empty list; connected
+ * mode reads the `assignments` table (RLS returns only the teacher's
+ * own rows). A missing table (migration 004 not applied yet) is
+ * treated as an empty list rather than failing the page.
+ * @returns {Promise<AssignmentRecord[]>}
+ */
+export async function loadAssignments() {
+  if (!isConfigured()) return [];
+  const client = await getSupabaseClient();
+  if (!client) return [];
+  const { data, error } = await client
+    .from('assignments')
+    .select('id, teacher_id, test_id, due_date, student_ids, created_at')
+    .order('due_date');
+  if (error) return [];
+  return /** @type {Record<string, unknown>[]} */ (data ?? []).map(mapAssignmentRow);
+}
+
+/**
+ * Persist one student. Demo mode is a no-op that returns the student
+ * unchanged (the page keeps it in local state); connected mode
+ * inserts the row with the teacher as `created_by` and returns the
+ * stored shape.
+ * @param {StudentRecord} student
+ * @param {{ id: string } | null} user
+ * @returns {Promise<StudentRecord>}
+ */
+export async function saveStudent(student, user) {
+  if (!isConfigured()) return student;
+  const client = await getSupabaseClient();
+  if (!client) return student;
+  const { data, error } = await client
+    .from('students')
+    .insert({ name: student.name, grade: student.grade, created_by: user ? user.id : null })
+    .select()
+    .single();
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error('Supabase returned no row for the saved student.');
+  return mapStudentRow(/** @type {Record<string, unknown>} */ (data));
+}
+
+/**
+ * Persist one test. Same demo/connected split as saveStudent.
+ * @param {TestRecord} test
+ * @param {{ id: string } | null} user
+ * @returns {Promise<TestRecord>}
+ */
+export async function saveTest(test, user) {
+  if (!isConfigured()) return test;
+  const client = await getSupabaseClient();
+  if (!client) return test;
+  const { data, error } = await client
+    .from('tests')
+    .insert({
+      name: test.name,
+      date: test.date === '' ? null : test.date,
+      total_marks: test.totalMarks,
+      created_by: user ? user.id : null
+    })
+    .select()
+    .single();
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error('Supabase returned no row for the saved test.');
+  return mapTestRow(/** @type {Record<string, unknown>} */ (data));
+}
+
+/**
+ * Persist one assignment. Same demo/connected split as saveStudent.
+ * @param {AssignmentRecord} assignment
+ * @param {{ id: string } | null} user
+ * @returns {Promise<AssignmentRecord>}
+ */
+export async function saveAssignment(assignment, user) {
+  if (!isConfigured()) return assignment;
+  const client = await getSupabaseClient();
+  if (!client) return assignment;
+  const { data, error } = await client
+    .from('assignments')
+    .insert({
+      teacher_id: user ? user.id : assignment.teacherId,
+      test_id: assignment.testId,
+      due_date: assignment.dueDate === '' ? null : assignment.dueDate,
+      student_ids: assignment.studentIds
+    })
+    .select()
+    .single();
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error('Supabase returned no row for the saved assignment.');
+  return mapAssignmentRow(/** @type {Record<string, unknown>} */ (data));
+}
+
+/**
+ * Delete one of the teacher's own students. Ownership is checked the
+ * same way as deleteMistake: connected mode reads the row's
+ * `created_by` and throws unless it equals the signed-in user's id;
+ * demo mode refuses seeded rows (only students added in this session
+ * can be removed). Deleting a student also deletes their logged
+ * mistakes (the database cascades) — the page's confirm step says so.
+ * Returns the deleted id.
+ * @param {string} id
+ * @param {{ id: string } | null} user
+ * @returns {Promise<string>}
+ */
+export async function deleteStudent(id, user) {
+  if (!isConfigured()) {
+    if (STUDENTS.some((s) => s.id === id)) {
+      throw new Error(
+        'Seeded demo students cannot be removed — only students you added this session can be removed.'
+      );
+    }
+    return id;
+  }
+  const client = await getSupabaseClient();
+  if (!client) return id;
+  const { data: existing, error: fetchError } = await client
+    .from('students')
+    .select('created_by')
+    .eq('id', id)
+    .maybeSingle();
+  if (fetchError) throw new Error(fetchError.message);
+  if (!existing) throw new Error(`No student found with id ${id}.`);
+  if (!user || existing.created_by !== user.id) {
+    throw new Error('You can only remove students you added.');
+  }
+  const { error } = await client.from('students').delete().eq('id', id);
+  if (error) throw new Error(error.message);
+  return id;
 }

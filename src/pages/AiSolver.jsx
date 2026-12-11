@@ -1,0 +1,202 @@
+/**
+ * @file src/pages/AiSolver.jsx
+ * AI Question Solver: ask a question in plain words, pick a subject
+ * and a difficulty, and get a step-by-step AI answer. Follow-up
+ * questions stay in the same thread — each one sends the question
+ * plus the earlier Q&A as context. The thread is saved to
+ * `ai_interactions` when connected; in demo mode it is session-only
+ * and saving is skipped (never blocks the answer).
+ */
+import { useMemo, useState } from 'react';
+import { HelpCircle } from 'lucide-react';
+import { SUBJECTS, STUDENTS, studentName } from '../data/index.js';
+import { useApp } from '../context/AppContext.jsx';
+import { callGemini, isAiErrorNotConfigured } from '../services/aiClient.js';
+import { AI_DIFFICULTIES, buildQuestionSolvePrompt } from '../services/aiPrompts.js';
+import { saveAiInteraction } from '../services/aiStore.js';
+import { getSession } from '../services/auth.js';
+import { getSupabaseClient } from '../services/supabase.js';
+import { FilterSelect, Panel, StudentSelect } from '../components/ui.jsx';
+import AiAnswer from '../components/ai/AiAnswer.jsx';
+
+/** @typedef {{ role: 'user' | 'ai', text: string }} ThreadEntry */
+
+export default function AiSolverPage() {
+  const { selectedStudent, setSelectedStudent, customSubjects } = useApp();
+  const [question, setQuestion] = useState('');
+  const [subject, setSubject] = useState(SUBJECTS[0]);
+  const [difficulty, setDifficulty] = useState('standard');
+  const [thread, setThread] = useState(/** @type {ThreadEntry[]} */ ([]));
+  const [status, setStatus] = useState(/** @type {'idle' | 'loading' | 'success' | 'error'} */ ('idle'));
+  const [error, setError] = useState('');
+  const [notConfigured, setNotConfigured] = useState(false);
+  const [lastText, setLastText] = useState('');
+
+  const subjects = useMemo(
+    () => [...SUBJECTS, ...customSubjects.filter((s) => !SUBJECTS.includes(s))],
+    [customSubjects]
+  );
+
+  /**
+   * Ask the AI. `history` is the thread so far; the question plus the
+   * earlier Q&A go into the prompt as context.
+   * @param {string} q
+   * @param {ThreadEntry[]} history
+   */
+  async function ask(q, history) {
+    const context =
+      history.length > 0
+        ? 'Previous exchanges in this thread:\n' +
+          history.map((e) => `${e.role === 'user' ? 'Q' : 'A'}: ${e.text}`).join('\n') +
+          '\n\nNew question:\n' +
+          q
+        : q;
+    const { prompt } = buildQuestionSolvePrompt({ question: context, subject, difficulty });
+    setStatus('loading');
+    setError('');
+    setNotConfigured(false);
+    const result = await callGemini({ task: 'question-solve', input: prompt });
+    if (!result.ok) {
+      setStatus('error');
+      setError(result.error);
+      setNotConfigured(isAiErrorNotConfigured(result));
+      return;
+    }
+    setThread([...history, { role: 'user', text: q }, { role: 'ai', text: result.text }]);
+    setLastText(result.text);
+    setStatus('success');
+    // Best-effort persistence: demo mode has no client, so this is a
+    // no-op there and never blocks the answer.
+    try {
+      const client = await getSupabaseClient();
+      const session = client ? await getSession() : null;
+      if (client && session) {
+        await saveAiInteraction(client, {
+          userId: session.id,
+          task: 'question-solve',
+          input: q,
+          outputText: result.text,
+          model: result.model ?? ''
+        });
+      }
+    } catch {
+      // Persistence failure must not hide the answer.
+    }
+  }
+
+  function handleAsk() {
+    const q = question.trim();
+    if (!q) return;
+    setQuestion('');
+    ask(q, thread);
+  }
+
+  function handleFollowUp() {
+    const q = question.trim();
+    if (!q) return;
+    setQuestion('');
+    ask(q, thread);
+  }
+
+  const isFollowUp = thread.length > 0;
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="font-display text-2xl font-bold text-white">AI Question Solver</h1>
+          <p className="mt-1 text-sm text-slate-400">
+            Ask any question in plain words. The AI solves it step by step — follow-ups stay in
+            the same thread.
+          </p>
+        </div>
+        <div className="w-64">
+          <StudentSelect
+            value={selectedStudent}
+            onChange={setSelectedStudent}
+            students={STUDENTS}
+          />
+        </div>
+      </div>
+
+      <Panel title="Ask a question" subtitle={`For ${studentName(selectedStudent)}`}>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <FilterSelect
+            label="Subject"
+            value={subject}
+            onChange={setSubject}
+            options={subjects.map((s) => ({ value: s, label: s }))}
+          />
+          <FilterSelect
+            label="Difficulty"
+            value={difficulty}
+            onChange={setDifficulty}
+            options={AI_DIFFICULTIES.map((d) => ({ value: d, label: d }))}
+          />
+        </div>
+        <label className="mt-3 flex flex-col gap-1 text-xs font-medium text-slate-400">
+          Your question
+          <textarea
+            value={question}
+            onChange={(e) => setQuestion(e.target.value)}
+            rows={4}
+            placeholder="e.g. Solve 2x + 6 = 14 and explain each step"
+            className="glass-input rounded-lg px-3 py-2 text-sm text-slate-100 outline-none"
+          />
+        </label>
+        <div className="mt-3">
+          <button
+            type="button"
+            className="btn btn-cyan"
+            disabled={!question.trim() || status === 'loading'}
+            onClick={isFollowUp ? handleFollowUp : handleAsk}
+          >
+            {isFollowUp ? 'Ask follow-up' : 'Solve it'}
+          </button>
+        </div>
+      </Panel>
+
+      {thread.length > 0 ? (
+        <Panel title="Thread" subtitle="Your questions and the AI answers, in order.">
+          <div className="space-y-4">
+            {thread.map((entry, i) => (
+              <div key={i}>
+                {entry.role === 'user' ? (
+                  <p className="mb-1 text-sm font-semibold text-cyan-300">You: {entry.text}</p>
+                ) : (
+                  <div className="rounded-lg bg-white/5 p-3 ring-1 ring-white/10">
+                    <AiAnswer status="success" text={entry.text} />
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </Panel>
+      ) : null}
+
+      <Panel title="Latest answer" subtitle="Labelled AI output — never a verified number.">
+        <AiAnswer
+          status={status}
+          text={lastText}
+          error={error}
+          notConfigured={notConfigured}
+          emptyHint="No answer yet — ask a question above."
+          onRegenerate={
+            thread.length > 0
+              ? () => {
+                  const lastQ = [...thread].reverse().find((e) => e.role === 'user');
+                  if (lastQ) ask(lastQ.text, thread.slice(0, thread.indexOf(lastQ)));
+                }
+              : null
+          }
+        />
+        {status === 'success' ? (
+          <p className="mt-3 flex items-center gap-2 text-xs text-slate-500">
+            <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
+            Check the steps against your own working — the AI can be wrong.
+          </p>
+        ) : null}
+      </Panel>
+    </div>
+  );
+}

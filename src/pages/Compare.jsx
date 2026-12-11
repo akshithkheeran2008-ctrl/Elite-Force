@@ -1,13 +1,16 @@
 import { useMemo } from 'react';
 import { ArrowDown, ArrowUp, Medal } from 'lucide-react';
-import { ERROR_TYPE_LABELS, STUDENTS, studentName } from '../data/index.js';
+import { ERROR_TYPE_LABELS, studentName } from '../data/index.js';
 import { useApp } from '../context/AppContext.jsx';
 import { compareStudent } from '../services/index.js';
 import { Panel, StatCard, StudentSelect, TypeBadge } from '../components/ui.jsx';
 
 export default function ComparePage() {
-  const { mistakes, selectedStudent, setSelectedStudent } = useApp();
-  const cmp = useMemo(() => compareStudent(mistakes, selectedStudent), [mistakes, selectedStudent]);
+  const { mistakes, students, selectedStudent, setSelectedStudent } = useApp();
+  const cmp = useMemo(
+    () => compareStudent(mistakes, selectedStudent, students),
+    [mistakes, selectedStudent, students]
+  );
   const maxType = Math.max(...cmp.byType.map((r) => Math.max(r.student, r.classAvg)), 1);
 
   return (
@@ -23,7 +26,7 @@ export default function ComparePage() {
           <StudentSelect
             value={selectedStudent}
             onChange={setSelectedStudent}
-            students={STUDENTS}
+            students={students}
           />
         </div>
       </div>
@@ -126,7 +129,7 @@ export default function ComparePage() {
 
       <Panel
         title="Reading this page"
-        subtitle="Averages are the mean across all 8 students, recomputed from the log."
+        subtitle={`Averages are the mean across all ${students.length} students, recomputed from the log.`}
       >
         <p className="text-sm text-slate-300">
           {studentName(selectedStudent)} lost {cmp.totalMarksLost} marks against a class average of{' '}

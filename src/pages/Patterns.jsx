@@ -1,10 +1,12 @@
 import { useMemo } from 'react';
 import { Flag, Repeat, TrendingUp } from 'lucide-react';
-import { ERROR_TYPES, ERROR_TYPE_LABELS, studentName, testName } from '../data/index.js';
+import { ERROR_TYPES, ERROR_TYPE_LABELS, TESTS, studentName, testName } from '../data/index.js';
 import { useApp } from '../context/AppContext.jsx';
+import { improvementByTest, subjectTrends } from '../services/trends.js';
 import { BarRow, Panel, StatCard, TypeBadge } from '../components/ui.jsx';
 
 /** A flagged pattern: one student's top error type is >=50% of their mistakes. */
+const TEST_IDS = TESTS.map((t) => t.id);
 function flaggedPatterns(profiles) {
   return profiles
     .filter((p) => p.topTypeSharePct >= 50 && p.byType[p.topType].count >= 8)
@@ -21,9 +23,16 @@ function flaggedPatterns(profiles) {
 export default function PatternsPage() {
   const { mistakes, classProfile, trend, profiles } = useApp();
   const flagged = useMemo(() => flaggedPatterns(profiles), [profiles]);
-  const maxTopicMarks = Math.max(...classProfile.byTopic.map((t) => t.marksLost), 1);
   const maxTestMarks = Math.max(...trend.map((t) => t.marksLost), 1);
   const totalByType = Object.values(classProfile.byType).reduce((s, r) => s + r.count, 0);
+  const byTest = useMemo(() => improvementByTest(mistakes, TEST_IDS), [mistakes]);
+  const subjTrends = useMemo(() => subjectTrends(mistakes, TEST_IDS), [mistakes]);
+  const maxCellMarks = Math.max(...subjTrends.flatMap((s) => s.perTest.map((p) => p.marksLost)), 1);
+  const topTopic = classProfile.byTopic[0];
+  /** @param {number | null} n */
+  function signedOrFirst(n) {
+    return n === null ? 'first test' : `${n > 0 ? '+' : ''}${n} marks vs previous test`;
+  }
 
   return (
     <div className="space-y-5">
@@ -31,7 +40,7 @@ export default function PatternsPage() {
         <h1 className="font-display text-2xl font-bold text-white">Patterns &amp; Trends</h1>
         <p className="mt-1 text-sm text-slate-400">
           Class-wide patterns: which errors repeat, which topics keep costing marks, and whether
-          things are improving test by test.
+          things are improving test by test. Measured from {mistakes.length} recorded mistakes.
         </p>
       </div>
 
@@ -104,18 +113,55 @@ export default function PatternsPage() {
             />
           ))}
         </Panel>
-        <Panel title="Trend by test" subtitle="Marks lost per test, whole class.">
-          {trend.map((t) => (
+        <Panel
+          title="Trend by test"
+          subtitle="Marks lost per test, whole class. Change is vs the previous test; negative means fewer marks lost."
+        >
+          {byTest.map((t) => (
             <BarRow
               key={t.testId}
               label={testName(t.testId)}
               value={t.marksLost}
               max={maxTestMarks}
-              display={`${t.count} mistakes · ${t.marksLost} marks`}
+              display={`${t.count} mistakes · ${t.marksLost} marks · ${signedOrFirst(t.deltaMarksLost)}`}
             />
           ))}
         </Panel>
       </div>
+
+      <Panel
+        title="Subject-wise trends by test"
+        subtitle="For each subject, marks lost in each test — measured from recorded mistakes."
+      >
+        {subjTrends.length === 0 ? (
+          <p className="text-sm text-slate-400">No mistakes recorded yet.</p>
+        ) : (
+          <div className="grid gap-6 lg:grid-cols-2">
+            {subjTrends.map((s) => (
+              <div key={s.subject}>
+                <div className="mb-2 flex items-baseline justify-between gap-2">
+                  <span className="text-sm font-semibold text-white">{s.subject}</span>
+                  <span className="font-mono text-xs text-slate-400">
+                    {s.totalCount} mistakes · {s.totalMarksLost} marks in total
+                  </span>
+                </div>
+                {s.perTest.map((p) => (
+                  <BarRow
+                    key={p.testId}
+                    label={testName(p.testId)}
+                    value={p.marksLost}
+                    max={maxCellMarks}
+                    display={`${p.count} mistakes · ${p.marksLost} marks`}
+                  />
+                ))}
+              </div>
+            ))}
+          </div>
+        )}
+        <p className="mt-3 text-xs text-slate-500">
+          Measured from {mistakes.length} recorded mistakes.
+        </p>
+      </Panel>
 
       <Panel title="Costliest topics (class)" subtitle="Topics ranked by marks lost.">
         <div className="overflow-x-auto">
@@ -141,7 +187,7 @@ export default function PatternsPage() {
                       {Math.round(
                         (row.marksLost / Math.max(classProfile.totalMarksLost, 1)) * 1000
                       ) / 10}
-                      %{` (max ${maxTopicMarks})`}
+                      %
                     </span>
                   </td>
                 </tr>
@@ -150,9 +196,12 @@ export default function PatternsPage() {
           </table>
         </div>
         <p className="mt-3 text-xs text-slate-500">
-          {mistakes.length} mistakes analysed. Algebra alone costs{' '}
-          {classProfile.byTopic[0]?.marksLost} marks — most of it Aarav Sharma&apos;s conceptual
-          errors and Diya Patel&apos;s rushed sign slips.
+          {mistakes.length} mistakes analysed. Measured from recorded mistakes. The costliest topic
+          is{' '}
+          {topTopic
+            ? `${topTopic.topic} (${topTopic.subject}) at ${topTopic.marksLost} marks from ${topTopic.count} mistakes`
+            : '— no topics recorded yet'}
+          .
         </p>
       </Panel>
     </div>

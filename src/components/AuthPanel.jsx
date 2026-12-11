@@ -23,14 +23,12 @@ const LABEL = 'flex flex-col gap-1 text-xs font-medium text-slate-400';
  * @param {string} props.email
  * @param {string} props.password
  * @param {string} props.displayName
- * @param {string} props.roleChoice
  * @param {string} props.formError
  * @param {string} props.notice
  * @param {string | null} props.error
  * @param {(value: string) => void} props.onEmail
  * @param {(value: string) => void} props.onPassword
  * @param {(value: string) => void} props.onDisplayName
- * @param {(value: string) => void} props.onRoleChoice
  * @param {(e: import('react').FormEvent) => void} props.onSubmit
  * @param {() => void} props.onToggleMode
  */
@@ -41,14 +39,12 @@ function AuthForm({
   email,
   password,
   displayName,
-  roleChoice,
   formError,
   notice,
   error,
   onEmail,
   onPassword,
   onDisplayName,
-  onRoleChoice,
   onSubmit,
   onToggleMode
 }) {
@@ -95,22 +91,10 @@ function AuthForm({
               placeholder="e.g. Ms Rao"
             />
           </label>
-          <label className={LABEL}>
-            I am a
-            <select
-              className={INPUT}
-              value={roleChoice}
-              onChange={(e) => onRoleChoice(e.target.value)}
-              disabled={disabled}
-            >
-              <option value="teacher" className="bg-slate-900">
-                Teacher
-              </option>
-              <option value="student" className="bg-slate-900">
-                Student
-              </option>
-            </select>
-          </label>
+          <p className="text-xs text-slate-400">
+            New accounts are created as students. Teacher access is granted by a school admin — it
+            cannot be chosen at sign-up.
+          </p>
           <p className="text-xs text-slate-400">Password must be at least 8 characters long.</p>
         </>
       ) : null}
@@ -138,7 +122,6 @@ export default function AuthPanel() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
-  const [roleChoice, setRoleChoice] = useState('teacher');
   const [formError, setFormError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
@@ -164,7 +147,10 @@ export default function AuthPanel() {
           email: cleanEmail,
           password,
           displayName: sanitizeText(displayName, 80),
-          role: roleChoice === 'student' ? 'student' : 'teacher'
+          // Always 'student': the signup trigger (migration 004) creates
+          // every new profile as a student, and teacher access is granted
+          // by an admin only. There is no teacher choice at sign-up.
+          role: 'student'
         });
         if (result.needsConfirmation) {
           setNotice('Account created — check your email to confirm it, then sign in.');
@@ -234,14 +220,12 @@ export default function AuthPanel() {
           email={email}
           password={password}
           displayName={displayName}
-          roleChoice={roleChoice}
           formError={formError}
           notice={notice}
           error={error}
           onEmail={setEmail}
           onPassword={setPassword}
           onDisplayName={setDisplayName}
-          onRoleChoice={setRoleChoice}
           onSubmit={submit}
           onToggleMode={() => {
             setMode(mode === 'signup' ? 'signin' : 'signup');

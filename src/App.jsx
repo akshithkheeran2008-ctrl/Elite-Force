@@ -1,16 +1,20 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import {
   BarChart3,
+  CalendarDays,
   FlaskConical,
+  HelpCircle,
   LayoutDashboard,
   ListChecks,
+  MessagesSquare,
   Scale,
   ShieldCheck,
   Target,
   Trophy
 } from 'lucide-react';
-import { AppProvider } from './context/AppContext.jsx';
+import { AppProvider, useApp } from './context/AppContext.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
+import { TEACHER_ROUTES } from './teacherRoutes.js';
 import AuthPanel from './components/AuthPanel.jsx';
 import Chatbot from './components/Chatbot.jsx';
 import Dashboard from './pages/Dashboard.jsx';
@@ -21,15 +25,74 @@ import ComparePage from './pages/Compare.jsx';
 import SimulationPage from './pages/Simulation.jsx';
 import AuditTrailPage from './pages/AuditTrail.jsx';
 
-const ROUTES = [
+// AI pages are lazy-loaded so they stay out of the entry bundle.
+const AiSolverPage = lazy(() => import('./pages/AiSolver.jsx'));
+const AiTutorPage = lazy(() => import('./pages/AiTutor.jsx'));
+const AiStudyPlannerPage = lazy(() => import('./pages/AiStudyPlanner.jsx'));
+
+const CORE_ROUTES = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, el: <Dashboard /> },
   { id: 'profile', label: 'Error Profile', icon: Target, el: <ErrorProfilePage /> },
   { id: 'patterns', label: 'Patterns & Trends', icon: BarChart3, el: <PatternsPage /> },
   { id: 'fix-plan', label: 'Fix Plan', icon: ListChecks, el: <FixPlanPage /> },
   { id: 'compare', label: 'Compare', icon: Scale, el: <ComparePage /> },
   { id: 'simulation', label: 'Simulation', icon: FlaskConical, el: <SimulationPage /> },
-  { id: 'audit', label: 'Audit Trail', icon: ShieldCheck, el: <AuditTrailPage /> }
+  { id: 'audit', label: 'Audit Trail', icon: ShieldCheck, el: <AuditTrailPage /> },
+  { id: 'ai-solver', label: 'AI Solver', icon: HelpCircle, el: <AiSolverPage /> },
+  { id: 'ai-tutor', label: 'AI Tutor', icon: MessagesSquare, el: <AiTutorPage /> },
+  { id: 'ai-planner', label: 'Study Planner', icon: CalendarDays, el: <AiStudyPlannerPage /> }
 ];
+
+// Teacher pages join the same hash router. They are lazy (see
+// teacherRoutes.js) and gated: in demo mode there is no signed-in user,
+// so they render for the demo teacher with the seeded class (see
+// TeacherDemoNote below); in connected mode TeacherGate shows them
+// only to a signed-in teacher and anyone else gets the teacher-only
+// message instead.
+const ROUTES = [...CORE_ROUTES, ...TEACHER_ROUTES];
+const TEACHER_ROUTE_IDS = new Set(TEACHER_ROUTES.map((r) => r.id));
+
+/**
+ * One sidebar link. Kept as a helper so the core and teacher groups
+ * render identically.
+ * @param {{ id: string, label: string, icon: import('react').ComponentType<{ className?: string }> }} route
+ * @param {string} currentId
+ */
+function navLink(route, currentId) {
+  const Icon = route.icon;
+  const active = route.id === currentId;
+  return (
+    <a
+      key={route.id}
+      href={`#/${route.id}`}
+      aria-current={active ? 'page' : undefined}
+      className={`relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
+        active ? 'nav-active' : 'text-slate-300 hover:bg-white/5 hover:text-white'
+      }`}
+    >
+      <Icon className="h-4 w-4" aria-hidden="true" />
+      {route.label}
+    </a>
+  );
+}
+
+/**
+ * Banner shown above teacher pages in demo mode only: nobody is
+ * signed in, so the page is the demo teacher's view of the seeded
+ * class. In connected mode the banner is absent (TeacherGate has
+ * already confirmed a signed-in teacher).
+ * @param {{ routeId: string }} props
+ */
+function TeacherDemoNote({ routeId }) {
+  const { connected } = useApp();
+  if (connected || !TEACHER_ROUTE_IDS.has(routeId)) return null;
+  return (
+    <p className="mb-4 rounded-lg bg-cyan-500/10 px-3 py-2 text-sm text-cyan-200 ring-1 ring-cyan-400/40">
+      Demo mode — teacher view of seeded class. No one is signed in, so this is the seeded demo
+      class; in connected mode, sign in with a teacher account to see your own students.
+    </p>
+  );
+}
 
 function routeFromHash() {
   const id = window.location.hash.replace(/^#\/?/, '').split('/')[0];
@@ -70,23 +133,9 @@ export default function App() {
                   error, fix the top one first.
                 </p>
                 <nav className="mt-4 space-y-1" aria-label="Pages">
-                  {ROUTES.map((r) => {
-                    const Icon = r.icon;
-                    const active = r.id === current.id;
-                    return (
-                      <a
-                        key={r.id}
-                        href={`#/${r.id}`}
-                        aria-current={active ? 'page' : undefined}
-                        className={`relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
-                          active ? 'nav-active' : 'text-slate-300 hover:bg-white/5 hover:text-white'
-                        }`}
-                      >
-                        <Icon className="h-4 w-4" aria-hidden="true" />
-                        {r.label}
-                      </a>
-                    );
-                  })}
+                  {CORE_ROUTES.map((r) => navLink(r, current.id))}
+                  <p className="label px-3 pb-1 pt-3">Teacher</p>
+                  {TEACHER_ROUTES.map((r) => navLink(r, current.id))}
                 </nav>
                 <div className="mt-4 rounded-lg bg-white/5 p-3">
                   <p className="label mb-1">Demo data</p>
@@ -98,7 +147,12 @@ export default function App() {
                 <AuthPanel />
               </div>
             </aside>
-            <main className="min-w-0 flex-1">{current.el}</main>
+            <main className="min-w-0 flex-1">
+              <TeacherDemoNote routeId={current.id} />
+              <Suspense fallback={<p className="p-5 text-sm text-slate-400">Loading page…</p>}>
+                {current.el}
+              </Suspense>
+            </main>
           </div>
           <footer className="mx-auto max-w-7xl px-4 pb-6">
             <p className="text-center font-mono text-xs text-slate-500">

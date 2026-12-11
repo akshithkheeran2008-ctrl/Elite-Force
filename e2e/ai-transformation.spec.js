@@ -1,0 +1,114 @@
+import { test, expect } from '@playwright/test';
+
+// E2E for the AI transformation, all in demo mode (no Supabase, no
+// Gemini key) against the production preview build.
+//
+// Two honest limits of this spec:
+// - There is no /api/gemini on the preview server (it only exists as
+//   a Vercel serverless function), so the "AI not set up" case
+//   intercepts the call with the exact 503 body api/gemini.js returns
+//   when GEMINI_API_KEY is absent. That tests the UI's handling of the
+//   documented backend state, not a live Gemini call.
+// - The student-blocked teacher case cannot be driven in demo-mode
+//   E2E: demo mode has no signed-in user, so TeacherGate lets the
+//   demo teacher through by design. It is covered by the TeacherGate
+//   role-guard unit tests in tests/teacher.test.jsx instead.
+
+const E2E_DETAIL = 'E2E dropped a minus sign when transposing';
+
+/** Answer /api/gemini the way the real function does with no key. */
+async function mockAiNotConfigured(page) {
+  await page.route('**/api/gemini', async (route) => {
+    await route.fulfill({
+      status: 503,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        ok: false,
+        error: 'AI_NOT_CONFIGURED',
+        code: 'AI_NOT_CONFIGURED',
+        message: 'AI is not configured on the server. Set GEMINI_API_KEY in the server environment.'
+      })
+    });
+  });
+}
+
+test.describe('Elite Force — AI transformation (demo mode)', () => {
+  test('mistake CRUD: log → Error Profile → edit → delete', async ({ page }) => {
+    await page.goto('/#/dashboard');
+
+    // Log with a distinctive note, so the row can be found in the lists.
+    await page.getByLabel('What happened? (optional note)').fill(E2E_DETAIL);
+    await page.getByRole('button', { name: 'Log mistake & classify' }).click();
+    await expect(page.getByText(/Logged as M-166/)).toBeVisible();
+
+    // It appears in the Dashboard log…
+    await expect(page.locator('tr', { hasText: 'M-166' }).first()).toBeVisible();
+    // …and in the Error Profile list for the same student.
+    await page.goto('/#/profile');
+    await expect(page.getByText(E2E_DETAIL).first()).toBeVisible();
+
+    // Edit it: marks lost 2 → 5.
+    await page.goto('/#/dashboard');
+    const row = page.locator('tr', { hasText: 'M-166' }).first();
+    await row.getByRole('button', { name: 'Edit' }).click();
+    await expect(page.getByRole('heading', { name: 'Edit mistake M-166' })).toBeVisible();
+    await page.getByLabel('Marks lost').fill('5');
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await expect(page.getByText(/Updated M-166/)).toBeVisible();
+    // Marks column is the 6th cell (ID, Student, Subject/Topic, Test, Type, Marks).
+    await expect(page.locator('tr', { hasText: 'M-166' }).first().locator('td').nth(5)).toHaveText(
+      '5'
+    );
+
+    // Delete it: first click asks, second click removes.
+    await page
+      .locator('tr', { hasText: 'M-166' })
+      .first()
+      .getByRole('button', { name: 'Delete' })
+      .click();
+    await page
+      .locator('tr', { hasText: 'M-166' })
+      .first()
+      .getByRole('button', { name: 'Confirm?' })
+      .click();
+    await expect(page.locator('tr', { hasText: 'M-166' })).toHaveCount(0);
+    await expect(page.getByText('165', { exact: true }).first()).toBeVisible();
+  });
+
+  test('AI Tutor with no backend shows the honest not-set-up state', async ({ page }) => {
+    await mockAiNotConfigured(page);
+    await page.goto('/#/ai-tutor');
+    await page.getByLabel('Your question').fill('Why do I keep losing marks in Algebra?');
+    await page.getByRole('button', { name: 'Ask tutor' }).click();
+    await expect(page.getByText('AI is not set up yet')).toBeVisible();
+    await expect(page.getByText('No AI answer is available')).toBeVisible();
+    // No chat thread appears: nothing was fabricated.
+    await expect(page.getByRole('heading', { name: 'Chat' })).toHaveCount(0);
+  });
+
+  test('teacher pages load in demo mode with the demo-teacher note', async ({ page }) => {
+    await page.goto('/#/teacher-students');
+    await expect(page.getByRole('heading', { name: 'My Students' })).toBeVisible();
+    await expect(page.getByText('Demo mode — teacher view of seeded class')).toBeVisible();
+    await page.getByRole('link', { name: 'Class Analytics' }).click();
+    await expect(page.getByRole('heading', { name: 'Class Analytics' })).toBeVisible();
+    await expect(page.getByText('Demo mode — teacher view of seeded class')).toBeVisible();
+  });
+
+  test('study planner rejects a past exam date', async ({ page }) => {
+    await page.goto('/#/ai-planner');
+    await page.getByLabel('Exam date').fill('2020-01-01');
+    await page.getByRole('button', { name: 'Generate plan' }).click();
+    await expect(page.getByText('The exam date must be in the future.')).toBeVisible();
+  });
+
+  test('dashboard copy reflects a newly logged mistake', async ({ page }) => {
+    await page.goto('/#/dashboard');
+    await expect(page.getByText(/Aarav Sharma loses the most — 73 marks lost/)).toBeVisible();
+    await page.getByRole('button', { name: 'Log mistake & classify' }).click();
+    await expect(page.getByText(/Logged as M-166/)).toBeVisible();
+    // Default form logs for Aarav (S01), 2 marks: 73 → 75, 165 → 166.
+    await expect(page.getByText(/Aarav Sharma loses the most — 75 marks lost/)).toBeVisible();
+    await expect(page.getByText(/166 recorded mistakes/).first()).toBeVisible();
+  });
+});

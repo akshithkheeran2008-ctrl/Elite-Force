@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { STUDENTS, SUBJECTS, TESTS, TOPICS } from '../data/index.js';
 import { useApp } from '../context/AppContext.jsx';
 import { Panel, TypeBadge } from './ui.jsx';
@@ -22,17 +22,71 @@ const EMPTY = {
  * @typedef {Object} AddResult
  * @property {import('../services/profile.js').ClassifiedMistake} mistake
  * @property {{ type: string, reasons: string[], confidence: string }} verdict
+ * @property {boolean} edited true when the result came from an edit
  */
 
-export default function AddMistakeForm() {
-  const { addMistake } = useApp();
+/**
+ * Log a mistake, or edit one already logged.
+ *
+ * In edit mode (`editTarget` set) the form is prefilled from the mistake,
+ * the submit button becomes "Save changes", and saving reclassifies the
+ * row with the engine. Subjects and topics can be the user's own: the
+ * "+ New subject" / "+ New topic" affordances add them inline (validated
+ * in the store — trimmed, 2–40 characters, no duplicates) and the new
+ * value is selected straight away.
+ * @param {{ editTarget?: import('../services/profile.js').ClassifiedMistake | null, onEditDone?: (() => void) | null }} props
+ */
+export default function AddMistakeForm({ editTarget = null, onEditDone = null }) {
+  const {
+    addMistake,
+    editMistake,
+    customSubjects,
+    customTopics,
+    addCustomSubject,
+    addCustomTopic
+  } = useApp();
   const [form, setForm] = useState(EMPTY);
   const [result, setResult] = useState(/** @type {AddResult | null} */ (null));
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [showSubjectInput, setShowSubjectInput] = useState(false);
+  const [newSubject, setNewSubject] = useState('');
+  const [subjectError, setSubjectError] = useState('');
+  const [showTopicInput, setShowTopicInput] = useState(false);
+  const [newTopic, setNewTopic] = useState('');
+  const [topicError, setTopicError] = useState('');
+
+  useEffect(() => {
+    if (!editTarget) return;
+    setForm({
+      studentId: editTarget.studentId,
+      subject: editTarget.subject,
+      topic: editTarget.topic,
+      testId: editTarget.testId,
+      question: editTarget.question,
+      marksLost: editTarget.marksLost,
+      timeTakenSec: editTarget.timeTakenSec,
+      rushed: editTarget.rushed,
+      misread: editTarget.misread,
+      knewConcept: editTarget.knewConcept,
+      slip: editTarget.slip,
+      detail: editTarget.detail
+    });
+    setResult(null);
+    setFormError('');
+  }, [editTarget]);
 
   function set(key, value) {
     setForm((f) => ({ ...f, [key]: value }));
+  }
+
+  /** Topics available for the selected subject: seeded + the user's own. */
+  const topics = [...(TOPICS[form.subject] ?? []), ...(customTopics[form.subject] ?? [])];
+  const subjects = [...SUBJECTS, ...customSubjects];
+
+  function changeSubject(subject) {
+    const nextTopics = [...(TOPICS[subject] ?? []), ...(customTopics[subject] ?? [])];
+    setForm((f) => ({ ...f, subject, topic: nextTopics[0] ?? '' }));
   }
 
   function submit(e) {
@@ -44,37 +98,98 @@ export default function AddMistakeForm() {
     try {
       // Demo mode returns the result synchronously; connected mode returns
       // a promise that resolves only after the row is saved in Supabase.
-      out = addMistake({ ...form, date: test ? test.date : '2026-11-30' });
+      const payload = { ...form, date: test ? test.date : '2026-11-30' };
+      out = editTarget ? editMistake(editTarget.id, payload) : addMistake(payload);
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Could not log the mistake.');
       return;
     }
+    const editing = Boolean(editTarget);
     if (out && typeof out.then === 'function') {
       setSaving(true);
       out
         .then((resolved) => {
-          setResult(resolved);
-          setForm((f) => ({ ...EMPTY, studentId: f.studentId }));
+          setResult({ ...resolved, edited: editing });
+          setForm(EMPTY);
+          if (editing && onEditDone) onEditDone();
         })
         .catch((err) => {
-          // The save failed, so nothing was appended — no fake success.
+          // The save failed, so nothing was changed — no fake success.
           setFormError(err instanceof Error ? err.message : 'Could not save the mistake.');
         })
         .finally(() => setSaving(false));
       return;
     }
-    setResult(out);
-    setForm((f) => ({ ...EMPTY, studentId: f.studentId }));
+    setResult({ ...out, edited: editing });
+    setForm(EMPTY);
+    if (editing && onEditDone) onEditDone();
   }
 
-  const topics = TOPICS[form.subject] ?? [];
+  function cancelEdit() {
+    setForm(EMPTY);
+    setResult(null);
+    setFormError('');
+    if (onEditDone) onEditDone();
+  }
+
+  /** Run a taxonomy add (sync in demo, promise when connected). */
+  function runTaxonomyAdd(out, onOk, onErr) {
+    if (out && typeof out.then === 'function') {
+      out.then(onOk).catch(onErr);
+      return;
+    }
+    onOk(out);
+  }
+
+  function submitNewSubject() {
+    setSubjectError('');
+    try {
+      runTaxonomyAdd(
+        addCustomSubject(newSubject),
+        (clean) => {
+          changeSubject(clean);
+          setNewSubject('');
+          setShowSubjectInput(false);
+        },
+        (err) => {
+          setSubjectError(err instanceof Error ? err.message : 'Could not add the subject.');
+        }
+      );
+    } catch (err) {
+      setSubjectError(err instanceof Error ? err.message : 'Could not add the subject.');
+    }
+  }
+
+  function submitNewTopic() {
+    setTopicError('');
+    try {
+      runTaxonomyAdd(
+        addCustomTopic(form.subject, newTopic),
+        (clean) => {
+          set('topic', clean);
+          setNewTopic('');
+          setShowTopicInput(false);
+        },
+        (err) => {
+          setTopicError(err instanceof Error ? err.message : 'Could not add the topic.');
+        }
+      );
+    } catch (err) {
+      setTopicError(err instanceof Error ? err.message : 'Could not add the topic.');
+    }
+  }
+
   const input = 'glass-input w-full rounded-lg px-3 py-2 text-sm text-slate-100 outline-none';
   const check = 'flex items-center gap-2 text-sm text-slate-300';
 
   return (
     <Panel
-      title="Log a mistake"
-      subtitle="Classify it with the engine, update the student's profile, and write it to the audit trail — all in one step."
+      title={editTarget ? `Edit mistake ${editTarget.id}` : 'Log a mistake'}
+      subtitle={
+        editTarget
+          ? 'Change the details below — saving reclassifies the mistake with the engine and writes a new audit entry.'
+          : "Classify it with the engine, update the student's profile, and write it to the audit trail — all in one step."
+      }
     >
       <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <label className="flex flex-col gap-1 text-xs font-medium text-slate-400">
@@ -91,37 +206,131 @@ export default function AddMistakeForm() {
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-xs font-medium text-slate-400">
-          Subject
-          <select
-            className={input}
-            value={form.subject}
-            onChange={(e) => {
-              set('subject', e.target.value);
-              set('topic', TOPICS[e.target.value][0]);
-            }}
-          >
-            {SUBJECTS.map((s) => (
-              <option key={s} value={s} className="bg-slate-900">
-                {s}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1 text-xs font-medium text-slate-400">
-          Topic
-          <select
-            className={input}
-            value={form.topic}
-            onChange={(e) => set('topic', e.target.value)}
-          >
-            {topics.map((t) => (
-              <option key={t} value={t} className="bg-slate-900">
-                {t}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="flex flex-col gap-1">
+          <label className="flex flex-col gap-1 text-xs font-medium text-slate-400">
+            Subject
+            <select
+              className={input}
+              value={form.subject}
+              onChange={(e) => changeSubject(e.target.value)}
+            >
+              {subjects.map((s) => (
+                <option key={s} value={s} className="bg-slate-900">
+                  {s}
+                </option>
+              ))}
+            </select>
+          </label>
+          {showSubjectInput ? (
+            <div className="flex flex-col gap-1">
+              <input
+                className={input}
+                value={newSubject}
+                onChange={(e) => setNewSubject(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') submitNewSubject();
+                }}
+                placeholder="Subject name (2–40 characters)"
+                aria-label="New subject name"
+              />
+              {subjectError ? <p className="text-xs text-rose-300">{subjectError}</p> : null}
+              <span className="flex gap-2">
+                <button
+                  type="button"
+                  className="btn btn-cyan px-2 py-1 text-xs"
+                  onClick={submitNewSubject}
+                >
+                  Add subject
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-outline px-2 py-1 text-xs"
+                  onClick={() => {
+                    setShowSubjectInput(false);
+                    setNewSubject('');
+                    setSubjectError('');
+                  }}
+                >
+                  Cancel
+                </button>
+              </span>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="self-start text-xs font-medium text-cyan-300 hover:text-cyan-200"
+              onClick={() => setShowSubjectInput(true)}
+            >
+              + New subject
+            </button>
+          )}
+        </div>
+        <div className="flex flex-col gap-1">
+          <label className="flex flex-col gap-1 text-xs font-medium text-slate-400">
+            Topic
+            <select
+              className={input}
+              value={form.topic}
+              onChange={(e) => set('topic', e.target.value)}
+              disabled={topics.length === 0}
+            >
+              {topics.length === 0 ? (
+                <option value="" className="bg-slate-900">
+                  Add a topic first
+                </option>
+              ) : (
+                topics.map((t) => (
+                  <option key={t} value={t} className="bg-slate-900">
+                    {t}
+                  </option>
+                ))
+              )}
+            </select>
+          </label>
+          {showTopicInput ? (
+            <div className="flex flex-col gap-1">
+              <input
+                className={input}
+                value={newTopic}
+                onChange={(e) => setNewTopic(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') submitNewTopic();
+                }}
+                placeholder="Topic name (2–40 characters)"
+                aria-label="New topic name"
+              />
+              {topicError ? <p className="text-xs text-rose-300">{topicError}</p> : null}
+              <span className="flex gap-2">
+                <button
+                  type="button"
+                  className="btn btn-cyan px-2 py-1 text-xs"
+                  onClick={submitNewTopic}
+                >
+                  Add topic
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-outline px-2 py-1 text-xs"
+                  onClick={() => {
+                    setShowTopicInput(false);
+                    setNewTopic('');
+                    setTopicError('');
+                  }}
+                >
+                  Cancel
+                </button>
+              </span>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="self-start text-xs font-medium text-cyan-300 hover:text-cyan-200"
+              onClick={() => setShowTopicInput(true)}
+            >
+              + New topic
+            </button>
+          )}
+        </div>
         <label className="flex flex-col gap-1 text-xs font-medium text-slate-400">
           Test
           <select
@@ -213,16 +422,22 @@ export default function AddMistakeForm() {
             Slip in execution
           </label>
         </fieldset>
-        <div className="sm:col-span-2 lg:col-span-3">
+        <div className="flex gap-2 sm:col-span-2 lg:col-span-3">
           <button type="submit" className="btn btn-cyan" disabled={saving}>
-            {saving ? 'Saving…' : 'Log mistake & classify'}
+            {saving ? 'Saving…' : editTarget ? 'Save changes' : 'Log mistake & classify'}
           </button>
+          {editTarget ? (
+            <button type="button" className="btn btn-outline" onClick={cancelEdit}>
+              Cancel
+            </button>
+          ) : null}
         </div>
       </form>
       {formError ? <p className="mt-4 text-sm text-rose-300">{formError}</p> : null}
       {result ? (
         <p className="mt-4 flex flex-wrap items-center gap-2 rounded-lg bg-white/5 px-3 py-2 text-sm text-slate-300">
-          Logged as {result.mistake.id} — classified <TypeBadge type={result.mistake.type} />
+          {result.edited ? 'Updated' : 'Logged as'} {result.mistake.id} — classified{' '}
+          <TypeBadge type={result.mistake.type} />
           <span className="text-slate-400">{result.verdict.reasons[0]}</span>
         </p>
       ) : null}

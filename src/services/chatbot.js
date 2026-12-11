@@ -67,21 +67,25 @@ const ALL_TOPICS = Object.entries(TOPICS)
 /**
  * Find a student record by id, falling back to a minimal record.
  * @param {string} id
+ * @param {{ id: string, name: string, grade: string }[]} [students] roster
+ *   to search — defaults to the seeded STUDENTS.
  * @returns {{ id: string, name: string, grade: string }}
  */
-function studentById(id) {
-  return STUDENTS.find((s) => s.id === id) ?? { id, name: id, grade: '' };
+function studentById(id, students = STUDENTS) {
+  return students.find((s) => s.id === id) ?? { id, name: id, grade: '' };
 }
 
 /**
  * Find a student by id, full name, first name, or last name.
  * @param {string} q normalized question
+ * @param {{ id: string, name: string, grade: string }[]} [students] roster
+ *   to search — defaults to the seeded STUDENTS.
  * @returns {{ id: string, name: string, grade: string } | null}
  */
-function findStudent(q) {
-  const byId = STUDENTS.find((s) => q.includes(s.id.toLowerCase()));
+function findStudent(q, students = STUDENTS) {
+  const byId = students.find((s) => q.includes(s.id.toLowerCase()));
   if (byId) return byId;
-  const sorted = [...STUDENTS].sort((a, b) => b.name.length - a.name.length);
+  const sorted = [...students].sort((a, b) => b.name.length - a.name.length);
   for (const s of sorted) {
     if (q.includes(normalize(s.name))) return s;
   }
@@ -156,12 +160,13 @@ function profileAnswer(profile, name) {
 /**
  * @param {string} q
  * @param {ChatData} data
+ * @param {{ id: string, name: string, grade: string }[]} [students]
  * @returns {string | null}
  */
-function fixPlanAnswer(q, data) {
+function fixPlanAnswer(q, data, students = STUDENTS) {
   if (!has(q, 'fix plan', 'plan to fix', 'how to fix', 'how do i fix')) return null;
   const worst = data.profiles.reduce((a, b) => (b.totalMarksLost > a.totalMarksLost ? b : a));
-  const student = findStudent(q) ?? studentById(worst.studentId);
+  const student = findStudent(q, students) ?? studentById(worst.studentId, students);
   const profile = errorProfile(data.mistakes, student.id);
   const plan = fixPlan(profile, data.mistakes);
   const steps = plan.steps
@@ -177,11 +182,12 @@ function fixPlanAnswer(q, data) {
 /**
  * @param {string} q
  * @param {ChatData} data
+ * @param {{ id: string, name: string, grade: string }[]} [students]
  * @returns {string | null}
  */
-function simulationAnswer(q, data) {
+function simulationAnswer(q, data, students = STUDENTS) {
   if (!has(q, 'what if', 'simulat', 'fixes', 'fixed', 'fixing')) return null;
-  const student = findStudent(q);
+  const student = findStudent(q, students);
   const type = findErrorType(q);
   if (!student || !type) return null;
   const sim = simulateFix(data.mistakes, student.id, type);
@@ -197,13 +203,14 @@ function simulationAnswer(q, data) {
 /**
  * @param {string} q
  * @param {ChatData} data
+ * @param {{ id: string, name: string, grade: string }[]} [students]
  * @returns {string | null}
  */
-function compareAnswer(q, data) {
+function compareAnswer(q, data, students = STUDENTS) {
   if (!has(q, 'compare', 'vs class', 'versus', 'against the class')) return null;
-  const student = findStudent(q);
+  const student = findStudent(q, students);
   if (!student) return null;
-  const c = compareStudent(data.mistakes, student.id);
+  const c = compareStudent(data.mistakes, student.id, students);
   return (
     `${student.name} is ranked ${c.rank} of ${c.totalStudents} ` +
     `(rank 1 = fewest marks lost): ${c.totalMistakes} mistakes, ${c.totalMarksLost} marks lost ` +
@@ -214,10 +221,11 @@ function compareAnswer(q, data) {
 /**
  * @param {string} q
  * @param {ChatData} data
+ * @param {{ id: string, name: string, grade: string }[]} [students]
  * @returns {string | null}
  */
-function studentAnswer(q, data) {
-  const student = findStudent(q);
+function studentAnswer(q, data, students = STUDENTS) {
+  const student = findStudent(q, students);
   if (!student) return null;
   return profileAnswer(errorProfile(data.mistakes, student.id), student.name);
 }
@@ -225,15 +233,16 @@ function studentAnswer(q, data) {
 /**
  * @param {string} q
  * @param {ChatData} data
+ * @param {{ id: string, name: string, grade: string }[]} [students]
  * @returns {string | null}
  */
-function worstStudentAnswer(q, data) {
+function worstStudentAnswer(q, data, students = STUDENTS) {
   if (!has(q, 'worst', 'loses the most', 'most marks', 'biggest loser', 'struggling most')) {
     return null;
   }
   const worst = [...data.profiles].sort((a, b) => b.totalMarksLost - a.totalMarksLost)[0];
   if (!worst) return null;
-  const name = STUDENTS.find((s) => s.id === worst.studentId)?.name ?? worst.studentId;
+  const name = students.find((s) => s.id === worst.studentId)?.name ?? worst.studentId;
   return (
     `${name} loses the most marks: ${worst.totalMarksLost} marks from ${worst.totalMistakes} mistakes. ` +
     `Top error type: ${ERROR_TYPE_LABELS[worst.topType] ?? worst.topType} (${worst.topTypeMarksLost} marks).`
@@ -243,9 +252,10 @@ function worstStudentAnswer(q, data) {
 /**
  * @param {string} q
  * @param {ChatData} data
+ * @param {{ id: string, name: string, grade: string }[]} [students]
  * @returns {string | null}
  */
-function errorTypeAnswer(q, data) {
+function errorTypeAnswer(q, data, students = STUDENTS) {
   const type = findErrorType(q);
   if (!type) return null;
   const row = data.classProfile.byType[type] ?? { count: 0, marksLost: 0, sharePct: 0 };
@@ -253,7 +263,7 @@ function errorTypeAnswer(q, data) {
     (a, b) => (b.byType[type]?.marksLost ?? 0) - (a.byType[type]?.marksLost ?? 0)
   )[0];
   const worstName = worst
-    ? (STUDENTS.find((s) => s.id === worst.studentId)?.name ?? worst.studentId)
+    ? (students.find((s) => s.id === worst.studentId)?.name ?? worst.studentId)
     : '—';
   const worstMarks = worst?.byType[type]?.marksLost ?? 0;
   const worstCount = worst?.byType[type]?.count ?? 0;
@@ -341,9 +351,13 @@ function summaryAnswer(q, data) {
 /**
  * @param {string} question
  * @param {ChatData} data
+ * @param {{ id: string, name: string, grade: string }[]} [students] roster
+ *   to answer about — defaults to the seeded STUDENTS, so existing
+ *   callers (and the demo) are unchanged. Connected mode passes the
+ *   roster loaded from Supabase.
  * @returns {string}
  */
-export function answerQuestion(question, data) {
+export function answerQuestion(question, data, students = STUDENTS) {
   const q = normalize(question);
   if (!q || /^(hi|hello|hey|namaste)\b/.test(q)) {
     return `Hello! ${data.kpis.totalStudents} students, ${data.kpis.totalMistakes} mistakes, ${data.kpis.totalMarksLost} marks lost (simulated). Ask about a student, a subject, a topic, a fix plan, or a simulation.`;
@@ -352,12 +366,12 @@ export function answerQuestion(question, data) {
     return 'Try: "Aarav Sharma", "Who loses the most marks?", "Fix plan for Diya", "Compare Aarav", "What if Aarav fixes conceptual errors?", "Mathematics", "Algebra", "Trend".';
   }
   return (
-    fixPlanAnswer(q, data) ??
-    simulationAnswer(q, data) ??
-    compareAnswer(q, data) ??
-    worstStudentAnswer(q, data) ??
-    studentAnswer(q, data) ??
-    errorTypeAnswer(q, data) ??
+    fixPlanAnswer(q, data, students) ??
+    simulationAnswer(q, data, students) ??
+    compareAnswer(q, data, students) ??
+    worstStudentAnswer(q, data, students) ??
+    studentAnswer(q, data, students) ??
+    errorTypeAnswer(q, data, students) ??
     subjectAnswer(q, data) ??
     topicAnswer(q, data) ??
     trendAnswer(q, data) ??

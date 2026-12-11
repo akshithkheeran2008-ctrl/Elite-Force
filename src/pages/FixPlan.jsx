@@ -1,12 +1,12 @@
 import { useMemo } from 'react';
 import { CalendarCheck, ListChecks, Target } from 'lucide-react';
-import { STUDENTS, studentName } from '../data/index.js';
+import { studentName } from '../data/index.js';
 import { useApp } from '../context/AppContext.jsx';
 import { errorProfile, fixPlan } from '../services/index.js';
 import { Panel, StatCard, StudentSelect, TypeBadge } from '../components/ui.jsx';
 
 export default function FixPlanPage() {
-  const { mistakes, selectedStudent, setSelectedStudent } = useApp();
+  const { mistakes, students, selectedStudent, setSelectedStudent } = useApp();
   const profile = useMemo(
     () => errorProfile(mistakes, selectedStudent),
     [mistakes, selectedStudent]
@@ -27,7 +27,7 @@ export default function FixPlanPage() {
           <StudentSelect
             value={selectedStudent}
             onChange={setSelectedStudent}
-            students={STUDENTS}
+            students={students}
           />
         </div>
       </div>

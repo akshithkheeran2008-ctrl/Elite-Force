@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { FlaskConical, TrendingUp } from 'lucide-react';
 import { ERROR_TYPES, ERROR_TYPE_LABELS, STUDENTS, studentName, testName } from '../data/index.js';
 import { useApp } from '../context/AppContext.jsx';
-import { simulateAllTypes, simulateFix } from '../services/index.js';
+import { simulateAllTypes, simulateFix, TOTAL_POSSIBLE_MARKS } from '../services/index.js';
 import { FilterSelect, Panel, StatCard, StudentSelect } from '../components/ui.jsx';
 
 const FIX_RATES = [
@@ -24,6 +24,9 @@ export default function SimulationPage() {
     [mistakes, selectedStudent, fixRate]
   );
   const maxLost = Math.max(...sim.perTest.map((t) => t.marksLost), 1);
+  // Best fix for this student, derived from the live log — never a hardcoded
+  // name, score, or recovery figure.
+  const bestFix = [...all].sort((a, b) => b.recoverable - a.recoverable)[0];
 
   return (
     <div className="space-y-5">
@@ -32,7 +35,8 @@ export default function SimulationPage() {
           <h1 className="font-display text-2xl font-bold text-white">Simulation</h1>
           <p className="mt-1 text-sm text-slate-400">
             What if {studentName(selectedStudent)} fixes one error type? A what-if model, not a
-            prediction — fixing a type recovers the chosen share of the marks it cost.
+            prediction — fixing a type recovers the chosen share of the marks it cost. Projected
+            scores below are estimates, never measured scores.
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
@@ -84,13 +88,39 @@ export default function SimulationPage() {
           accent="text-emerald-300"
         />
         <StatCard
-          label="Projected score"
+          label="Projected score (estimate)"
           value={sim.projectedScore}
-          sub={`${sim.projectedScorePct}% · ${sim.projectedMarksLost} marks lost after the fix`}
+          sub={`${sim.projectedScorePct}% · ${sim.projectedMarksLost} marks lost after the fix — estimate`}
           icon={TrendingUp}
           accent="text-emerald-300"
         />
       </div>
+
+      <Panel
+        title="Assumptions behind the estimate"
+        subtitle="Read this before trusting any projected score."
+      >
+        <ul className="list-disc space-y-1 pl-5 text-sm text-slate-300">
+          <li>
+            Fix rate {Math.round(sim.fixRate * 100)}%: fixing an error type recovers that share of
+            the marks it cost — a fix never recovers everything.
+          </li>
+          <li>
+            Only the marks lost to the chosen error type are recoverable; marks lost to other error
+            types are unchanged.
+          </li>
+          <li>Assumes no new mistakes are made.</li>
+          <li>
+            Based only on recorded mistakes ({mistakes.length} in the log for the class; the
+            projection above uses {studentName(selectedStudent)}
+            &apos;s recorded mistakes only).
+          </li>
+          <li>
+            Projected scores are ESTIMATES from this what-if model, not measured scores and not a
+            prediction of a future test result.
+          </li>
+        </ul>
+      </Panel>
 
       <Panel
         title="Projected marks lost per test"
@@ -117,7 +147,8 @@ export default function SimulationPage() {
           </div>
         ))}
         <p className="text-xs text-slate-500">
-          Rose = now, green = after fixing {ERROR_TYPE_LABELS[errorType].toLowerCase()}.
+          Rose = now, green = after fixing {ERROR_TYPE_LABELS[errorType].toLowerCase()}. Projected
+          marks lost are estimates under the assumptions above.
         </p>
       </Panel>
 
@@ -133,7 +164,7 @@ export default function SimulationPage() {
                 <th className="py-2">Mistakes</th>
                 <th className="py-2">Marks lost</th>
                 <th className="py-2">Recoverable</th>
-                <th className="py-2">Projected score</th>
+                <th className="py-2">Projected score (estimate)</th>
               </tr>
             </thead>
             <tbody>
@@ -151,12 +182,20 @@ export default function SimulationPage() {
             </tbody>
           </table>
         </div>
-        {selectedStudent === 'S01' ? (
+        {bestFix && bestFix.recoverable > 0 ? (
           <p className="mt-3 text-sm text-slate-400">
-            For Aarav Sharma, fixing conceptual errors is worth the most: 30.8 marks back at 70%,
-            taking his score from 1127 to 1157.8 out of 1200.
+            For {studentName(selectedStudent)}, fixing{' '}
+            {ERROR_TYPE_LABELS[bestFix.errorType].toLowerCase()} errors is worth the most:{' '}
+            {bestFix.recoverable} marks back at {Math.round(bestFix.fixRate * 100)}%, taking the
+            score from {bestFix.currentScore} to {bestFix.projectedScore} out of{' '}
+            {TOTAL_POSSIBLE_MARKS} — an estimate, not a measured score.
           </p>
-        ) : null}
+        ) : (
+          <p className="mt-3 text-sm text-slate-400">
+            {studentName(selectedStudent)} has no recoverable marks at this fix rate in the recorded
+            log.
+          </p>
+        )}
       </Panel>
     </div>
   );

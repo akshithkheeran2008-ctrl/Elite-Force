@@ -1,12 +1,49 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { AlertTriangle, Repeat, Target, TrendingDown } from 'lucide-react';
 import { ERROR_TYPES, ERROR_TYPE_LABELS, STUDENTS, studentName } from '../data/index.js';
 import { useApp } from '../context/AppContext.jsx';
 import { errorProfile } from '../services/index.js';
-import { BarRow, Panel, StatCard, StudentSelect, TypeBadge } from '../components/ui.jsx';
+import { callGemini, isAiErrorNotConfigured } from '../services/aiClient.js';
+import { buildMistakeAnalysisPrompt } from '../services/aiPrompts.js';
+import { buildMistakeProfileSummary } from '../components/ai/aiHelpers.js';
+import AiAnswer from '../components/ai/AiAnswer.jsx';
+import AddMistakeForm from '../components/AddMistakeForm.jsx';
+import { BarRow, FilterSelect, Panel, StatCard, StudentSelect, TypeBadge } from '../components/ui.jsx';
 
 export default function ErrorProfilePage() {
-  const { mistakes, selectedStudent, setSelectedStudent } = useApp();
+  const { mistakes, selectedStudent, setSelectedStudent, isOwnMistake, deleteMistake } = useApp();
+  // The mistake being edited (null = no edit in progress); the form only
+  // renders while an edit is open, so the page is unchanged otherwise.
+  const [editing, setEditing] = useState(
+    /** @type {import('../services/profile.js').ClassifiedMistake | null} */ (null)
+  );
+  const [confirmingDelete, setConfirmingDelete] = useState(null);
+  const [listError, setListError] = useState('');
+  // AI Mistake Analyzer state (own section below the mistake list).
+  const [analyseId, setAnalyseId] = useState('');
+  const [aiStatus, setAiStatus] = useState(/** @type {'idle' | 'loading' | 'success' | 'error'} */ ('idle'));
+  const [aiText, setAiText] = useState('');
+  const [aiError, setAiError] = useState('');
+  const [aiNotConfigured, setAiNotConfigured] = useState(false);
+
+  function handleDelete(id) {
+    if (confirmingDelete !== id) {
+      setConfirmingDelete(id);
+      return;
+    }
+    setConfirmingDelete(null);
+    setListError('');
+    try {
+      const out = deleteMistake(id);
+      if (out instanceof Promise) {
+        out.catch((err) => {
+          setListError(err instanceof Error ? err.message : 'Could not delete the mistake.');
+        });
+      }
+    } catch (err) {
+      setListError(err instanceof Error ? err.message : 'Could not delete the mistake.');
+    }
+  }
   const profile = useMemo(
     () => errorProfile(mistakes, selectedStudent),
     [mistakes, selectedStudent]
@@ -17,6 +54,36 @@ export default function ErrorProfilePage() {
   );
   const maxTopicMarks = Math.max(...profile.byTopic.map((t) => t.marksLost), 1);
   const maxTestMarks = Math.max(...profile.perTest.map((t) => t.marksLost), 1);
+
+  const selectedMistake = mine.find((m) => m.id === analyseId) ?? null;
+
+  /** Send the selected mistake + a factual profile summary to the AI. */
+  async function analyseMistake() {
+    if (!selectedMistake) return;
+    const { prompt } = buildMistakeAnalysisPrompt({
+      mistake: {
+        subject: selectedMistake.subject,
+        topic: selectedMistake.topic,
+        type: selectedMistake.type,
+        marksLost: selectedMistake.marksLost,
+        question: selectedMistake.question,
+        detail: selectedMistake.detail
+      },
+      profileSummary: buildMistakeProfileSummary(profile)
+    });
+    setAiStatus('loading');
+    setAiError('');
+    setAiNotConfigured(false);
+    const result = await callGemini({ task: 'mistake-analysis', input: prompt });
+    if (!result.ok) {
+      setAiStatus('error');
+      setAiError(result.error);
+      setAiNotConfigured(isAiErrorNotConfigured(result));
+      return;
+    }
+    setAiText(result.text);
+    setAiStatus('success');
+  }
 
   return (
     <div className="space-y-5">
@@ -158,10 +225,13 @@ export default function ErrorProfilePage() {
         </p>
       </Panel>
 
+      {editing ? <AddMistakeForm editTarget={editing} onEditDone={() => setEditing(null)} /> : null}
+
       <Panel
         title={`${studentName(selectedStudent)} — every mistake`}
         subtitle="Newest test first."
       >
+        {listError ? <p className="mb-3 text-sm text-rose-300">{listError}</p> : null}
         <div className="max-h-80 overflow-auto">
           <table className="w-full text-left text-sm">
             <thead className="sticky top-0 bg-[#0b1026]">
@@ -172,6 +242,7 @@ export default function ErrorProfilePage() {
                 <th className="py-2">Marks</th>
                 <th className="py-2">Time</th>
                 <th className="py-2">What happened</th>
+                <th className="py-2">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -189,11 +260,109 @@ export default function ErrorProfilePage() {
                     {m.timeTakenSec}s / {m.timeAllocatedSec}s
                   </td>
                   <td className="py-2 text-slate-400">{m.detail}</td>
+                  <td className="py-2">
+                    {isOwnMistake(m.id) ? (
+                      <span className="flex gap-2">
+                        <button
+                          type="button"
+                          className="btn btn-cyan"
+                          style={{ padding: '4px 10px', fontSize: '0.75rem' }}
+                          onClick={() => setEditing(m)}
+                        >
+                          Edit
+                        </button>
+                        {confirmingDelete === m.id ? (
+                          <>
+                            <button
+                              type="button"
+                              className="btn btn-block"
+                              style={{ padding: '4px 10px', fontSize: '0.75rem' }}
+                              onClick={() => handleDelete(m.id)}
+                            >
+                              Confirm?
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-outline"
+                              style={{ padding: '4px 10px', fontSize: '0.75rem' }}
+                              onClick={() => setConfirmingDelete(null)}
+                            >
+                              Cancel
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            className="btn btn-block"
+                            style={{ padding: '4px 10px', fontSize: '0.75rem' }}
+                            onClick={() => handleDelete(m.id)}
+                          >
+                            Delete
+                          </button>
+                        )}
+                      </span>
+                    ) : null}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+      </Panel>
+
+      <Panel
+        title="AI Mistake Analyzer"
+        subtitle="Pick one of this student&apos;s mistakes and ask the AI why it happened and how to fix it. The AI answer is labelled; the engine verdict beside it is verified analytics."
+      >
+        <div className="mb-3 flex flex-wrap items-end gap-3">
+          <div className="w-96 max-w-full">
+            <FilterSelect
+              label="Mistake"
+              value={analyseId}
+              onChange={setAnalyseId}
+              options={[
+                { value: '', label: 'Pick a mistake…' },
+                ...mine.map((m) => ({
+                  value: m.id,
+                  label: `${m.testId} · ${m.subject} / ${m.topic} · ${m.marksLost} marks · ${m.detail}`
+                }))
+              ]}
+            />
+          </div>
+          <button
+            type="button"
+            className="btn btn-cyan"
+            disabled={!selectedMistake || aiStatus === 'loading'}
+            onClick={analyseMistake}
+          >
+            Analyse with AI
+          </button>
+        </div>
+        <AiAnswer
+          status={aiStatus}
+          text={aiText}
+          error={aiError}
+          notConfigured={aiNotConfigured}
+          emptyHint="No analysis yet — pick a mistake and analyse it."
+          onRegenerate={selectedMistake ? analyseMistake : null}
+          deterministic={
+            selectedMistake ? (
+              <div className="text-sm text-slate-300">
+                <p>
+                  <span className="font-semibold text-white">Engine verdict: </span>
+                  {ERROR_TYPE_LABELS[selectedMistake.type] ?? selectedMistake.type} —{' '}
+                  {selectedMistake.marksLost} marks lost in {selectedMistake.testId},{' '}
+                  {selectedMistake.subject} / {selectedMistake.topic}.
+                </p>
+                <p className="mt-1 text-slate-400">{selectedMistake.detail}</p>
+                <p className="mt-1 text-slate-400">
+                  {studentName(selectedStudent)}: {profile.totalMistakes} mistakes,{' '}
+                  {profile.totalMarksLost} marks lost overall.
+                </p>
+              </div>
+            ) : null
+          }
+        />
       </Panel>
     </div>
   );

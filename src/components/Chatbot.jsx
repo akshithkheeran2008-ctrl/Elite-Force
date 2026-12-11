@@ -254,7 +254,7 @@ export default function Chatbot() {
   const ask = (raw) => {
     const question = sanitize(raw);
     if (!question) return;
-    const answer = answerQuestion(question, app);
+    const answer = answerQuestion(question, app, app.students);
     setMessages((prev) => [
       ...prev,
       { id: nextId++, role: 'user', text: question },
