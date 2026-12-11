@@ -150,7 +150,15 @@ async function attemptNvidiaCall(prompt, opts) {
         model: opts.model,
         messages: [{ role: 'user', content: prompt }],
         temperature: 0.2,
-        max_tokens: 1200
+        // 4096, not 1200: this Nemotron model reasons before it
+        // answers, spending ~2,100 tokens on chain-of-thought for a
+        // typical question. At max_tokens 1200 the budget ran out
+        // mid-reasoning (finish_reason "length", content null) and
+        // the endpoint returned an empty response for every real
+        // question, while trivial questions still answered. The
+        // reasoning tokens are not shown to the user — only the
+        // final content is returned.
+        max_tokens: 4096
       })
     });
     /** @type {any} */
