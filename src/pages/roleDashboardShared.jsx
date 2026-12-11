@@ -105,7 +105,7 @@ export function FixPlanSteps({ plan }) {
               <h3 className="font-display mt-1 text-base font-bold text-paper">{step.focus}</h3>
               <p className="mt-1 text-sm text-mist/70">
                 {step.mistakes} mistakes · {step.marksLost} marks lost ·{' '}
-                <span className="text-sea">~{step.estimatedRecovery} marks recoverable</span>
+                <span className="text-paper"><span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-neon-green" aria-hidden="true" />~{step.estimatedRecovery} marks recoverable</span>
               </p>
             </div>
             <TypeBadge type={step.errorType} />

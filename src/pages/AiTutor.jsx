@@ -117,8 +117,8 @@ export default function AiTutorPage() {
       </div>
 
       {!hasHistory ? (
-        <div role="alert" className="rounded-lg bg-flame/10 p-3 ring-1 ring-flame/40">
-          <p className="text-sm font-semibold text-flame">No recorded history</p>
+        <div role="alert" className="rounded-lg bg-neon-orange/10 p-3 ring-1 ring-neon-orange/40">
+          <p className="text-sm font-semibold text-neon-orange">No recorded history</p>
           <p className="mt-1 text-sm text-mist">
             {studentName(selectedStudent)} has no recorded mistakes yet, so the tutor has nothing
             to ground its answers in. It will teach from first principles and will not invent a
@@ -173,7 +173,9 @@ export default function AiTutorPage() {
             {thread.map((entry, i) => (
               <div key={i}>
                 {entry.role === 'user' ? (
-                  <p className="mb-1 text-sm font-semibold text-aqua">You: {entry.text}</p>
+                  <p className="mb-1 text-sm font-semibold text-paper">
+                    <span className="text-teal-blue">You:</span> {entry.text}
+                  </p>
                 ) : (
                   <div className="rounded-lg bg-mist/5 p-3 ring-1 ring-mist/10">
                     <AiAnswer status="success" text={entry.text} />
@@ -203,7 +205,7 @@ export default function AiTutorPage() {
         />
         {status === 'success' ? (
           <p className="mt-3 flex items-center gap-2 text-xs text-mist/70">
-            <MessagesSquare className="h-3.5 w-3.5" aria-hidden="true" />
+            <MessagesSquare className="h-3.5 w-3.5 text-teal-blue" aria-hidden="true" />
             If an answer mentions a mistake that is not in the recorded history, it is wrong —
             check the Error Profile.
           </p>

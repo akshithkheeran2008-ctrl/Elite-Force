@@ -86,20 +86,21 @@ export default function StudentDashboard() {
           value={myProfile.totalMistakes}
           sub={`${myProfile.totalMarksLost} marks lost in total`}
           icon={Target}
+          accent="text-lilac"
         />
         <StatCard
           label="My marks lost"
           value={myProfile.totalMarksLost}
           sub={`${myProfile.avgMarksLostPerMistake} per mistake on average`}
           icon={TrendingDown}
-          accent="text-crimson-soft"
+          accent="text-ultra-pink"
         />
         <StatCard
           label="My top error type"
           value={ERROR_TYPE_LABELS[myProfile.topType]}
           sub={`${myProfile.topTypeMarksLost} marks · ${myProfile.topTypeSharePct}% of my mistakes`}
           icon={AlertTriangle}
-          accent="text-crimson-soft"
+          accent="text-neon-orange"
         />
         <StatCard
           label="My costliest topic"
@@ -110,14 +111,14 @@ export default function StudentDashboard() {
               : 'No mistakes recorded yet'
           }
           icon={BookOpen}
-          accent="text-flame"
+          accent="text-teal-blue"
         />
         <StatCard
           label="My repeat topics"
           value={myProfile.repeatTopics.length}
           sub="Topics I got wrong 3+ times"
           icon={Repeat}
-          accent="text-royal-soft"
+          accent="text-lemon"
         />
         <StatCard
           label="Latest test score"
@@ -132,7 +133,7 @@ export default function StudentDashboard() {
               : 'No test recorded yet'
           }
           icon={TrendingDown}
-          accent="text-sea"
+          accent="text-neon-green"
         />
       </div>
 
@@ -163,8 +164,9 @@ export default function StudentDashboard() {
                       <td className="py-2 font-medium text-paper">{testName(row.testId)}</td>
                       <td className="py-2 text-mist">{test?.date ?? '—'}</td>
                       <td className="py-2 font-mono text-mist">{row.count}</td>
-                      <td className="py-2 font-mono text-crimson-soft">{row.marksLost}</td>
-                      <td className="py-2 font-mono text-sea">
+                      <td className="py-2 font-mono text-paper"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-ultra-pink" aria-hidden="true" />{row.marksLost}</td>
+                      <td className="py-2 font-mono text-paper">
+                        <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-neon-green" aria-hidden="true" />
                         {total - row.marksLost} / {total}
                       </td>
                     </tr>
@@ -287,12 +289,12 @@ export default function StudentDashboard() {
             display={`${row.count} mistakes · ${row.marksLost} marks · ${row.sharePct}%`}
             barClass={
               type === 'conceptual'
-                ? 'bg-crimson'
+                ? 'bg-ultra-pink'
                 : type === 'careless'
-                  ? 'bg-flame'
+                  ? 'bg-neon-orange'
                   : type === 'time-pressure'
-                    ? 'bg-aqua'
-                    : 'bg-royal'
+                    ? 'bg-teal-blue'
+                    : 'bg-lilac'
             }
           />
         ))}
@@ -309,7 +311,7 @@ export default function StudentDashboard() {
                   </span>
                   <span className="flex items-center gap-2">
                     <TypeBadge type={m.type} />
-                    <span className="font-mono text-xs text-crimson-soft">{m.marksLost} marks</span>
+                    <span className="font-mono text-xs text-paper"><span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-ultra-pink" aria-hidden="true" />{m.marksLost} marks</span>
                   </span>
                 </li>
               ))}

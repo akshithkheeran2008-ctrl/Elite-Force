@@ -44,18 +44,19 @@ export default function TeacherAnalyticsPage() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Students" value={agg.totalStudents} icon={Users} />
-        <StatCard label="Mistakes logged" value={agg.totalMistakes} icon={BarChart3} />
+        <StatCard label="Students" value={agg.totalStudents} icon={Users} accent="text-lilac" />
+        <StatCard label="Mistakes logged" value={agg.totalMistakes} icon={BarChart3} accent="text-neon-green" />
         <StatCard
           label="Marks lost"
           value={agg.totalMarksLost}
           icon={Target}
-          accent="text-crimson-soft"
+          accent="text-ultra-pink"
         />
         <StatCard
           label="Avg marks lost / student"
           value={agg.avgMarksLostPerStudent}
           icon={TrendingUp}
+          accent="text-neon-orange"
           sub={`${agg.avgMistakesPerStudent} mistakes per student`}
         />
       </div>
@@ -90,7 +91,7 @@ export default function TeacherAnalyticsPage() {
               </div>
               <div className="h-2 overflow-hidden rounded-full bg-mist/10">
                 <div
-                  className="h-full rounded-full bg-aqua"
+                  className="h-full rounded-full bg-teal-blue"
                   style={{ width: `${(r.marksLost / maxType) * 100}%` }}
                 />
               </div>

@@ -86,6 +86,7 @@ export default function TeacherStudentReportPage({ studentId: propStudentId }) {
               value={report.data.student.name}
               sub={`${report.data.student.grade} · ${report.data.student.id}`}
               icon={FileText}
+              accent="text-lilac"
             />
             <StatCard
               label="Mistakes"
@@ -97,14 +98,14 @@ export default function TeacherStudentReportPage({ studentId: propStudentId }) {
               value={report.data.profile.totalMarksLost}
               sub={`${report.data.profile.avgMarksLostPerMistake} per mistake`}
               icon={Target}
-              accent="text-crimson-soft"
+              accent="text-ultra-pink"
             />
             <StatCard
               label="Rank (marks lost)"
               value={`${report.data.compare.rank} / ${report.data.compare.totalStudents}`}
               sub={`Class average: ${report.data.compare.classAvgMarksLost} marks lost`}
               icon={Medal}
-              accent="text-flame"
+              accent="text-gold"
             />
           </div>
 
@@ -151,8 +152,9 @@ export default function TeacherStudentReportPage({ studentId: propStudentId }) {
                 ))}
               </ol>
             )}
-            <p className="mt-3 text-sm text-sea">
-              Total recoverable: {report.data.plan.totalRecoverable} marks.
+            <p className="mt-3 text-sm text-paper">
+              <span className="text-neon-green">Total recoverable:</span>{' '}
+              {report.data.plan.totalRecoverable} marks.
             </p>
           </Panel>
 

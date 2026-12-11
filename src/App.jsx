@@ -76,13 +76,27 @@ const TEACHER_NAV_ROUTES = [CLASS_ROUTE, ...TEACHER_ROUTES];
 const ROUTES = [...CORE_ROUTES, ...TEACHER_ROUTES, CLASS_ROUTE];
 const TEACHER_ROUTE_IDS = new Set(TEACHER_NAV_ROUTES.map((r) => r.id));
 
+// Sidebar nav icons cycle through the palette so no two neighbours
+// share a colour. Teacher routes continue the cycle after the core
+// routes (their index is offset by coreRoutes.length in Shell).
+const NAV_TINTS = [
+  'text-lilac',
+  'text-neon-green',
+  'text-ultra-pink',
+  'text-neon-orange',
+  'text-teal-blue',
+  'text-lemon',
+  'text-gold'
+];
+
 /**
  * One sidebar link. Kept as a helper so the core and teacher groups
  * render identically.
  * @param {{ id: string, label: string, icon: import('react').ComponentType<{ className?: string }> }} route
  * @param {string} currentId
+ * @param {number} index position in the full nav list, for the icon tint cycle
  */
-function navLink(route, currentId) {
+function navLink(route, currentId, index = 0) {
   const Icon = route.icon;
   const active = route.id === currentId;
   return (
@@ -94,7 +108,10 @@ function navLink(route, currentId) {
         active ? 'nav-active' : 'text-mist hover:bg-mist/5 hover:text-paper'
       }`}
     >
-      <Icon className="h-4 w-4" aria-hidden="true" />
+      <Icon
+        className={`h-4 w-4 ${NAV_TINTS[index % NAV_TINTS.length]}`}
+        aria-hidden="true"
+      />
       {route.label}
     </a>
   );
@@ -113,7 +130,7 @@ function TeacherDemoNote({ routeId }) {
   const { user, role } = useAuth();
   if (connected || role !== 'teacher' || !user || !TEACHER_ROUTE_IDS.has(routeId)) return null;
   return (
-    <p className="mb-4 rounded-lg bg-aqua/10 px-3 py-2 text-sm text-aqua ring-1 ring-aqua/40">
+    <p className="mb-4 rounded-lg bg-teal-blue/10 px-3 py-2 text-sm text-teal-blue ring-1 ring-teal-blue/40">
       Demo mode — teacher view of seeded class. You are signed in as the demo teacher; in
       connected mode, sign in with a teacher account to see your own students.
     </p>
@@ -145,8 +162,8 @@ function Shell({ current }) {
         <aside className="w-full shrink-0 lg:sticky lg:top-5 lg:h-fit lg:w-64">
           <div className="panel p-4">
             <div className="flex items-center gap-3">
-              <span className="logo-glow-sm flex h-10 w-10 items-center justify-center rounded-xl bg-aqua/15 ring-1 ring-aqua/40">
-                <Trophy className="h-5 w-5 text-aqua" aria-hidden="true" />
+              <span className="logo-glow-sm flex h-10 w-10 items-center justify-center rounded-xl bg-teal-blue/15 ring-1 ring-teal-blue/40">
+                <Trophy className="h-5 w-5 text-lemon" aria-hidden="true" />
               </span>
               <div>
                 <p className="font-display text-lg font-bold leading-tight text-paper">
@@ -160,11 +177,11 @@ function Shell({ current }) {
               error, fix the top one first.
             </p>
             <nav className="mt-4 space-y-1" aria-label="Pages">
-              {coreRoutes.map((r) => navLink(r, current.id))}
+              {coreRoutes.map((r, i) => navLink(r, current.id, i))}
               {showTeacherGroup ? (
                 <>
                   <p className="label px-3 pb-1 pt-3">Teacher</p>
-                  {TEACHER_NAV_ROUTES.map((r) => navLink(r, current.id))}
+                  {TEACHER_NAV_ROUTES.map((r, i) => navLink(r, current.id, coreRoutes.length + i))}
                 </>
               ) : null}
             </nav>

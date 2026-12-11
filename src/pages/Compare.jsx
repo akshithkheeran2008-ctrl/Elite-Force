@@ -37,27 +37,28 @@ export default function ComparePage() {
           value={`${cmp.rank} / ${cmp.totalStudents}`}
           sub={`${cmp.betterThan} classmate(s) lost fewer marks`}
           icon={Medal}
-          accent="text-flame"
+          accent="text-gold"
         />
         <StatCard
           label="Your mistakes"
           value={cmp.totalMistakes}
           sub={`Class average: ${cmp.classAvgMistakes}`}
           icon={ArrowUp}
+          accent="text-lilac"
         />
         <StatCard
           label="Your marks lost"
           value={cmp.totalMarksLost}
           sub={`Class average: ${cmp.classAvgMarksLost}`}
           icon={ArrowDown}
-          accent="text-crimson-soft"
+          accent="text-ultra-pink"
         />
         <StatCard
           label="Gap vs class"
           value={`${cmp.totalMarksLost > cmp.classAvgMarksLost ? '+' : ''}${Math.round((cmp.totalMarksLost - cmp.classAvgMarksLost) * 10) / 10}`}
           sub="Marks lost above (+) or below (−) the class average"
           icon={ArrowUp}
-          accent={cmp.totalMarksLost > cmp.classAvgMarksLost ? 'text-crimson-soft' : 'text-kelly'}
+          accent={cmp.totalMarksLost > cmp.classAvgMarksLost ? 'text-ultra-pink' : 'text-neon-green'}
         />
       </div>
 
@@ -79,7 +80,7 @@ export default function ComparePage() {
             <div className="space-y-1">
               <div className="h-2 overflow-hidden rounded-full bg-mist/10">
                 <div
-                  className="h-full rounded-full bg-aqua"
+                  className="h-full rounded-full bg-teal-blue"
                   style={{ width: `${(row.student / maxType) * 100}%` }}
                 />
               </div>
@@ -113,9 +114,9 @@ export default function ComparePage() {
                   <td className="py-2 font-mono text-mist">{row.classAvgMarksLost}</td>
                   <td className="py-2 text-sm">
                     {row.studentMarksLost > row.classAvgMarksLost ? (
-                      <span className="text-crimson-soft">Above average — fix first</span>
+                      <span className="text-ultra-pink-soft">Above average — fix first</span>
                     ) : row.studentMarksLost < row.classAvgMarksLost ? (
-                      <span className="text-kelly">Below average</span>
+                      <span className="text-neon-green">Below average</span>
                     ) : (
                       <span className="text-mist/70">At average</span>
                     )}
@@ -134,7 +135,7 @@ export default function ComparePage() {
         <p className="text-sm text-mist">
           {studentName(selectedStudent)} lost {cmp.totalMarksLost} marks against a class average of{' '}
           {cmp.classAvgMarksLost}, ranking {cmp.rank} of {cmp.totalStudents}. The bars above show
-          where the gap comes from: any error type where the cyan bar runs past the grey one is a
+          where the gap comes from: any error type where the teal-blue bar runs past the grey one is a
           personal weakness, not a class-wide problem.
         </p>
       </Panel>

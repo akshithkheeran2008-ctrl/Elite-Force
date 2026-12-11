@@ -72,27 +72,28 @@ export default function SimulationPage() {
           value={sim.currentMarksLost}
           sub={`Score ${sim.currentScore} / 1200 (${sim.currentScorePct}%)`}
           icon={FlaskConical}
-          accent="text-crimson-soft"
+          accent="text-ultra-pink"
         />
         <StatCard
           label={`${ERROR_TYPE_LABELS[errorType]} marks`}
           value={sim.marksLostOfType}
           sub={`${sim.mistakesOfType} mistakes of this type`}
           icon={FlaskConical}
+          accent="text-lilac"
         />
         <StatCard
           label="Marks recovered"
           value={sim.recoverable}
           sub={`At ${Math.round(sim.fixRate * 100)}% fix rate`}
           icon={TrendingUp}
-          accent="text-kelly"
+          accent="text-neon-green"
         />
         <StatCard
           label="Projected score (estimate)"
           value={sim.projectedScore}
           sub={`${sim.projectedScorePct}% · ${sim.projectedMarksLost} marks lost after the fix — estimate`}
           icon={TrendingUp}
-          accent="text-kelly"
+          accent="text-teal-blue"
         />
       </div>
 
@@ -136,11 +137,11 @@ export default function SimulationPage() {
             </div>
             <div className="relative h-2 overflow-hidden rounded-full bg-mist/10">
               <div
-                className="absolute inset-y-0 left-0 rounded-full bg-crimson/60"
+                className="absolute inset-y-0 left-0 rounded-full bg-ultra-pink/60"
                 style={{ width: `${(t.marksLost / maxLost) * 100}%` }}
               />
               <div
-                className="absolute inset-y-0 left-0 rounded-full bg-kelly"
+                className="absolute inset-y-0 left-0 rounded-full bg-neon-green"
                 style={{ width: `${(t.projectedMarksLost / maxLost) * 100}%` }}
               />
             </div>
@@ -175,7 +176,7 @@ export default function SimulationPage() {
                   </td>
                   <td className="py-2 font-mono text-mist">{row.mistakesOfType}</td>
                   <td className="py-2 font-mono text-mist">{row.marksLostOfType}</td>
-                  <td className="py-2 font-mono text-kelly">{row.recoverable}</td>
+                  <td className="py-2 font-mono text-paper"><span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-neon-green" aria-hidden="true" />{row.recoverable}</td>
                   <td className="py-2 font-mono text-paper">{row.projectedScore}</td>
                 </tr>
               ))}

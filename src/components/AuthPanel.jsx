@@ -110,9 +110,9 @@ function AuthForm({
       >
         {mode === 'signup' ? 'Back to sign in' : 'Create an account instead'}
       </button>
-      {formError ? <p className="text-sm text-crimson-soft">{formError}</p> : null}
-      {notice ? <p className="text-sm text-kelly">{notice}</p> : null}
-      {error ? <p className="text-sm text-crimson-soft">{error}</p> : null}
+      {formError ? <p className="text-sm text-ultra-pink-soft">{formError}</p> : null}
+      {notice ? <p className="text-sm text-neon-green">{notice}</p> : null}
+      {error ? <p className="text-sm text-ultra-pink-soft">{error}</p> : null}
     </form>
   );
 }
@@ -187,7 +187,7 @@ export default function AuthPanel() {
   return (
     <Panel title="Account" className="mt-4">
       <p className="mb-3">
-        <span className="inline-flex items-center rounded-full bg-aqua/15 px-2.5 py-0.5 text-xs font-semibold text-aqua ring-1 ring-aqua/40">
+        <span className="inline-flex items-center rounded-full bg-teal-blue/15 px-2.5 py-0.5 text-xs font-semibold text-teal-blue ring-1 ring-teal-blue/40">
           {badge}
         </span>
       </p>
@@ -211,7 +211,7 @@ export default function AuthPanel() {
           <button type="button" className="btn btn-outline" onClick={handleSignOut} disabled={busy}>
             {busy ? 'Signing out…' : 'Sign out'}
           </button>
-          {formError ? <p className="text-sm text-crimson-soft">{formError}</p> : null}
+          {formError ? <p className="text-sm text-ultra-pink-soft">{formError}</p> : null}
         </div>
       ) : !configured ? (
         <LocalAuthForms />

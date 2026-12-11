@@ -176,7 +176,9 @@ export default function AiSolverPage() {
             {thread.map((entry, i) => (
               <div key={i}>
                 {entry.role === 'user' ? (
-                  <p className="mb-1 text-sm font-semibold text-aqua">You: {entry.text}</p>
+                  <p className="mb-1 text-sm font-semibold text-paper">
+                    <span className="text-teal-blue">You:</span> {entry.text}
+                  </p>
                 ) : (
                   <div className="rounded-lg bg-mist/5 p-3 ring-1 ring-mist/10">
                     <AiAnswer status="success" text={entry.text} />
@@ -206,7 +208,7 @@ export default function AiSolverPage() {
         />
         {status === 'success' ? (
           <p className="mt-3 flex items-center gap-2 text-xs text-mist/70">
-            <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
+            <HelpCircle className="h-3.5 w-3.5 text-lilac" aria-hidden="true" />
             Check the steps against your own working — the AI can be wrong.
           </p>
         ) : null}

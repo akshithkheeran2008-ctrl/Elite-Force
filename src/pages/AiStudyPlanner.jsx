@@ -183,9 +183,10 @@ export default function AiStudyPlannerPage() {
 
       <Panel title="Plan inputs" subtitle="Weak topics are prefilled from the student's real weakest topics — edit them freely.">
         {validationErrors.length > 0 ? (
-          <div role="alert" className="mb-3 rounded-lg bg-crimson/10 p-3 ring-1 ring-crimson/40">
+          <div role="alert" className="mb-3 rounded-lg bg-ultra-pink/10 p-3 ring-1 ring-ultra-pink/40">
             {validationErrors.map((e) => (
-              <p key={e} className="text-sm text-crimson-soft">
+              <p key={e} className="text-sm text-paper">
+                <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-ultra-pink" aria-hidden="true" />
                 {e}
               </p>
             ))}
@@ -308,7 +309,7 @@ export default function AiStudyPlannerPage() {
           emptyHint="No plan yet — fill in the inputs and generate one."
           onRegenerate={days.length > 0 ? () => generate(false) : null}
         />
-        {savedNote ? <p className="mt-3 text-xs text-kelly">{savedNote}</p> : null}
+        {savedNote ? <p className="mt-3 text-xs text-neon-green">{savedNote}</p> : null}
       </Panel>
 
       {savedPlans.length > 0 ? (
@@ -316,7 +317,7 @@ export default function AiStudyPlannerPage() {
           <ul className="space-y-1 text-sm text-mist">
             {savedPlans.map((p) => (
               <li key={p.id} className="flex items-center gap-2">
-                <CalendarDays className="h-3.5 w-3.5 text-aqua" aria-hidden="true" />
+                <CalendarDays className="h-3.5 w-3.5 text-teal-blue" aria-hidden="true" />
                 Exam {p.examDate} · {p.hoursPerDay} hours/day
                 {p.createdAt ? ` · saved ${p.createdAt.slice(0, 10)}` : ''}
               </li>
