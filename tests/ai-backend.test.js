@@ -44,7 +44,7 @@ function nvidiaSuccess(text = 'AI answer here') {
 
 /** Server-shaped success body, as /api/nvidia returns it to the browser. @param {string} [text] */
 function serverSuccess(text = 'AI answer here') {
-  return jsonResponse(200, { ok: true, text, model: 'nvidia/nemotron-3.5-lightning-30b-a3b' });
+  return jsonResponse(200, { ok: true, text, model: 'nvidia/nemotron-3.5-bolt-e4b' });
 }
 
 /** Never wait on a retry backoff in tests. */
@@ -148,7 +148,7 @@ describe('handleAiRequest (serverless core)', () => {
     expect(result.status).toBe(200);
     expect(result.json.ok).toBe(true);
     expect(result.json.text).toBe('from string body');
-    expect(result.json.model).toBe('nvidia/nemotron-3.5-lightning-30b-a3b');
+    expect(result.json.model).toBe('nvidia/nemotron-3.5-bolt-e4b');
     expect(result.json.usage).toEqual(expect.objectContaining({ total_tokens: 30 }));
   });
 
@@ -162,7 +162,7 @@ describe('handleAiRequest (serverless core)', () => {
     expect(result.json).toEqual({
       ok: true,
       text: 'trimmed answer',
-      model: 'nvidia/nemotron-3.5-lightning-30b-a3b',
+      model: 'nvidia/nemotron-3.5-bolt-e4b',
       usage: expect.any(Object)
     });
     expect(JSON.stringify(result.json)).not.toContain('KEYMARKER');
@@ -185,7 +185,7 @@ describe('handleAiRequest (serverless core)', () => {
       { method: 'POST', body: { task: 'tutor', input: 'hi' } },
       { apiKey: TEST_KEY, model: 'bad model!!/x?y=1', fetchImpl, sleepImpl: noSleep }
     );
-    expect(seenModels[1]).toBe('nvidia/nemotron-3.5-lightning-30b-a3b');
+    expect(seenModels[1]).toBe('nvidia/nemotron-3.5-bolt-e4b');
   });
 
   it('does not retry on 429 — a rate limit must not burn more quota', async () => {
@@ -445,7 +445,7 @@ describe('aiClient callAi', () => {
     const result = await callAi({ task: 'tutor', input: 'hello', fetchImpl });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     expect(result).toEqual(
-      expect.objectContaining({ ok: true, text: 'hello back', model: 'nvidia/nemotron-3.5-lightning-30b-a3b' })
+      expect.objectContaining({ ok: true, text: 'hello back', model: 'nvidia/nemotron-3.5-bolt-e4b' })
     );
   });
 
@@ -584,14 +584,14 @@ describe('aiStore saveAiInteraction', () => {
       task: 'tutor',
       input: 'y'.repeat(600),
       outputText: 'answer',
-      model: 'nvidia/nemotron-3.5-lightning-30b-a3b'
+      model: 'nvidia/nemotron-3.5-bolt-e4b'
     });
     expect(row).toEqual({
       user_id: 'user-1',
       task: 'tutor',
       input_summary: 'y'.repeat(500),
       output_text: 'answer',
-      model: 'nvidia/nemotron-3.5-lightning-30b-a3b'
+      model: 'nvidia/nemotron-3.5-bolt-e4b'
     });
     expect(buildAiInteractionRow({ userId: '', task: 'tutor', input: 'hi' })).toBeNull();
     expect(buildAiInteractionRow({ userId: 'u1', task: 'nope', input: 'hi' })).toBeNull();

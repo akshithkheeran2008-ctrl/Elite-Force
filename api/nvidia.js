@@ -38,7 +38,7 @@ export const MAX_INPUT_CHARS = 4000;
 export const NVIDIA_API_URL = 'https://integrate.api.nvidia.com/v1/chat/completions';
 
 /** Fallback model when NVIDIA_MODEL is unset. */
-export const DEFAULT_NVIDIA_MODEL = 'nvidia/nemotron-3.5-lightning-30b-a3b';
+export const DEFAULT_NVIDIA_MODEL = 'nvidia/nemotron-3.5-bolt-e4b';
 
 /** Upstream call budget (ms). Matches the frontend client's timeout. */
 export const UPSTREAM_TIMEOUT_MS = 30000;
@@ -150,15 +150,14 @@ async function attemptNvidiaCall(prompt, opts) {
         model: opts.model,
         messages: [{ role: 'user', content: prompt }],
         temperature: 0.2,
-        // 4096, not 1200: this Nemotron model reasons before it
-        // answers, spending ~2,100 tokens on chain-of-thought for a
-        // typical question. At max_tokens 1200 the budget ran out
-        // mid-reasoning (finish_reason "length", content null) and
-        // the endpoint returned an empty response for every real
-        // question, while trivial questions still answered. The
-        // reasoning tokens are not shown to the user — only the
-        // final content is returned.
-        max_tokens: 4096
+        // 1200 is plenty: Bolt is a non-reasoning model (0 reasoning
+        // tokens on the test question), so the whole budget goes to
+        // the answer. The previous default, nemotron-3.5-lightning,
+        // reasons ~2,100 tokens before answering — at max_tokens 1200
+        // it ran out mid-thought (finish_reason "length", empty
+        // content), and at 4096 it answered but took ~26s, past the
+        // 30s timeouts. Bolt answers the same question in ~2s.
+        max_tokens: 1200
       })
     });
     /** @type {any} */
