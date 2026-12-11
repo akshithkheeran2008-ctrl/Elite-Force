@@ -1,60 +1,59 @@
 @import 'tailwindcss';
 
-/* Liquid Glass theme — single source of truth.
-   NOTE: supersedes the vibrant Prussian theme (Prussian blue, neon
-   orange, teal blue, lilac, neon green, ultra-pink, lemon/gold) — its
-   values appear nowhere else in this file.
-   Palette:
-   - midnight #0B0714 ........ page base
-   - paper #F4F7FA ........... primary text
-   - mist #CBD6E2 ............ secondary text, borders, dividers
-   - violet #8B5CF6 .......... primary accent / focus / glows
-   - fuchsia #EC4899 ......... secondary accent (gradient partner)
-   - teal #14B8A6 ............ info accent
-   - gold #F59E0B ............ highlight accent
-   - emerald #34D399 ......... healthy / success (allow)
-   - rose #FB7185 ............ critical / danger (block)
-   Glass system (single source of truth — all translucent surfaces):
-   - .glass / .panel (alias): rgba(255,255,255,0.08), 1px
-     rgba(255,255,255,0.16) border, blur(20px) saturate(160%),
-     radius 20px, shadow 0 8px 32px rgba(0,0,0,0.35) + inset top
-     highlight. The rgba background is the solid fallback — no surface
-     relies on backdrop-filter alone.
-   - .glass-strong: rgba(255,255,255,0.12), blur(24px) — modals,
-     sticky table headers, chatbot panel.
-   - .glass-subtle: rgba(255,255,255,0.05), blur(12px) — inputs,
-     pills (999px), small cards (14px).
-   Blur is 12–24px only and is never applied to huge scrolling regions;
-   the aurora backdrop uses soft radial gradients (no blurred layer).
-   Measured contrasts (WCAG, relative luminance):
-   - paper on midnight #0B0714: 18.52:1
-   - mist on midnight: 13.52:1
-   - paper on .glass over base (composite #1F1B27): 15.70:1
-   - paper on .glass-strong over base (composite #282530): 13.98:1
-   - paper on .glass-subtle over base (composite #171320): 16.98:1
-   - white on primary gradient: 5.70:1 at the violet end (#7C3AED),
-     4.65:1 at the midpoint, 3.53:1 at the fuchsia end (#EC4899) —
-     the fuchsia end passes 3:1 (large text) but not 4.5:1; the
-     gradient is kept as specified, see .btn-cyan note.
-   - midnight #0B0714 on emerald #34D399 (.btn-allow): 10.36:1
-   - midnight #0B0714 on rose #FB7185 (.btn-block): 7.40:1
-     (white on rose is only 2.69:1 — below 3:1 — so midnight text is
-     used instead).
-   Accent text on midnight (for non-numeric accents only — numbers
-   stay paper/mist): violet 4.70:1, fuchsia 5.64:1, teal 8.00:1,
-   gold 9.27:1, emerald 10.36:1, rose 7.40:1.
-   HARD RULE: .text-gradient and glow rules never apply to numeric
-   values — numbers render in paper/mist only. */
+/* Pinterest theme — single source of truth.
+   Replaces the previous dark theme. No gradients and
+   no blur anywhere in this file.
+   Palette (exact values — nothing else is used for accents):
+   - white #FFFFFF .......... page background and cards
+   - light grey #EFEFEF ..... secondary surfaces, pills, secondary buttons
+   - warm off-white #F6F6F3 . subtle alternate surface
+   - near-black #211922 ..... primary text
+   - Pinterest red #E60023 . primary buttons, accents, active states
+   - hover red #C2001D ...... primary-button hover (red darkened ~15%)
+   - secondary text rgba(33,25,34,0.6)
+   Error-type colours (four distinct muted hues, readable on white):
+   - conceptual #B42318, careless #B54708, time-pressure #175CD3,
+     misreading #6941C6
+   Surfaces:
+   - .glass / .panel (alias): solid #FFFFFF, 1px
+     rgba(33,25,34,0.08) border, radius 20px, soft shadow
+     0 1px 2px rgba(33,25,34,0.08), 0 4px 16px rgba(33,25,34,0.06).
+     No blur, no inset sheen.
+   - .glass-strong: solid #FFFFFF, radius 20px — modals, sticky
+     table headers, chatbot panel.
+   - .glass-subtle: #F6F6F3, radius 14px — inputs, pills (999px),
+     small cards.
+   Measured contrasts (WCAG, relative luminance — computed):
+   - near-black #211922 on white #FFFFFF: 17.12:1
+   - white on Pinterest red #E60023: 4.78:1
+   - white on hover red #C2001D: 6.34:1
+   - near-black #211922 on light grey #EFEFEF: 14.89:1
+   - secondary text rgba(33,25,34,0.6) on white: 4.51:1
+   - conceptual #B42318 on white: 6.57:1; careless #B54708: 5.43:1;
+     time-pressure #175CD3: 5.99:1; misreading #6941C6: 6.62:1.
+   HARD RULE: numbers render in neutral near-black #211922 only —
+   no rule in this file colours a numeric value (stat value, score,
+   marks) in red or any accent. Colour is for labels, icons, bars,
+   badges only. */
 @theme {
-  --color-midnight: #0b0714;
-  --color-paper: #f4f7fa;
-  --color-mist: #cbd6e2;
-  --color-violet: #8b5cf6;
-  --color-fuchsia: #ec4899;
-  --color-teal: #14b8a6;
-  --color-gold: #f59e0b;
-  --color-emerald: #34d399;
-  --color-rose: #fb7185;
+  --color-midnight: #211922;
+  --color-paper: #211922;
+  --color-mist: #211922;
+  --color-violet: #e60023;
+  --color-fuchsia: #e60023;
+  --color-teal: #175cd3;
+  --color-gold: #b54708;
+  --color-emerald: #211922;
+  --color-rose: #b42318;
+  --color-pinterest: #e60023;
+  --color-pinterest-hover: #c2001d;
+  --color-ink: #211922;
+  --color-cloud: #efefef;
+  --color-offwhite: #f6f6f3;
+  --color-error-conceptual: #b42318;
+  --color-error-careless: #b54708;
+  --color-error-time: #175cd3;
+  --color-error-misreading: #6941c6;
 }
 
 @layer base {
@@ -62,14 +61,14 @@
     --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     --font-mono: 'JetBrains Mono', monospace;
     --font-display: 'Sora', 'Orbitron', sans-serif;
-    /* Liquid Glass theme */
-    --midnight: #0b0714;
+    /* Pinterest theme */
+    --ink: #211922;
   }
 
   body {
     font-family: var(--font-sans);
-    background-color: var(--midnight);
-    color: #f4f7fa;
+    background-color: #ffffff;
+    color: #211922;
     overflow-x: hidden;
   }
 }
@@ -82,113 +81,85 @@
   font-family: var(--font-mono), 'JetBrains Mono', monospace;
 }
 
-/* App shell background — liquid-glass aurora: large soft radial
-   gradients at low opacity over the midnight base, fixed so the glow
-   stays put while content scrolls. Violet top-left, fuchsia top-right,
-   teal bottom-left, gold bottom-right, plus a small neon shade in the
-   centre (violet-fuchsia, 0.16) so the middle of the page glows softly
-   and the glass panels there refract it. The gradients use soft 65–70%
-   falloffs, so no extra blurred pseudo-layer is needed (avoids a
-   full-page repaint cost). No grid lines — they clash with glass.
-   Paper text stays readable even directly over a blob: the strongest
-   spot (violet, 0.28) composites to ~#2B1551, paper on it ≈ 12:1;
-   the centre shade composites to ~#1B1032, paper on it ≈ 13:1. */
+/* App shell background — flat white #FFFFFF. No glows, no
+   fixed glow layers, no gradients. */
 .app-bg {
-  background-color: #0b0714;
-  background-image:
-    radial-gradient(ellipse 38% 32% at 50% 50%, rgba(168, 85, 247, 0.16), rgba(217, 70, 239, 0.08) 45%, transparent 70%),
-    radial-gradient(ellipse 55% 45% at 10% -5%, rgba(124, 58, 237, 0.28), transparent 65%),
-    radial-gradient(ellipse 50% 40% at 95% 0%, rgba(217, 70, 239, 0.22), transparent 65%),
-    radial-gradient(ellipse 50% 40% at 5% 105%, rgba(20, 184, 166, 0.18), transparent 65%),
-    radial-gradient(ellipse 45% 35% at 95% 100%, rgba(245, 158, 11, 0.14), transparent 65%);
-  background-attachment: fixed;
+  background-color: #ffffff;
+  background-image: none;
 }
 
-/* Grid Background (used by boot screen + error state) — violet at very
-   low opacity so it reads as a faint texture, not a clash with glass. */
+/* Grid Background (used by boot screen + error state) — flat white.
+   The old faint grid lines needed gradients, so they are gone; the
+   surface is plain white like the rest of the app. */
 .grid-bg {
-  background-image:
-    linear-gradient(rgba(139, 92, 246, 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(139, 92, 246, 0.05) 1px, transparent 1px);
-  background-size: 32px 32px;
+  background-color: #ffffff;
+  background-image: none;
+  background-size: auto;
 }
 
-/* Liquid glass panels — the default surface. .panel is an alias of
-   .glass (many call sites use .panel); both are the same glass. The
-   rgba background is the solid fallback if backdrop-filter is
-   unsupported — the surface is never transparent alone. The faint
-   inset neon sheen lets the centre glow show through the glass
-   without tinting the text. */
+/* Pinterest-style cards — the default surface. .panel is an alias of
+   .glass (many call sites use .panel); both are the same solid white
+   card. No blur, no inset sheen, no top highlight. */
 .glass,
 .panel {
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  backdrop-filter: blur(20px) saturate(160%);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  background: #ffffff;
+  border: 1px solid rgba(33, 25, 34, 0.08);
   border-radius: 20px;
   position: relative;
   box-shadow:
-    0 8px 32px rgba(0, 0, 0, 0.35),
-    inset 0 1px 0 rgba(255, 255, 255, 0.25),
-    inset 0 0 24px rgba(168, 85, 247, 0.08);
+    0 1px 2px rgba(33, 25, 34, 0.08),
+    0 4px 16px rgba(33, 25, 34, 0.06);
   transition:
     transform 0.25s ease,
     box-shadow 0.25s ease,
     border-color 0.25s ease;
 }
 
-/* Strong glass — modals, sticky table headers, chatbot panel. */
+/* Strong card — modals, sticky table headers, chatbot panel. */
 .glass-strong {
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  backdrop-filter: blur(24px) saturate(160%);
-  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  background: #ffffff;
+  border: 1px solid rgba(33, 25, 34, 0.08);
   border-radius: 20px;
   box-shadow:
-    0 8px 32px rgba(0, 0, 0, 0.35),
-    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    0 1px 2px rgba(33, 25, 34, 0.08),
+    0 8px 24px rgba(33, 25, 34, 0.08);
 }
 
-/* Subtle glass — inputs, pills, small cards. Pills use .glass-pill
-   (999px); small cards use the 14px radius here. */
+/* Subtle card — inputs, pills, small cards. Pills use .glass-pill
+   (999px); small cards use the 14px radius here. Warm off-white
+   surface so it reads as a step down from the white cards. */
 .glass-subtle {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  backdrop-filter: blur(12px) saturate(160%);
-  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  background: #f6f6f3;
+  border: 1px solid rgba(33, 25, 34, 0.08);
   border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(33, 25, 34, 0.06);
 }
 
 .glass-pill {
   border-radius: 999px;
 }
 
-/* Chatbot panel: glass-strong, dark translucent with paper text — the
-   old solid-white panel is gone. Must come after .panel so it wins over
-   the default glass radius/position. */
+/* Chatbot panel: solid white card with near-black text — the old
+   dark translucent panel is gone. Must come after .panel so it wins
+   over the default card radius/position. */
 .panel.chatbot-panel {
   position: fixed;
-  background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.16);
-  color: #f4f7fa;
-  backdrop-filter: blur(24px) saturate(160%);
-  -webkit-backdrop-filter: blur(24px) saturate(160%);
-  box-shadow:
-    0 24px 60px -12px rgba(0, 0, 0, 0.5),
-    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  background: #ffffff;
+  border-color: rgba(33, 25, 34, 0.08);
+  color: #211922;
+  box-shadow: 0 24px 60px -12px rgba(33, 25, 34, 0.18);
 }
 
 /* Opt-in hover lift for stat cards and interactive panels. */
 .card-hover:hover {
   transform: translateY(-2px);
-  border-color: rgba(139, 92, 246, 0.5);
+  border-color: rgba(230, 0, 35, 0.45);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.25),
-    0 0 28px -6px rgba(139, 92, 246, 0.5),
-    0 22px 44px -18px rgba(0, 0, 0, 0.5);
+    0 1px 2px rgba(33, 25, 34, 0.08),
+    0 12px 28px -12px rgba(33, 25, 34, 0.16);
 }
 
-/* Gradient corner brackets — violet top-left, fuchsia bottom-right. */
+/* Corner brackets — Pinterest red top-left and bottom-right. */
 .panel-corners {
   position: relative;
 }
@@ -202,26 +173,26 @@
   z-index: 10;
 }
 .panel-corners::before {
-  border-top: 2px solid rgba(139, 92, 246, 0.75);
-  border-left: 2px solid rgba(139, 92, 246, 0.75);
+  border-top: 2px solid rgba(230, 0, 35, 0.75);
+  border-left: 2px solid rgba(230, 0, 35, 0.75);
   border-top-left-radius: 8px;
   top: -1px;
   left: -1px;
 }
 .panel-corners::after {
-  border-bottom: 2px solid rgba(236, 72, 153, 0.75);
-  border-right: 2px solid rgba(236, 72, 153, 0.75);
+  border-bottom: 2px solid rgba(230, 0, 35, 0.75);
+  border-right: 2px solid rgba(230, 0, 35, 0.75);
   border-bottom-right-radius: 8px;
   bottom: -1px;
   right: -1px;
 }
 
-/* Soft neutral glow on headline numbers inside panels. The glow is
-   white at low opacity — it never tints the number, which stays
-   paper/mist. (The old rule used currentColor, which tinted numbers
-   in their semantic colour.) */
+/* Headline numbers inside panels render in neutral near-black only —
+   no glow, no accent colour. (The old rule used a white glow, which
+   is invisible on white and served no purpose.) */
 .panel .font-display.text-2xl {
-  text-shadow: 0 0 18px rgba(255, 255, 255, 0.25);
+  color: #211922;
+  text-shadow: none;
 }
 
 /* Data tables — breathing room between columns. The table cells carry only
@@ -246,30 +217,28 @@ table td:last-child {
 .label {
   text-transform: uppercase;
   letter-spacing: 0.2em;
-  color: rgba(203, 214, 226, 0.75);
+  color: rgba(33, 25, 34, 0.6);
   font-family: 'JetBrains Mono', monospace;
   font-size: 10px;
   font-weight: 600;
 }
 
-/* Gradient text — violet → fuchsia → gold, for brand and headings
-   ONLY. Never apply to numbers or numeric values. */
+/* Accent text — solid Pinterest red, for brand and headings ONLY.
+   Never apply to numbers or numeric values. */
 .text-gradient {
-  background: linear-gradient(100deg, #8b5cf6, #ec4899 55%, #f59e0b);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  color: #e60023;
 }
 
-/* Buttons — liquid-glass palette. Class names (btn-cyan etc.) are kept
+/* Buttons — Pinterest palette. Class names (btn-cyan etc.) are kept
    so the ~50 call sites do not churn; the colours they render are the
-   glass palette. .btn-cyan is the primary: violet→fuchsia gradient
-   with white text (5.70:1 at the violet end, 4.65:1 at the midpoint,
-   3.53:1 at the fuchsia end — the fuchsia end is under 4.5:1, so if
-   the gradient is ever revisited, darkening the fuchsia stop is the
-   fix; the gradient itself is kept as specified). .btn-allow is
-   emerald with midnight text (10.36:1). .btn-block is rose with
-   midnight text (7.40:1 — white on rose is only 2.69:1). */
+   Pinterest palette. .btn-cyan is the primary: solid red #E60023 with
+   white text (4.78:1), hover #C2001D (6.34:1). .btn-allow is solid
+   near-black #211922 with white text (17.12:1). .btn-block is solid
+   red #E60023 with white text (danger = red). .btn-outline is the
+   secondary: light grey #EFEFEF with near-black text (14.89:1). */
 .btn {
   padding: 9px 14px;
   border-radius: 12px;
@@ -280,55 +249,48 @@ table td:last-child {
   transition: all 0.15s ease;
 }
 .btn-cyan {
-  background: linear-gradient(135deg, #7c3aed, #ec4899);
+  background: #e60023;
   color: #ffffff;
-  box-shadow:
-    0 8px 24px rgba(139, 92, 246, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  box-shadow: 0 1px 2px rgba(33, 25, 34, 0.12);
 }
 .btn-cyan:hover {
-  filter: brightness(1.1);
+  background: #c2001d;
   transform: translateY(-1px);
 }
 .btn-allow {
-  background: #34d399;
-  color: #0b0714;
+  background: #211922;
+  color: #ffffff;
 }
 .btn-allow:hover {
-  filter: brightness(1.1);
+  filter: brightness(1.3);
 }
 .btn-block {
-  background: #fb7185;
-  color: #0b0714;
+  background: #e60023;
+  color: #ffffff;
 }
 .btn-block:hover {
-  filter: brightness(1.1);
+  background: #c2001d;
 }
 .btn-outline {
-  background: rgba(255, 255, 255, 0.05);
-  color: #f4f7fa;
-  border-color: rgba(255, 255, 255, 0.16);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: #efefef;
+  color: #211922;
+  border-color: #efefef;
 }
 .btn-outline:hover {
-  border-color: #8b5cf6;
-  color: #f4f7fa;
+  background: #efefef;
+  filter: brightness(0.95);
+  border-color: rgba(33, 25, 34, 0.12);
+  color: #211922;
 }
 
-/* Active navigation item — violet-tinted glass fill, a fuchsia left
-   edge (3px gradient bar) and a soft violet glow. */
+/* Active navigation item — light-grey #EFEFEF pill with red #E60023
+   text and a solid red left edge (3px bar). */
 .nav-active {
   position: relative;
-  background: linear-gradient(
-    90deg,
-    rgba(139, 92, 246, 0.18),
-    rgba(139, 92, 246, 0.08) 60%,
-    transparent
-  );
-  border: 1px solid rgba(139, 92, 246, 0.28);
-  box-shadow: 0 0 20px -6px rgba(139, 92, 246, 0.55);
-  color: #fff;
+  background: #efefef;
+  border: 1px solid #efefef;
+  box-shadow: none;
+  color: #e60023;
 }
 .nav-active::before {
   content: '';
@@ -338,39 +300,39 @@ table td:last-child {
   bottom: 20%;
   width: 3px;
   border-radius: 999px;
-  background: linear-gradient(180deg, #ec4899, #8b5cf6);
-  box-shadow: 0 0 12px rgba(236, 72, 153, 0.8);
+  background: #e60023;
+  box-shadow: none;
 }
 
-/* Glass input — search, selects and command palette fields. */
+/* Light input — search, selects and command palette fields. */
 .glass-input {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: #ffffff;
+  border: 1px solid rgba(33, 25, 34, 0.14);
 }
 .glass-input:focus-within,
 .glass-input:focus {
-  border-color: rgba(139, 92, 246, 0.6);
-  box-shadow: 0 0 18px -4px rgba(139, 92, 246, 0.6);
+  border-color: #e60023;
+  box-shadow: 0 0 0 3px rgba(230, 0, 35, 0.15);
 }
 
-/* Status badges — a soft glow in the badge's own semantic colour. */
+/* Status badges — no glow. Badges read flat on white. */
 span[class*='ring-1'] {
-  filter: drop-shadow(0 0 6px currentColor);
+  filter: none;
 }
 
-/* Glow Shadows */
+/* Soft shadows — neutral, with a red-tinted variant for danger. */
 .shadow-glow {
   box-shadow:
-    0 0 24px -2px rgba(139, 92, 246, 0.5),
-    0 0 48px -12px rgba(236, 72, 153, 0.45);
+    0 1px 2px rgba(33, 25, 34, 0.08),
+    0 8px 24px rgba(33, 25, 34, 0.1);
 }
 .shadow-glow-green {
-  box-shadow: 0 0 24px -4px rgba(52, 211, 153, 0.55);
+  box-shadow:
+    0 1px 2px rgba(33, 25, 34, 0.08),
+    0 8px 24px rgba(33, 25, 34, 0.1);
 }
 .shadow-glow-red {
-  box-shadow: 0 0 24px -4px rgba(251, 113, 133, 0.55);
+  box-shadow: 0 4px 16px rgba(230, 0, 35, 0.18);
 }
 
 @keyframes blink {
@@ -383,9 +345,9 @@ span[class*='ring-1'] {
 }
 
 /* Scanline — the old CRT effect is removed. The class is kept defined
-   (no JSX references it, verified by grep) but its gradient is violet
-   at 0.03 opacity, so it is effectively invisible and harmless if
-   anything ever re-adds the class. */
+   (no JSX references it, verified by grep) but its band is a flat
+   near-black wash at 0.03 opacity, so it is effectively invisible and
+   harmless if anything ever re-adds the class. No gradient. */
 .scanline {
   pointer-events: none;
   position: absolute;
@@ -395,7 +357,7 @@ span[class*='ring-1'] {
 }
 .scanline::after {
   content: '';
-  background: linear-gradient(transparent, rgba(139, 92, 246, 0.03), transparent);
+  background: rgba(33, 25, 34, 0.03);
   height: 35%;
   animation: 6s linear infinite scan;
   position: absolute;
@@ -448,21 +410,21 @@ span[class*='ring-1'] {
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: rgba(11, 7, 20, 0.6);
+  background: #efefef;
 }
 ::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, #8b5cf6, #ec4899);
+  background: #e60023;
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(180deg, #8b5cf6, #ec4899);
+  background: #c2001d;
 }
 
 /* Accessibility: Focus indicators for keyboard navigation */
 :focus-visible {
-  outline: 2px solid #8b5cf6 !important;
+  outline: 2px solid #e60023 !important;
   outline-offset: 2px !important;
-  box-shadow: 0 0 12px rgba(139, 92, 246, 0.4) !important;
+  box-shadow: 0 0 0 3px rgba(230, 0, 35, 0.15) !important;
 }
 
 /* Accessibility: Support prefers-reduced-motion */
@@ -490,19 +452,13 @@ span[class*='ring-1'] {
 
 /* CSP-safe replacements for inline styles */
 .logo-glow-sm {
-  filter: drop-shadow(0 0 10px rgba(139, 92, 246, 0.55));
+  filter: drop-shadow(0 0 10px rgba(230, 0, 35, 0.25));
 }
 .logo-glow-lg {
-  filter: drop-shadow(0 0 25px rgba(139, 92, 246, 0.8))
-    drop-shadow(0 0 45px rgba(236, 72, 153, 0.45));
+  filter: drop-shadow(0 0 25px rgba(230, 0, 35, 0.3));
 }
 .boot-sweep-bg {
-  background: conic-gradient(
-    from 0deg,
-    rgba(139, 92, 246, 0.4),
-    rgba(236, 72, 153, 0.3) 25%,
-    transparent 45%
-  );
+  background: rgba(230, 0, 35, 0.08);
 }
 .bar-h-4 {
   height: 4%;

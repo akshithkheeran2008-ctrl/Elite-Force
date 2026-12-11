@@ -58,8 +58,8 @@ export default function TeacherStudentReportPage({ studentId: propStudentId }) {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold text-paper">Student Report</h1>
-          <p className="mt-1 text-sm text-mist/70">
+          <h1 className="font-display text-2xl font-bold text-[#211922]">Student Report</h1>
+          <p className="mt-1 text-sm text-[rgba(33,25,34,0.6)]">
             One student&apos;s full picture — profile, fix plan and what-if simulation.
           </p>
         </div>
@@ -70,10 +70,10 @@ export default function TeacherStudentReportPage({ studentId: propStudentId }) {
 
       {report.error || !report.data ? (
         <Panel title="Not your student">
-          <p className="text-sm text-mist">
+          <p className="text-sm text-[rgba(33,25,34,0.6)]">
             {report.error || 'This student is not in your class.'}
           </p>
-          <p className="mt-2 text-sm text-mist/70">
+          <p className="mt-2 text-sm text-[rgba(33,25,34,0.6)]">
             Teachers only see reports for students in their own class. Pick one of your students
             above.
           </p>
@@ -86,7 +86,7 @@ export default function TeacherStudentReportPage({ studentId: propStudentId }) {
               value={report.data.student.name}
               sub={`${report.data.student.grade} · ${report.data.student.id}`}
               icon={FileText}
-              accent="text-violet"
+              accent="text-[rgba(33,25,34,0.6)]"
             />
             <StatCard
               label="Mistakes"
@@ -98,14 +98,14 @@ export default function TeacherStudentReportPage({ studentId: propStudentId }) {
               value={report.data.profile.totalMarksLost}
               sub={`${report.data.profile.avgMarksLostPerMistake} per mistake`}
               icon={Target}
-              accent="text-rose"
+              accent="text-[rgba(33,25,34,0.6)]"
             />
             <StatCard
               label="Rank (marks lost)"
               value={`${report.data.compare.rank} / ${report.data.compare.totalStudents}`}
               sub={`Class average: ${report.data.compare.classAvgMarksLost} marks lost`}
               icon={Medal}
-              accent="text-gold"
+              accent="text-[rgba(33,25,34,0.6)]"
             />
           </div>
 
@@ -119,7 +119,7 @@ export default function TeacherStudentReportPage({ studentId: propStudentId }) {
                 .map(([type, row]) => (
                   <span
                     key={type}
-                    className="inline-flex items-center gap-2 rounded-full bg-mist/5 px-3 py-1 text-xs text-mist ring-1 ring-mist/10"
+                    className="inline-flex items-center gap-2 rounded-full bg-[#EFEFEF] px-3 py-1 text-xs text-[rgba(33,25,34,0.6)] ring-1 ring-[#EFEFEF]"
                   >
                     <TypeBadge type={type} />
                     {row.count} mistakes · {row.marksLost} marks
@@ -127,7 +127,7 @@ export default function TeacherStudentReportPage({ studentId: propStudentId }) {
                 ))}
             </div>
             {report.data.profile.byTopic.slice(0, 3).map((t) => (
-              <p key={`${t.subject} :: ${t.topic}`} className="mb-1 text-sm text-mist">
+              <p key={`${t.subject} :: ${t.topic}`} className="mb-1 text-sm text-[rgba(33,25,34,0.6)]">
                 {t.topic} ({t.subject}) — {t.count} mistakes, {t.marksLost} marks lost
               </p>
             ))}
@@ -138,22 +138,22 @@ export default function TeacherStudentReportPage({ studentId: propStudentId }) {
             subtitle={`Top ${report.data.plan.steps.length} topics, in order. Recovery is estimated at 70%.`}
           >
             {report.data.plan.steps.length === 0 ? (
-              <p className="text-sm text-mist/70">No mistakes logged — nothing to fix yet.</p>
+              <p className="text-sm text-[rgba(33,25,34,0.6)]">No mistakes logged — nothing to fix yet.</p>
             ) : (
               <ol className="space-y-3">
                 {report.data.plan.steps.map((step) => (
-                  <li key={step.rank} className="rounded-xl bg-mist/5 p-3">
-                    <p className="text-sm font-medium text-paper">
+                  <li key={step.rank} className="rounded-xl bg-[#EFEFEF] p-3">
+                    <p className="text-sm font-medium text-[#211922]">
                       Step {step.rank}: {step.focus} — ~{step.estimatedRecovery} marks recoverable
                     </p>
-                    <p className="mt-1 text-sm text-mist/70">{step.action}</p>
-                    <p className="mt-1 text-sm text-mist/70">{step.drill}</p>
+                    <p className="mt-1 text-sm text-[rgba(33,25,34,0.6)]">{step.action}</p>
+                    <p className="mt-1 text-sm text-[rgba(33,25,34,0.6)]">{step.drill}</p>
                   </li>
                 ))}
               </ol>
             )}
-            <p className="mt-3 text-sm text-paper">
-              <span className="text-emerald">Total recoverable:</span>{' '}
+            <p className="mt-3 text-sm text-[#211922]">
+              <span className="text-[#211922]">Total recoverable:</span>{' '}
               {report.data.plan.totalRecoverable} marks.
             </p>
           </Panel>
@@ -165,7 +165,7 @@ export default function TeacherStudentReportPage({ studentId: propStudentId }) {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead>
-                  <tr className="text-xs uppercase tracking-wide text-mist/70">
+                  <tr className="text-xs uppercase tracking-wide text-[rgba(33,25,34,0.6)]">
                     <th className="py-2">Error type</th>
                     <th className="py-2">Marks lost</th>
                     <th className="py-2">Recoverable</th>
@@ -174,13 +174,13 @@ export default function TeacherStudentReportPage({ studentId: propStudentId }) {
                 </thead>
                 <tbody>
                   {report.data.simulations.map((sim) => (
-                    <tr key={sim.errorType} className="border-t border-mist/5">
-                      <td className="py-2 font-medium text-paper">
+                    <tr key={sim.errorType} className="border-t border-[#EFEFEF]">
+                      <td className="py-2 font-medium text-[#211922]">
                         {ERROR_TYPE_LABELS[sim.errorType] ?? sim.errorType}
                       </td>
-                      <td className="py-2 font-mono text-mist">{sim.marksLostOfType}</td>
-                      <td className="py-2 font-mono text-mist">{sim.recoverable}</td>
-                      <td className="py-2 font-mono text-mist">
+                      <td className="py-2 font-mono text-[rgba(33,25,34,0.6)]">{sim.marksLostOfType}</td>
+                      <td className="py-2 font-mono text-[rgba(33,25,34,0.6)]">{sim.recoverable}</td>
+                      <td className="py-2 font-mono text-[rgba(33,25,34,0.6)]">
                         {sim.currentScore} → {sim.projectedScore}
                       </td>
                     </tr>

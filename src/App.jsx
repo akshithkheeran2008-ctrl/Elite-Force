@@ -76,25 +76,17 @@ const TEACHER_NAV_ROUTES = [CLASS_ROUTE, ...TEACHER_ROUTES];
 const ROUTES = [...CORE_ROUTES, ...TEACHER_ROUTES, CLASS_ROUTE];
 const TEACHER_ROUTE_IDS = new Set(TEACHER_NAV_ROUTES.map((r) => r.id));
 
-// Sidebar nav icons cycle through the palette so no two neighbours
-// share a colour. Teacher routes continue the cycle after the core
-// routes (their index is offset by coreRoutes.length in Shell).
-const NAV_TINTS = [
-  'text-violet',
-  'text-teal',
-  'text-rose',
-  'text-gold',
-  'text-fuchsia'
-];
+// Sidebar nav icons are neutral dark grey; the active item's icon is
+// Pinterest red (handled in navLink). No multicolour icon cycling.
+const NAV_TINT = 'text-[rgba(33,25,34,0.6)]';
 
 /**
  * One sidebar link. Kept as a helper so the core and teacher groups
  * render identically.
  * @param {{ id: string, label: string, icon: import('react').ComponentType<{ className?: string }> }} route
  * @param {string} currentId
- * @param {number} index position in the full nav list, for the icon tint cycle
  */
-function navLink(route, currentId, index = 0) {
+function navLink(route, currentId) {
   const Icon = route.icon;
   const active = route.id === currentId;
   return (
@@ -103,11 +95,11 @@ function navLink(route, currentId, index = 0) {
       href={`#/${route.id}`}
       aria-current={active ? 'page' : undefined}
       className={`relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
-        active ? 'nav-active' : 'text-mist hover:bg-mist/5 hover:text-paper'
+        active ? 'nav-active' : 'text-[rgba(33,25,34,0.6)] hover:bg-[#EFEFEF] hover:text-[#211922]'
       }`}
     >
       <Icon
-        className={`h-4 w-4 ${NAV_TINTS[index % NAV_TINTS.length]}`}
+        className={`h-4 w-4 ${active ? 'text-[#E60023]' : NAV_TINT}`}
         aria-hidden="true"
       />
       {route.label}
@@ -128,7 +120,7 @@ function TeacherDemoNote({ routeId }) {
   const { user, role } = useAuth();
   if (connected || role !== 'teacher' || !user || !TEACHER_ROUTE_IDS.has(routeId)) return null;
   return (
-    <p className="mb-4 rounded-lg bg-teal/10 px-3 py-2 text-sm text-teal ring-1 ring-teal/40">
+    <p className="mb-4 rounded-lg bg-[#EFEFEF] px-3 py-2 text-sm text-[#211922] ring-1 ring-[#EFEFEF]">
       Demo mode — teacher view of seeded class. You are signed in as the demo teacher; in
       connected mode, sign in with a teacher account to see your own students.
     </p>
@@ -160,32 +152,32 @@ function Shell({ current }) {
         <aside className="w-full shrink-0 lg:sticky lg:top-5 lg:h-fit lg:w-64">
           <div className="panel p-4">
             <div className="flex items-center gap-3">
-              <span className="logo-glow-sm flex h-10 w-10 items-center justify-center rounded-xl bg-violet/15 ring-1 ring-violet/40">
-                <Trophy className="h-5 w-5 text-gold" aria-hidden="true" />
+              <span className="logo-glow-sm flex h-10 w-10 items-center justify-center rounded-xl bg-[#E60023]/10 ring-1 ring-[#E60023]/40">
+                <Trophy className="h-5 w-5 text-[#E60023]" aria-hidden="true" />
               </span>
               <div>
-                <p className="font-display text-lg font-bold leading-tight text-paper">
+                <p className="font-display text-lg font-bold leading-tight text-[#211922]">
                   Elite Force
                 </p>
-                <p className="text-xs text-mist/70">Learning from failure</p>
+                <p className="text-xs text-[rgba(33,25,34,0.6)]">Learning from failure</p>
               </div>
             </div>
-            <p className="mt-3 text-xs leading-relaxed text-mist/70">
+            <p className="mt-3 text-xs leading-relaxed text-[rgba(33,25,34,0.6)]">
               Mistake analytics for Class 10. Classify every lost mark, find the repeating
               error, fix the top one first.
             </p>
             <nav className="mt-4 space-y-1" aria-label="Pages">
-              {coreRoutes.map((r, i) => navLink(r, current.id, i))}
+              {coreRoutes.map((r) => navLink(r, current.id))}
               {showTeacherGroup ? (
                 <>
                   <p className="label px-3 pb-1 pt-3">Teacher</p>
-                  {TEACHER_NAV_ROUTES.map((r, i) => navLink(r, current.id, coreRoutes.length + i))}
+                  {TEACHER_NAV_ROUTES.map((r) => navLink(r, current.id))}
                 </>
               ) : null}
             </nav>
-            <div className="mt-4 rounded-lg bg-mist/5 p-3">
+            <div className="mt-4 rounded-lg bg-[#EFEFEF] p-3">
               <p className="label mb-1">Demo data</p>
-              <p className="text-xs leading-relaxed text-mist/70">
+              <p className="text-xs leading-relaxed text-[rgba(33,25,34,0.6)]">
                 Simulated only — 8 students, 165 mistakes, deterministic seed. No real students
                 or marks.
               </p>
@@ -195,13 +187,13 @@ function Shell({ current }) {
         </aside>
         <main className="min-w-0 flex-1">
           <TeacherDemoNote routeId={current.id} />
-          <Suspense fallback={<p className="p-5 text-sm text-mist/70">Loading page…</p>}>
+          <Suspense fallback={<p className="p-5 text-sm text-[rgba(33,25,34,0.6)]">Loading page…</p>}>
             {current.el}
           </Suspense>
         </main>
       </div>
       <footer className="mx-auto max-w-7xl px-4 pb-6">
-        <p className="text-center font-mono text-xs text-mist/70">
+        <p className="text-center font-mono text-xs text-[rgba(33,25,34,0.6)]">
           ELITE FORCE · MISTAKE ANALYTICS · SIMULATED DEMO DATA · SHA-256 AUDIT CHAIN
         </p>
       </footer>

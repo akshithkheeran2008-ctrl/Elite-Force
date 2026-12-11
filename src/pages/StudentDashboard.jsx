@@ -73,8 +73,8 @@ export default function StudentDashboard() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="font-display text-2xl font-bold text-paper">My Dashboard</h1>
-        <p className="mt-1 text-sm text-mist/70">
+        <h1 className="font-display text-2xl font-bold text-[#211922]">My Dashboard</h1>
+        <p className="mt-1 text-sm text-[rgba(33,25,34,0.6)]">
           {name} · {DEMO_LABEL}. Only your own mistakes are shown here — nothing from any other
           student.
         </p>
@@ -86,21 +86,21 @@ export default function StudentDashboard() {
           value={myProfile.totalMistakes}
           sub={`${myProfile.totalMarksLost} marks lost in total`}
           icon={Target}
-          accent="text-violet"
+          accent="text-[rgba(33,25,34,0.6)]"
         />
         <StatCard
           label="My marks lost"
           value={myProfile.totalMarksLost}
           sub={`${myProfile.avgMarksLostPerMistake} per mistake on average`}
           icon={TrendingDown}
-          accent="text-teal"
+          accent="text-[rgba(33,25,34,0.6)]"
         />
         <StatCard
           label="My top error type"
           value={ERROR_TYPE_LABELS[myProfile.topType]}
           sub={`${myProfile.topTypeMarksLost} marks · ${myProfile.topTypeSharePct}% of my mistakes`}
           icon={AlertTriangle}
-          accent="text-rose"
+          accent="text-[rgba(33,25,34,0.6)]"
         />
         <StatCard
           label="My costliest topic"
@@ -111,14 +111,14 @@ export default function StudentDashboard() {
               : 'No mistakes recorded yet'
           }
           icon={BookOpen}
-          accent="text-gold"
+          accent="text-[rgba(33,25,34,0.6)]"
         />
         <StatCard
           label="My repeat topics"
           value={myProfile.repeatTopics.length}
           sub="Topics I got wrong 3+ times"
           icon={Repeat}
-          accent="text-fuchsia"
+          accent="text-[rgba(33,25,34,0.6)]"
         />
         <StatCard
           label="Latest test score"
@@ -133,7 +133,7 @@ export default function StudentDashboard() {
               : 'No test recorded yet'
           }
           icon={TrendingDown}
-          accent="text-violet"
+          accent="text-[rgba(33,25,34,0.6)]"
         />
       </div>
 
@@ -142,12 +142,12 @@ export default function StudentDashboard() {
         subtitle="Score is derived from the mistake log: test total minus marks lost — it is not a stored score."
       >
         {myProfile.perTest.length === 0 ? (
-          <p className="text-sm text-mist/70">No tests recorded yet.</p>
+          <p className="text-sm text-[rgba(33,25,34,0.6)]">No tests recorded yet.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead>
-                <tr className="text-xs uppercase tracking-wide text-mist/70">
+                <tr className="text-xs uppercase tracking-wide text-[rgba(33,25,34,0.6)]">
                   <th className="py-2">Test</th>
                   <th className="py-2">Date</th>
                   <th className="py-2">Mistakes</th>
@@ -160,13 +160,13 @@ export default function StudentDashboard() {
                   const test = TESTS.find((t) => t.id === row.testId);
                   const total = test?.totalMarks ?? 240;
                   return (
-                    <tr key={row.testId} className="border-t border-mist/5">
-                      <td className="py-2 font-medium text-paper">{testName(row.testId)}</td>
-                      <td className="py-2 text-mist">{test?.date ?? '—'}</td>
-                      <td className="py-2 font-mono text-mist">{row.count}</td>
-                      <td className="py-2 font-mono text-paper"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-rose" aria-hidden="true" />{row.marksLost}</td>
-                      <td className="py-2 font-mono text-paper">
-                        <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-emerald" aria-hidden="true" />
+                    <tr key={row.testId} className="border-t border-[#EFEFEF]">
+                      <td className="py-2 font-medium text-[#211922]">{testName(row.testId)}</td>
+                      <td className="py-2 text-[rgba(33,25,34,0.6)]">{test?.date ?? '—'}</td>
+                      <td className="py-2 font-mono text-[rgba(33,25,34,0.6)]">{row.count}</td>
+                      <td className="py-2 font-mono text-[#211922]"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#B42318]" aria-hidden="true" />{row.marksLost}</td>
+                      <td className="py-2 font-mono text-[#211922]">
+                        <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#211922]" aria-hidden="true" />
                         {total - row.marksLost} / {total}
                       </td>
                     </tr>
@@ -185,33 +185,33 @@ export default function StudentDashboard() {
         >
           {periodComparison && latestTest && previousTest ? (
             <div className="space-y-3">
-              <p className="text-sm text-mist">
+              <p className="text-sm text-[rgba(33,25,34,0.6)]">
                 Marks lost: <span className="font-mono">{periodComparison.earlier.marksLost}</span>{' '}
                 → <span className="font-mono">{periodComparison.later.marksLost}</span>{' '}
-                <span className="font-mono text-mist/70">
+                <span className="font-mono text-[rgba(33,25,34,0.6)]">
                   ({signed(periodComparison.deltaMarksLost)})
                 </span>
               </p>
-              <p className="text-sm text-mist">
+              <p className="text-sm text-[rgba(33,25,34,0.6)]">
                 Mistakes: <span className="font-mono">{periodComparison.earlier.count}</span> →{' '}
                 <span className="font-mono">{periodComparison.later.count}</span>{' '}
-                <span className="font-mono text-mist/70">
+                <span className="font-mono text-[rgba(33,25,34,0.6)]">
                   ({signed(periodComparison.deltaCount)})
                 </span>
               </p>
-              <p className="text-xs text-mist/70">
+              <p className="text-xs text-[rgba(33,25,34,0.6)]">
                 {testName(previousTest.testId)} → {testName(latestTest.testId)}
               </p>
             </div>
           ) : (
-            <p className="text-sm text-mist/70">
+            <p className="text-sm text-[rgba(33,25,34,0.6)]">
               At least two recorded tests are needed to show progress.
             </p>
           )}
         </Panel>
         <Panel title="Marks lost per subject" subtitle="Where my marks are leaking.">
           {subjTrends.length === 0 ? (
-            <p className="text-sm text-mist/70">No mistakes recorded yet.</p>
+            <p className="text-sm text-[rgba(33,25,34,0.6)]">No mistakes recorded yet.</p>
           ) : (
             subjTrends.map((s) => (
               <BarRow
@@ -229,9 +229,9 @@ export default function StudentDashboard() {
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Weak subjects" subtitle="Ranked by marks lost.">
           {myProfile.bySubject.length === 0 ? (
-            <p className="text-sm text-mist/70">No mistakes recorded yet.</p>
+            <p className="text-sm text-[rgba(33,25,34,0.6)]">No mistakes recorded yet.</p>
           ) : (
-            <ul className="space-y-2 text-sm text-mist">
+            <ul className="space-y-2 text-sm text-[rgba(33,25,34,0.6)]">
               {myProfile.bySubject.map((row) => (
                 <li key={row.subject} className="flex justify-between gap-2">
                   <span>{row.subject}</span>
@@ -245,15 +245,15 @@ export default function StudentDashboard() {
         </Panel>
         <Panel title="Repeated mistakes" subtitle="Topics wrong 3+ times — a pattern, not bad luck.">
           {myProfile.repeatTopics.length === 0 ? (
-            <p className="text-sm text-mist/70">
+            <p className="text-sm text-[rgba(33,25,34,0.6)]">
               No topic repeated 3+ times yet — keep it that way.
             </p>
           ) : (
-            <ul className="space-y-2 text-sm text-mist">
+            <ul className="space-y-2 text-sm text-[rgba(33,25,34,0.6)]">
               {myProfile.repeatTopics.map((row) => (
                 <li key={`${row.subject}-${row.topic}`} className="flex justify-between gap-2">
                   <span>
-                    {row.topic} <span className="text-mist/70">({row.subject})</span>
+                    {row.topic} <span className="text-[rgba(33,25,34,0.6)]">({row.subject})</span>
                   </span>
                   <span className="font-mono text-xs">
                     ×{row.count} · {row.marksLost} marks
@@ -289,21 +289,21 @@ export default function StudentDashboard() {
             display={`${row.count} mistakes · ${row.marksLost} marks · ${row.sharePct}%`}
             barClass={
               type === 'conceptual'
-                ? 'bg-rose'
+                ? 'bg-[#B42318]'
                 : type === 'careless'
-                  ? 'bg-gold'
+                  ? 'bg-[#B54708]'
                   : type === 'time-pressure'
-                    ? 'bg-teal'
-                    : 'bg-violet'
+                    ? 'bg-[#175CD3]'
+                    : 'bg-[#6941C6]'
             }
           />
         ))}
         <div className="mt-4">
-          <h3 className="text-sm font-semibold text-paper">Every mistake, newest test first</h3>
+          <h3 className="text-sm font-semibold text-[#211922]">Every mistake, newest test first</h3>
           {ownMistakes.length === 0 ? (
-            <p className="mt-2 text-sm text-mist/70">No mistakes recorded yet.</p>
+            <p className="mt-2 text-sm text-[rgba(33,25,34,0.6)]">No mistakes recorded yet.</p>
           ) : (
-            <ul className="mt-2 space-y-1 text-sm text-mist">
+            <ul className="mt-2 space-y-1 text-sm text-[rgba(33,25,34,0.6)]">
               {[...ownMistakes].reverse().map((m) => (
                 <li key={m.id} className="flex flex-wrap justify-between gap-2">
                   <span>
@@ -311,7 +311,7 @@ export default function StudentDashboard() {
                   </span>
                   <span className="flex items-center gap-2">
                     <TypeBadge type={m.type} />
-                    <span className="font-mono text-xs text-paper"><span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-rose" aria-hidden="true" />{m.marksLost} marks</span>
+                    <span className="font-mono text-xs text-[#211922]"><span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-[#B42318]" aria-hidden="true" />{m.marksLost} marks</span>
                   </span>
                 </li>
               ))}
