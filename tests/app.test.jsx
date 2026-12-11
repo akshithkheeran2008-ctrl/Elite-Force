@@ -36,7 +36,22 @@ async function signInAsDemoStudent(el) {
   expect(el.textContent).toContain('Signed in as 123456789');
 }
 
-async function renderApp(hash = '#/dashboard') {
+/** Same demo form, but the demo teacher preview (username `teacher`). */
+async function signInAsDemoTeacher(el) {
+  const form = [...el.querySelectorAll('form')].find((f) =>
+    f.textContent.includes('Sign in (demo)')
+  );
+  expect(form, 'demo login form').not.toBeUndefined();
+  const [username, password] = form.querySelectorAll('input');
+  setInputValue(username, 'teacher');
+  setInputValue(password, '0000');
+  await act(async () => {
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  });
+  expect(el.textContent).toContain('Signed in as teacher');
+}
+
+async function renderApp(hash = '#/dashboard', signIn = signInAsDemoStudent) {
   window.location.hash = hash;
   container = document.createElement('div');
   document.body.appendChild(container);
@@ -44,8 +59,19 @@ async function renderApp(hash = '#/dashboard') {
   act(() => {
     root.render(<App />);
   });
-  await signInAsDemoStudent(container);
+  await signIn(container);
   return container;
+}
+
+/** Lazy pages resolve after sign-in; poll until the text appears. */
+async function waitForText(el, text, timeoutMs = 5000) {
+  const start = Date.now();
+  while (!el.textContent.includes(text)) {
+    if (Date.now() - start > timeoutMs) break;
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 50));
+    });
+  }
 }
 
 afterEach(() => {
@@ -62,12 +88,29 @@ afterEach(() => {
 });
 
 describe('App smoke', () => {
-  it('renders the dashboard with the class totals', async () => {
+  it('renders the student dashboard with only the demo student’s own totals', async () => {
     const el = await renderApp('#/dashboard');
+    expect(el.textContent).toContain('Elite Force');
+    expect(el.textContent).toContain('My Dashboard');
+    expect(el.textContent).toContain('Aarav Sharma');
+    // S01's own numbers from the log (not the class totals).
+    expect(el.textContent).toContain('30');
+    expect(el.textContent).toContain('73');
+    expect(el.textContent).not.toContain('Diya Patel');
+  });
+
+  it('renders the class overview (teacher-only) with the class totals', async () => {
+    const el = await renderApp('#/class', signInAsDemoTeacher);
+    await waitForText(el, 'Most marks lost');
     expect(el.textContent).toContain('Elite Force');
     expect(el.textContent).toContain('Dashboard');
     expect(el.textContent).toContain('165');
     expect(el.textContent).toContain('360');
+  });
+
+  it('shows the teacher-only message when a student opens the class overview', async () => {
+    const el = await renderApp('#/class');
+    expect(el.textContent).toContain('Teacher-only page');
   });
 
   it('hash routing renders each page heading', async () => {
@@ -95,8 +138,9 @@ describe('App smoke', () => {
     expect(el.textContent).toContain('Verify chain');
   });
 
-  it('logging a mistake updates the dashboard count', async () => {
-    const el = await renderApp('#/dashboard');
+  it('logging a mistake updates the class overview count', async () => {
+    const el = await renderApp('#/class', signInAsDemoTeacher);
+    await waitForText(el, 'Log mistake');
     const before = el.textContent;
     expect(before).toContain('165');
     const form = [...el.querySelectorAll('form')].find((f) =>

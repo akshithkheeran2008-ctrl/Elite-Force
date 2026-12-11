@@ -13,6 +13,15 @@
 import { MISTAKES, STUDENTS, SUBJECTS, TESTS, TOPICS } from '../data/index.js';
 import { getSupabaseClient, isConfigured } from './supabase.js';
 import { getSession, sanitizeText } from './auth.js';
+import {
+  feedbackTeacherName,
+  loadDemoFeedback,
+  makeFeedbackId,
+  mapFeedbackRow,
+  saveDemoFeedback,
+  validateFeedbackBody,
+  validateFeedbackInput
+} from './feedback.js';
 
 export { isConfigured } from './supabase.js';
 export { isSupabaseConfigured } from './supabase.js';
@@ -42,6 +51,29 @@ export { isSupabaseConfigured } from './supabase.js';
  * @property {string} dueDate '' when unset
  * @property {string[]} studentIds
  * @property {string} createdAt
+ */
+
+/**
+ * @typedef {Object} ParentLink
+ * @property {string} parentId auth user id of the parent
+ * @property {string} studentId app student id of the linked child
+ */
+
+/**
+ * @typedef {Object} TeacherAssignmentLink
+ * @property {string} teacherId auth user id of the teacher
+ * @property {string} studentId app student id of the assigned student
+ */
+
+/**
+ * @typedef {import('./feedback.js').Feedback} Feedback teacher feedback
+ *   for one student (see feedback.js for the shape)
+ */
+
+/**
+ * @typedef {Object} FeedbackInput
+ * @property {string} studentId
+ * @property {string} body
  */
 
 /**
@@ -739,4 +771,142 @@ export async function deleteStudent(id, user) {
   const { error } = await client.from('students').delete().eq('id', id);
   if (error) throw new Error(error.message);
   return id;
+}
+
+// ---------------------------------------------------------------------------
+// Teacher feedback + parent links + teacher assignments (migration 006).
+// Additive only — the mistake/taxonomy/assignment functions above are
+// untouched. Same demo/connected split: demo mode uses the localStorage
+// feedback store (feedback.js) and empty link lists; connected mode
+// reads/writes the `feedback`, `parent_links` and `teacher_assignments`
+// tables. A missing table (migration 006 not applied yet) is treated
+// as an empty list rather than failing the page.
+// ---------------------------------------------------------------------------
+
+/**
+ * Map one `parent_links` row from the database to the app's shape.
+ * @param {Record<string, unknown>} row
+ * @returns {ParentLink}
+ */
+export function mapParentLinkRow(row) {
+  return { parentId: stringField(row, 'parent_id'), studentId: stringField(row, 'student_id') };
+}
+
+/**
+ * Map one `teacher_assignments` row from the database to the app's shape.
+ * @param {Record<string, unknown>} row
+ * @returns {TeacherAssignmentLink}
+ */
+export function mapTeacherAssignmentRow(row) {
+  return {
+    teacherId: stringField(row, 'teacher_id'),
+    studentId: stringField(row, 'student_id')
+  };
+}
+
+/**
+ * Load every teacher feedback row, newest first. Demo mode returns the
+ * localStorage list (seeded demo entries when nothing is stored);
+ * connected mode reads the `feedback` table. A missing table
+ * (migration 006 not applied yet) returns [] instead of throwing.
+ * @returns {Promise<Feedback[]>}
+ */
+export async function loadFeedback() {
+  if (!isConfigured()) return loadDemoFeedback();
+  const client = await getSupabaseClient();
+  if (!client) return [];
+  const { data, error } = await client
+    .from('feedback')
+    .select('id, student_id, teacher_id, teacher_name, body, created_at')
+    .order('created_at', { ascending: false });
+  if (error) return [];
+  return /** @type {Record<string, unknown>[]} */ (data ?? []).map(mapFeedbackRow);
+}
+
+/**
+ * Persist one teacher feedback note. Demo mode validates the student
+ * against the seeded roster and writes to localStorage (teacher name
+ * falls back to 'Demo Teacher'); connected mode trusts the database
+ * foreign key for the student but still validates the body, then
+ * inserts the row and returns the stored shape. A failed insert
+ * throws the Supabase error message — the caller appends nothing.
+ * @param {FeedbackInput} input
+ * @param {{ id: string, display_name?: string | null, email?: string } | null} user
+ * @returns {Promise<Feedback>}
+ */
+export async function saveFeedback(input, user) {
+  if (!isConfigured()) {
+    const clean = validateFeedbackInput(input, STUDENTS);
+    const entry = {
+      id: makeFeedbackId(),
+      studentId: clean.studentId,
+      teacherId: user && typeof user.id === 'string' ? user.id : '',
+      teacherName: feedbackTeacherName(user) || 'Demo Teacher',
+      body: clean.body,
+      createdAt: new Date().toISOString()
+    };
+    return saveDemoFeedback(entry);
+  }
+  const body = validateFeedbackBody(input.body);
+  const client = await getSupabaseClient();
+  if (!client) {
+    // Unreachable in practice (isConfigured() is true here), but mirror
+    // saveMistake's no-op fallback instead of throwing.
+    return {
+      id: makeFeedbackId(),
+      studentId: typeof input.studentId === 'string' ? input.studentId : '',
+      teacherId: user && typeof user.id === 'string' ? user.id : '',
+      teacherName: feedbackTeacherName(user),
+      body,
+      createdAt: new Date().toISOString()
+    };
+  }
+  const { data, error } = await client
+    .from('feedback')
+    .insert({
+      student_id: input.studentId,
+      teacher_id: user ? user.id : null,
+      teacher_name: feedbackTeacherName(user),
+      body
+    })
+    .select()
+    .single();
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error('Supabase returned no row for the saved feedback.');
+  return mapFeedbackRow(/** @type {Record<string, unknown>} */ (data));
+}
+
+/**
+ * Load the parent → student links. Demo mode returns []: demo parent
+ * linking is fixed (demo parent ↔ S01) and handled in the auth layer,
+ * not here. Connected mode reads the `parent_links` table (RLS
+ * returns only the rows the caller may see); a missing table
+ * (migration 006 not applied yet) returns [] instead of throwing.
+ * @returns {Promise<ParentLink[]>}
+ */
+export async function loadParentLinks() {
+  if (!isConfigured()) return [];
+  const client = await getSupabaseClient();
+  if (!client) return [];
+  const { data, error } = await client.from('parent_links').select('parent_id, student_id');
+  if (error) return [];
+  return /** @type {Record<string, unknown>[]} */ (data ?? []).map(mapParentLinkRow);
+}
+
+/**
+ * Load the teacher → student assignment links. Demo mode returns []:
+ * the demo teacher sees the whole class, and the dashboards treat an
+ * empty list in demo mode as "all students". Connected mode reads the
+ * `teacher_assignments` table (RLS returns only the teacher's own
+ * rows); a missing table (migration 006 not applied yet) returns []
+ * instead of throwing.
+ * @returns {Promise<TeacherAssignmentLink[]>}
+ */
+export async function loadTeacherAssignments() {
+  if (!isConfigured()) return [];
+  const client = await getSupabaseClient();
+  if (!client) return [];
+  const { data, error } = await client.from('teacher_assignments').select('teacher_id, student_id');
+  if (error) return [];
+  return /** @type {Record<string, unknown>[]} */ (data ?? []).map(mapTeacherAssignmentRow);
 }

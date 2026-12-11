@@ -17,12 +17,18 @@ import { callAi, isAiErrorNotConfigured } from '../services/aiClient.js';
 import { buildTutorPrompt } from '../services/aiPrompts.js';
 import { buildTutorHistorySummary } from '../components/ai/aiHelpers.js';
 import { Panel, StudentSelect } from '../components/ui.jsx';
+import { NoLinkedStudent, ViewingLine, useScopedStudent } from './roleDashboardShared.jsx';
 import AiAnswer from '../components/ai/AiAnswer.jsx';
 
 /** @typedef {{ role: 'user' | 'ai', text: string }} ThreadEntry */
 
 export default function AiTutorPage() {
-  const { mistakes, selectedStudent, setSelectedStudent } = useApp();
+  const { mistakes, setSelectedStudent } = useApp();
+  // Students and parents only ever tutor as their own (or their
+  // child's) student: the picker is hidden for them and the selection
+  // is forced to the scoped id. Teachers keep the full picker.
+  const scoped = useScopedStudent();
+  const selectedStudent = scoped.effectiveStudentId;
   const [question, setQuestion] = useState('');
   const [thread, setThread] = useState(/** @type {ThreadEntry[]} */ ([]));
   const [status, setStatus] = useState(/** @type {'idle' | 'loading' | 'success' | 'error'} */ ('idle'));
@@ -82,6 +88,10 @@ export default function AiTutorPage() {
     ask(q, thread);
   }
 
+  if (scoped.isScoped && !scoped.scopedId) {
+    return <NoLinkedStudent who={scoped.role === 'parent' ? 'child' : 'student'} />;
+  }
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -93,13 +103,17 @@ export default function AiTutorPage() {
             knows what is actually recorded.
           </p>
         </div>
-        <div className="w-64">
-          <StudentSelect
-            value={selectedStudent}
-            onChange={setSelectedStudent}
-            students={STUDENTS}
-          />
-        </div>
+        {scoped.isScoped ? (
+          <ViewingLine studentId={selectedStudent} />
+        ) : (
+          <div className="w-64">
+            <StudentSelect
+              value={selectedStudent}
+              onChange={setSelectedStudent}
+              students={STUDENTS}
+            />
+          </div>
+        )}
       </div>
 
       {!hasHistory ? (

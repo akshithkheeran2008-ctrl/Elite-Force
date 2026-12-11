@@ -632,7 +632,9 @@ describe('AuthPanel — student-only sign-up (connected mode)', () => {
       expect(toggle.disabled).toBe(false);
       click(toggle);
       expect(panelContainer.textContent).toContain('New accounts are created as students');
-      expect(panelContainer.textContent).toContain('Teacher access is granted by a school admin');
+      expect(panelContainer.textContent).toContain(
+        'Teacher and parent access are granted by a school admin'
+      );
       expect(panelContainer.querySelector('select')).toBeNull();
       expect(panelContainer.textContent).not.toContain('I am a');
     } finally {

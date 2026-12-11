@@ -7,10 +7,11 @@ data — that is by design, not an error.
 
 > What could NOT be tested yet: there is no live Supabase project, so the
 > connected path (sign-up, RLS, persistence across refresh, AI
-> interaction logging) has been code-reviewed and unit-tested only. The
-> exact commands to verify it once the project exists are in step 7
-> below. The same applies to the NVIDIA key: no live NVIDIA call has
-> been made from this checkout.
+> interaction logging, and migration `006`'s parent links, feedback
+> and teacher assignments) has been code-reviewed and unit-tested
+> only. The exact commands to verify it once the project exists are
+> in step 7 below. The same applies to the NVIDIA key: no live NVIDIA
+> call has been made from this checkout.
 
 ## 1. Create the project
 
@@ -47,6 +48,27 @@ idempotent — safe to re-run):
 5. `005_study_plans.sql` — one table, `study_plans`, for the AI Study
    Planner (`src/pages/AiStudyPlanner.jsx` +
    `src/services/studyPlans.js`). Owner-only row-level security.
+6. `006_parents_feedback.sql` — three tables for the parent role and
+   teacher feedback: `parent_links` (which parent may see which
+   student), `feedback` (one teacher-written note per row, for one
+   student), and `teacher_assignments` (which students a teacher is
+   assigned to — the per-teacher scope the dashboards use in
+   connected mode). It also widens the `profiles.role` check to
+   include `'parent'`; `handle_new_user()` is unchanged, so every new
+   profile is still created as `student` and parent promotion stays
+   admin-only (step 6 below).
+   Row-level security summary: `parent_links` is read-only for
+   `authenticated` (a parent reads only their own rows; a teacher
+   reads the links for their assigned students) — linking is admin
+   SQL only, there is no write policy for the app. `feedback` inserts
+   are strict: a teacher may write only for a student assigned to
+   them in `teacher_assignments` or for a student row they created
+   (`students.created_by = auth.uid()`); reads are the teacher who
+   wrote it, the student it is about, and a parent linked to that
+   student. `teacher_assignments` rows belong to the teacher named in
+   the row: a teacher reads/inserts/deletes only their own rows (an
+   admin assigning on a teacher's behalf uses the SQL Editor /
+   service role, which bypasses RLS).
 
 Confirm in **Table Editor** that the tables exist after each run.
 
@@ -105,6 +127,69 @@ There is no teacher choice in the sign-up form and no way for a signed-in
 user to change their own role — the app, the trigger and the RLS
 policies all enforce that; only this admin SQL grants teacher access.
 
+### Promote a parent and link them to a child (admin only)
+
+Parent promotion is admin-only, exactly like teacher promotion
+(migration `006` widened the role check so this works; the trigger
+still creates every new profile as `student`):
+
+```sql
+update public.profiles set role = 'parent' where email = 'parent@example.com';
+```
+
+Demote back to student with the same shape:
+
+```sql
+update public.profiles set role = 'student' where email = 'parent@example.com';
+```
+
+Then link the parent to their child. The parent must already have a
+profile (signed up, then promoted with the SQL above); the student id
+is the uuid of the row in `public.students`. `parent_links` has no
+write policy for `authenticated`, so only the SQL Editor / service
+role can write these rows — never the app:
+
+```sql
+insert into public.parent_links (parent_id, student_id)
+  select id, '<student-uuid>'
+    from public.profiles where email = 'parent@example.com';
+```
+
+Unlink:
+
+```sql
+delete from public.parent_links
+  where parent_id = (select id from public.profiles
+                     where email = 'parent@example.com')
+    and student_id = '<student-uuid>';
+```
+
+A parent with no linked child sees an honest empty state on their
+dashboard — never another child's data.
+
+### Assign students to a teacher (admin only)
+
+A teacher with no assignments and no created students cannot write
+feedback until an admin assigns them (migration `006`'s feedback
+insert policy requires an assignment). Assign with the SQL Editor
+(a teacher can also insert their own rows from the app — see the
+`teacher_assignments` policy):
+
+```sql
+insert into public.teacher_assignments (teacher_id, student_id)
+  select id, '<student-uuid>'
+    from public.profiles where email = 'teacher@school.in';
+```
+
+Unassign:
+
+```sql
+delete from public.teacher_assignments
+  where teacher_id = (select id from public.profiles
+                      where email = 'teacher@school.in')
+    and student_id = '<student-uuid>';
+```
+
 ## 7. Verify the connected path
 
 Run these once the project exists:
@@ -121,6 +206,7 @@ npm run dev
 6. Log a mistake from the Dashboard form. It should appear in the counts.
 7. **Refresh the page.** The mistake must still be there — that is the persistence check. In **Table Editor → mistakes** you should see the row with the engine's classification in the `type` column.
 8. Sign out, create a second account as a **student**, and link it to a student row first: put the student's sign-up email in that row's `students.email` column (Table Editor), then have the student sign up / sign in — the trigger in migration 004 links the new profile to the row (`profiles.student_id`). Confirm that student sees only their own rows.
+9. **Parent + feedback (migration 006):** promote a third account to `parent` with the SQL in step 6, link it to one student with the `parent_links` SQL, and assign that student to the teacher with the `teacher_assignments` SQL. Sign in as the teacher and write feedback for the assigned student from the Teacher Dashboard composer — it must appear in **Table Editor → feedback**. Sign in as the parent: the note must be visible on the Parent Dashboard, and no other student's data. Sign in as the student: the same note must be visible on My Dashboard. Then try writing feedback for a student who is _not_ assigned to the teacher — the insert must fail (that is the policy working, not a bug).
 
 ## 8. AI (NVIDIA key)
 

@@ -154,10 +154,12 @@ describe('consolidation — teacher routes wired into App', () => {
     expect(container.textContent).toContain('Student added.');
     expect(container.textContent).toContain('New Kid');
 
-    // Dashboard: the class now has 9 students (was 8 seeded).
+    // Dashboard: the teacher dashboard lists the class, now 9
+    // assigned students (was 8 seeded), including the new student.
     await goTo('#/dashboard');
-    await waitForText('Dashboard');
-    expect(container.textContent).toContain('165 recorded mistakes across 9 students');
+    await waitForText('Teacher Dashboard');
+    expect(container.textContent).toContain('9 assigned students');
+    expect(container.textContent).toContain('New Kid');
 
     // Compare: the new student is in the student picker (context
     // roster, not the seeded list).

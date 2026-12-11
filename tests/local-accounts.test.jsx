@@ -34,6 +34,7 @@ function renderInto(node) {
 
 beforeEach(() => {
   localStorage.removeItem('elite-force-local-accounts');
+  localStorage.removeItem('elite-force-permissive-session');
   clearLocalSession();
   localStorage.removeItem('elite-force-demo-session');
   latest = null;
@@ -49,6 +50,7 @@ afterEach(() => {
     container = null;
   }
   localStorage.removeItem('elite-force-local-accounts');
+  localStorage.removeItem('elite-force-permissive-session');
   clearLocalSession();
   localStorage.removeItem('elite-force-demo-session');
 });
@@ -92,8 +94,66 @@ describe('local accounts', () => {
     clearLocalSession();
     expect(signInLocal('aarav@gmail.com', 'my-secret-pass').email).toBe('aarav@gmail.com');
     expect(() => signInLocal('aarav@gmail.com', 'wrong-pass')).toThrow('Wrong email or password');
-    expect(() => signInLocal('nobody@gmail.com', 'my-secret-pass')).toThrow(
-      'Wrong email or password'
+    // An unregistered email no longer throws here — it signs in
+    // permissively (see tests/permissive-signin.test.js).
+    expect(signInLocal('nobody@gmail.com', 'my-secret-pass').email).toBe('nobody@gmail.com');
+  });
+
+  it('creates a parent account linked to a child in the demo class', () => {
+    const account = createLocalAccount({
+      email: 'mum@gmail.com',
+      password: 'my-secret-pass',
+      displayName: 'Aarav’s mum',
+      role: 'parent',
+      studentId: 'S02'
+    });
+    expect(account.role).toBe('parent');
+    expect(account.studentId).toBe('S02');
+    expect(account.student_id).toBe('S02');
+    expect(getLocalSession()?.role).toBe('parent');
+  });
+
+  it('rejects a parent account with no linked child or an unknown child', () => {
+    expect(() =>
+      createLocalAccount({ email: 'mum@gmail.com', password: 'my-secret-pass', role: 'parent' })
+    ).toThrow('Choose the child this parent account is linked to.');
+    expect(() =>
+      createLocalAccount({
+        email: 'mum@gmail.com',
+        password: 'my-secret-pass',
+        role: 'parent',
+        studentId: 'S99'
+      })
+    ).toThrow('Choose the child this parent account is linked to.');
+  });
+
+  it('rejects a teacher account — teachers are granted by a school admin', () => {
+    expect(() =>
+      createLocalAccount({
+        email: 'teacher@school.in',
+        password: 'my-secret-pass',
+        // @ts-expect-error teacher role is forbidden on purpose
+        role: 'teacher'
+      })
+    ).toThrow('Teacher accounts are granted by a school admin.');
+  });
+
+  it('a registered student account cannot sign in on the parent tab', () => {
+    createLocalAccount({ email: 'aarav@gmail.com', password: 'my-secret-pass' });
+    expect(() => signInLocal('aarav@gmail.com', 'my-secret-pass', 'parent', 'S01')).toThrow(
+      'This account is a student account. Use the student tab.'
+    );
+  });
+
+  it('a registered parent account cannot sign in on the student tab', () => {
+    createLocalAccount({
+      email: 'mum@gmail.com',
+      password: 'my-secret-pass',
+      role: 'parent',
+      studentId: 'S01'
+    });
+    expect(() => signInLocal('mum@gmail.com', 'my-secret-pass', 'student')).toThrow(
+      'This account is a parent account. Use the parent tab.'
     );
   });
 
@@ -122,6 +182,27 @@ describe('local accounts through AuthProvider', () => {
     expect(latest.user?.email).toBe('aarav@gmail.com');
     expect(latest.role).toBe('student');
     expect(latest.isTeacher).toBe(false);
+  });
+
+  it('signs up as a parent linked to a child', async () => {
+    renderInto(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>
+    );
+    await act(async () => {
+      await latest.signUpLocal({
+        email: 'mum@gmail.com',
+        password: 'my-secret-pass',
+        displayName: 'Mum',
+        role: 'parent',
+        studentId: 'S03'
+      });
+    });
+    expect(latest.user?.email).toBe('mum@gmail.com');
+    expect(latest.role).toBe('parent');
+    expect(latest.isParent).toBe(true);
+    expect(latest.profile?.student_id).toBe('S03');
   });
 
   it('signs in again after signing out', async () => {

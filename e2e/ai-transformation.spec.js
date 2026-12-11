@@ -13,6 +13,12 @@ import { test, expect } from '@playwright/test';
 //   E2E: a signed-in demo student gets the teacher-only message, and
 //   the demo teacher preview sees the pages. It is also covered by
 //   the TeacherGate role-guard unit tests in tests/teacher.test.jsx.
+//
+// '#/dashboard' is role-aware: the demo student sees "My Dashboard"
+// with only their own numbers. The class-wide dashboard — the log
+// form, the class totals, the "loses the most" copy — moved to
+// '#/class' ("Class Overview", teacher-only), so the mistake CRUD and
+// dashboard-copy tests sign in as the demo teacher there.
 
 const E2E_DETAIL = 'E2E dropped a minus sign when transposing';
 
@@ -21,6 +27,19 @@ async function signInAsDemo(page, username, password) {
   await page.getByLabel('Demo username').fill(username);
   await page.getByLabel('Demo password').fill(password);
   await page.getByRole('button', { name: 'Sign in (demo)' }).click();
+}
+
+/** Sign out from the sidebar Account panel, back to the gate. */
+async function signOut(page) {
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page.getByText('sign in to continue')).toBeVisible();
+}
+
+/** Sign in as the demo teacher on the class overview. */
+async function signInAsTeacherOnClass(page) {
+  await page.goto('/#/class');
+  await signInAsDemo(page, 'teacher', '0000');
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
 }
 
 /** Answer /api/nvidia the way the real function does with no key. */
@@ -41,27 +60,31 @@ async function mockAiNotConfigured(page) {
 
 test.describe('Elite Force — AI transformation (demo mode)', () => {
   test.beforeEach(async ({ page }) => {
-    // Most tests enter as the demo student; the teacher test below
-    // signs in as the demo teacher instead.
+    // Most tests enter as the demo student; the teacher tests below
+    // sign out and back in as the demo teacher instead.
     await page.goto('/#/dashboard');
     await signInAsDemo(page, '123456789', '0000');
-    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'My Dashboard' })).toBeVisible();
   });
 
   test('mistake CRUD: log → Error Profile → edit → delete', async ({ page }) => {
+    // The log form lives on the class overview, teacher-only.
+    await signOut(page);
+    await signInAsTeacherOnClass(page);
+
     // Log with a distinctive note, so the row can be found in the lists.
     await page.getByLabel('What happened? (optional note)').fill(E2E_DETAIL);
     await page.getByRole('button', { name: 'Log mistake & classify' }).click();
     await expect(page.getByText(/Logged as M-166/)).toBeVisible();
 
-    // It appears in the Dashboard log…
+    // It appears in the class overview log…
     await expect(page.locator('tr', { hasText: 'M-166' }).first()).toBeVisible();
-    // …and in the Error Profile list for the same student.
+    // …and in the Error Profile list for the same student (S01, the default).
     await page.goto('/#/profile');
     await expect(page.getByText(E2E_DETAIL).first()).toBeVisible();
 
     // Edit it: marks lost 2 → 5.
-    await page.goto('/#/dashboard');
+    await page.goto('/#/class');
     const row = page.locator('tr', { hasText: 'M-166' }).first();
     await row.getByRole('button', { name: 'Edit' }).click();
     await expect(page.getByRole('heading', { name: 'Edit mistake M-166' })).toBeVisible();
@@ -101,8 +124,7 @@ test.describe('Elite Force — AI transformation (demo mode)', () => {
 
   test('teacher pages load in demo mode with the demo-teacher note', async ({ page }) => {
     // Sign out, then sign back in as the demo teacher.
-    await page.getByRole('button', { name: 'Sign out' }).click();
-    await expect(page.getByText('sign in to continue')).toBeVisible();
+    await signOut(page);
     await signInAsDemo(page, 'teacher', '0000');
     await page.goto('/#/teacher-students');
     await expect(page.getByRole('heading', { name: 'My Students' })).toBeVisible();
@@ -125,7 +147,10 @@ test.describe('Elite Force — AI transformation (demo mode)', () => {
     await expect(page.getByText('The exam date must be in the future.')).toBeVisible();
   });
 
-  test('dashboard copy reflects a newly logged mistake', async ({ page }) => {
+  test('class overview copy reflects a newly logged mistake', async ({ page }) => {
+    // Class totals and the "loses the most" copy live on '#/class'.
+    await signOut(page);
+    await signInAsTeacherOnClass(page);
     await expect(page.getByText(/Aarav Sharma loses the most — 73 marks lost/)).toBeVisible();
     await page.getByRole('button', { name: 'Log mistake & classify' }).click();
     await expect(page.getByText(/Logged as M-166/)).toBeVisible();

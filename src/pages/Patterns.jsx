@@ -2,8 +2,11 @@ import { useMemo } from 'react';
 import { Flag, Repeat, TrendingUp } from 'lucide-react';
 import { ERROR_TYPES, ERROR_TYPE_LABELS, TESTS, studentName, testName } from '../data/index.js';
 import { useApp } from '../context/AppContext.jsx';
+import { errorProfile, trendByTest } from '../services/profile.js';
 import { improvementByTest, subjectTrends } from '../services/trends.js';
 import { BarRow, Panel, StatCard, TypeBadge } from '../components/ui.jsx';
+import { filterMistakesForRole, scopedStudentId } from '../services/access.js';
+import { useAuthSafe } from './roleDashboardShared.jsx';
 
 /** A flagged pattern: one student's top error type is >=50% of their mistakes. */
 const TEST_IDS = TESTS.map((t) => t.id);
@@ -21,7 +24,39 @@ function flaggedPatterns(profiles) {
 }
 
 export default function PatternsPage() {
-  const { mistakes, classProfile, trend, profiles } = useApp();
+  const {
+    mistakes: allMistakes,
+    classProfile: classProfileAll,
+    trend: trendAll,
+    profiles: profilesAll,
+    students,
+    assignedStudentIds
+  } = useApp();
+  const { profile: authProfile } = useAuthSafe();
+  // Students and parents see ONLY their own (or their child's)
+  // patterns: every class-wide number below is recomputed from their
+  // scoped mistakes. Teachers see the whole assigned class.
+  const isScopedView = authProfile?.role === 'student' || authProfile?.role === 'parent';
+  const scopedMistakes = useMemo(
+    () =>
+      /** @type {import('../services/profile.js').ClassifiedMistake[]} */ (
+        filterMistakesForRole(allMistakes, authProfile, students, assignedStudentIds)
+      ),
+    [allMistakes, authProfile, students, assignedStudentIds]
+  );
+  const scopedProfile = useMemo(
+    () => errorProfile(scopedMistakes, 'ALL'),
+    [scopedMistakes]
+  );
+  const scopedTrend = useMemo(() => trendByTest(scopedMistakes), [scopedMistakes]);
+  const scopedProfiles = useMemo(() => {
+    const id = scopedStudentId(authProfile);
+    return id ? [errorProfile(scopedMistakes, id)] : [];
+  }, [scopedMistakes, authProfile]);
+  const mistakes = isScopedView ? scopedMistakes : allMistakes;
+  const classProfile = isScopedView ? scopedProfile : classProfileAll;
+  const trend = isScopedView ? scopedTrend : trendAll;
+  const profiles = isScopedView ? scopedProfiles : profilesAll;
   const flagged = useMemo(() => flaggedPatterns(profiles), [profiles]);
   const maxTestMarks = Math.max(...trend.map((t) => t.marksLost), 1);
   const totalByType = Object.values(classProfile.byType).reduce((s, r) => s + r.count, 0);
@@ -39,8 +74,9 @@ export default function PatternsPage() {
       <div>
         <h1 className="font-display text-2xl font-bold text-white">Patterns &amp; Trends</h1>
         <p className="mt-1 text-sm text-slate-400">
-          Class-wide patterns: which errors repeat, which topics keep costing marks, and whether
-          things are improving test by test. Measured from {mistakes.length} recorded mistakes.
+          {isScopedView
+            ? `Your patterns only — ${studentName(scopedStudentId(authProfile) ?? '')}: which errors repeat, which topics keep costing marks, and whether things are improving test by test. Measured from ${mistakes.length} recorded mistakes.`
+            : `Class-wide patterns: which errors repeat, which topics keep costing marks, and whether things are improving test by test. Measured from ${mistakes.length} recorded mistakes.`}
         </p>
       </div>
 
@@ -53,7 +89,7 @@ export default function PatternsPage() {
           accent="text-rose-300"
         />
         <StatCard
-          label="Repeat topics (class)"
+          label={isScopedView ? 'Repeat topics (mine)' : 'Repeat topics (class)'}
           value={classProfile.repeatTopics.length}
           sub="Topics wrong 3+ times across the class"
           icon={Repeat}
@@ -93,7 +129,10 @@ export default function PatternsPage() {
       </Panel>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Panel title="Error-type mix (class)" subtitle={`${totalByType} mistakes in total.`}>
+        <Panel
+          title={isScopedView ? 'Error-type mix (mine)' : 'Error-type mix (class)'}
+          subtitle={`${totalByType} mistakes in total.`}
+        >
           {ERROR_TYPES.map((t) => (
             <BarRow
               key={t}
@@ -115,7 +154,11 @@ export default function PatternsPage() {
         </Panel>
         <Panel
           title="Trend by test"
-          subtitle="Marks lost per test, whole class. Change is vs the previous test; negative means fewer marks lost."
+          subtitle={
+            isScopedView
+              ? 'Marks lost per test, my mistakes only. Change is vs the previous test; negative means fewer marks lost.'
+              : 'Marks lost per test, whole class. Change is vs the previous test; negative means fewer marks lost.'
+          }
         >
           {byTest.map((t) => (
             <BarRow
@@ -163,7 +206,10 @@ export default function PatternsPage() {
         </p>
       </Panel>
 
-      <Panel title="Costliest topics (class)" subtitle="Topics ranked by marks lost.">
+      <Panel
+        title={isScopedView ? 'Costliest topics (mine)' : 'Costliest topics (class)'}
+        subtitle="Topics ranked by marks lost."
+      >
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
@@ -172,7 +218,7 @@ export default function PatternsPage() {
                 <th className="py-2">Subject</th>
                 <th className="py-2">Mistakes</th>
                 <th className="py-2">Marks lost</th>
-                <th className="py-2">Share of class marks</th>
+                <th className="py-2">{isScopedView ? 'Share of my marks' : 'Share of class marks'}</th>
               </tr>
             </thead>
             <tbody>

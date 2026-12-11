@@ -108,16 +108,26 @@ function findButton(el, text) {
   return btn;
 }
 
+function localDateString(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
 function tomorrowString() {
+  // Local date, NOT toISOString (UTC): the validator compares
+  // against the local date, so a UTC "tomorrow" is today in IST
+  // between midnight and 05:30 and the test fails by timezone.
   const d = new Date();
   d.setDate(d.getDate() + 1);
-  return d.toISOString().slice(0, 10);
+  return localDateString(d);
 }
 
 function yesterdayString() {
   const d = new Date();
   d.setDate(d.getDate() - 1);
-  return d.toISOString().slice(0, 10);
+  return localDateString(d);
 }
 
 // ---------------------------------------------------------------------------

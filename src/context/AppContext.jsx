@@ -1,17 +1,28 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { MISTAKES, STUDENTS, TESTS } from '../data/index.js';
 import { analyseAll, appendAuditEntry, classifyMistake } from '../services/index.js';
+import { scopedStudentId, visibleStudentIds } from '../services/access.js';
 import { getSession } from '../services/auth.js';
+import {
+  feedbackTeacherName,
+  loadDemoFeedback,
+  makeFeedbackId,
+  saveDemoFeedback,
+  validateFeedbackInput
+} from '../services/feedback.js';
 import {
   deleteMistake as deleteMistakeInStore,
   deleteStudent as deleteStudentInStore,
   emptyTaxonomy,
   isConfigured,
   loadAssignments,
+  loadFeedback,
   loadRecords,
+  loadTeacherAssignments,
   makeConnectedCode,
   saveAssignment,
   saveCustomTopic,
+  saveFeedback,
   saveMistake,
   saveStudent,
   saveTest,
@@ -20,6 +31,7 @@ import {
   validateCustomTopic,
   validateMistakeInput
 } from '../services/store.js';
+import { useAuth } from './AuthContext.jsx';
 import {
   addStudent,
   createAssignment,
@@ -51,7 +63,18 @@ import {
  * @property {boolean} loading true while connected-mode records load
  * @property {string | null} loadError
  * @property {string} selectedStudent
- * @property {(id: string) => void} setSelectedStudent
+ * @property {(id: string) => void} setSelectedStudent guarded: for
+ *   student/parent profiles it ignores ids outside their visible set
+ *   (clamps to their scoped id); teachers keep the current behaviour
+ * @property {import('../services/feedback.js').Feedback[]} feedback teacher-written
+ *   feedback (demo mode: seeded demo entries + session additions from
+ *   localStorage; connected mode: loaded from the `feedback` table)
+ * @property {(studentId: string, body: string) => import('../services/feedback.js').Feedback | Promise<import('../services/feedback.js').Feedback>} addFeedback teacher-only; throws unless the signed-in profile is a teacher
+ * @property {string[]} assignedStudentIds ids of students assigned to
+ *   the signed-in teacher (demo mode: the whole class; connected
+ *   mode: from `teacher_assignments`, [] when none are assigned)
+ * @property {string | null} linkedChildId the linked child for a parent
+ *   profile (profile.student_id), else null
  * @property {string[]} customSubjects the user's own subjects
  * @property {Record<string, string[]>} customTopics the user's own topics per subject
  * @property {(name: string) => string | Promise<string>} addCustomSubject
@@ -134,6 +157,20 @@ function deletedMistakeEvent(removed) {
 }
 
 /**
+ * Audit event for teacher feedback. Feedback writes append a new
+ * entry — history is never rewritten.
+ * @param {import('../services/feedback.js').Feedback} entry
+ */
+function feedbackAddedEvent(entry) {
+  return {
+    actor: 'teacher',
+    action: 'FEEDBACK_ADDED',
+    details: `${entry.studentId}: feedback from ${entry.teacherName} — ${entry.body.slice(0, 80)}.`,
+    timestamp: new Date().toISOString()
+  };
+}
+
+/**
  * Audit event for a removed student. Removing a student also removes
  * their logged mistakes — the entry records how many went with them.
  * @param {import('../services/store.js').StudentRecord} student
@@ -171,7 +208,54 @@ export function AppProvider({ children }) {
   );
   const [rawMistakes, setRawMistakes] = useState(() => MISTAKES);
   const [auditLog, setAuditLog] = useState(() => analyseAll(MISTAKES).auditLog);
-  const [selectedStudent, setSelectedStudent] = useState('S01');
+  const [selectedStudent, setSelectedStudentRaw] = useState('S01');
+  // Teacher feedback. Demo mode loads synchronously from localStorage
+  // (seeded demo entries when nothing is stored); connected mode starts
+  // empty and loads from the `feedback` table in the effect below.
+  const [feedback, setFeedback] = useState(() => (connected ? [] : loadDemoFeedback()));
+  // Student ids assigned to the signed-in teacher, loaded from
+  // `teacher_assignments` in connected mode only. Demo mode treats the
+  // whole class as assigned — see assignedStudentIds below.
+  const [teacherAssignmentIds, setTeacherAssignmentIds] = useState(
+    () => /** @type {string[]} */ ([])
+  );
+  // The signed-in profile, read defensively: AppProvider renders
+  // inside AuthProvider in App.jsx, but unit tests render it
+  // standalone and useAuth() throws without a provider. No
+  // AuthProvider means no signed-in profile — the app then behaves
+  // exactly as before (addFeedback throws: only a teacher can write
+  // feedback; the selection is unscoped).
+  /** @type {import('../services/auth.js').Profile | null} */
+  let profile = null;
+  try {
+    // useAuth() is called unconditionally on every render — this try
+    // block always runs, in the same hook order — so the hook order
+    // never changes. Only the profile read can throw (when there is
+    // no AuthProvider), and that throw is caught here. The rule flags
+    // the try block anyway, so it is disabled for the next line only.
+    // eslint-disable-next-line react-hooks/rules-of-hooks
+    profile = useAuth().profile;
+  } catch {
+    profile = null;
+  }
+  const profileId = profile?.id ?? null;
+  // A parent's linked child is their profile's student_id; everyone
+  // else has no linked child. (Demo parent linking is fixed — demo
+  // parent ↔ S01 — and handled in the auth layer; this just reads it.)
+  const linkedChildId =
+    profile && profile.role === 'parent'
+      ? typeof profile.student_id === 'string' && profile.student_id !== ''
+        ? profile.student_id
+        : null
+      : null;
+  // The students the signed-in teacher is assigned to. Demo mode: the
+  // whole class. Connected mode: the loaded assignment list, [] when
+  // the teacher has no assignments (the dashboards treat that as "no
+  // assigned students", not "all students").
+  const assignedStudentIds = useMemo(
+    () => (connected ? teacherAssignmentIds : students.map((s) => s.id)),
+    [connected, teacherAssignmentIds, students]
+  );
   const [loading, setLoading] = useState(() => isConfigured());
   const [loadError, setLoadError] = useState(/** @type {string | null} */ (null));
   // The user's own subjects/topics. Demo mode: session-only, starting
@@ -200,7 +284,7 @@ export function AppProvider({ children }) {
         setUserAddedIds(new Set(records.ownMistakeIds ?? []));
         setAuditLog(analyseAll(records.mistakes, records.students).auditLog);
         const first = records.students[0];
-        if (first) setSelectedStudent(first.id);
+        if (first) setSelectedStudentRaw(first.id);
         setLoading(false);
       })
       .catch((err) => {
@@ -212,6 +296,58 @@ export function AppProvider({ children }) {
       cancelled = true;
     };
   }, [connected]);
+
+  // Feedback and teacher assignments load alongside the records in
+  // connected mode. A missing table (migration 006 not applied yet)
+  // yields an empty list. Demo mode never runs these effects: feedback
+  // is seeded synchronously above and the whole class is assigned.
+  useEffect(() => {
+    if (!connected) return undefined;
+    let cancelled = false;
+    loadFeedback()
+      .then((rows) => {
+        if (!cancelled) setFeedback(rows);
+      })
+      .catch(() => {
+        if (!cancelled) setFeedback([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [connected]);
+
+  useEffect(() => {
+    if (!connected) return undefined;
+    let cancelled = false;
+    loadTeacherAssignments()
+      .then((rows) => {
+        if (cancelled) return;
+        // RLS already returns only the teacher's own rows; filter by
+        // the signed-in teacher as well when the profile is known.
+        const mine = profileId
+          ? rows.filter((r) => r.teacherId === profileId).map((r) => r.studentId)
+          : rows.map((r) => r.studentId);
+        setTeacherAssignmentIds(mine);
+      })
+      .catch(() => {
+        if (!cancelled) setTeacherAssignmentIds([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [connected, profileId]);
+
+  // When the signed-in profile becomes available (or changes), scope
+  // the selection: students and parents are locked to their own id /
+  // linked child; teachers keep the current selection. A profile with
+  // no scoped id (e.g. the demo student, whose student_id is null)
+  // changes nothing.
+  useEffect(() => {
+    if (!profile) return;
+    if (profile.role !== 'student' && profile.role !== 'parent') return;
+    const scoped = scopedStudentId(profile);
+    if (scoped) setSelectedStudentRaw(scoped);
+  }, [profile]);
 
   // Assignments are not part of loadRecords: they live in their own
   // table (migration 004) and load alongside the records. A missing
@@ -458,7 +594,7 @@ export function AppProvider({ children }) {
         setAuditLog((prev) => appendAuditEntry(prev, removedStudentEvent(target, removedCount)));
         if (selectedStudent === id) {
           const first = students.find((s) => s.id !== id);
-          if (first) setSelectedStudent(first.id);
+          if (first) setSelectedStudentRaw(first.id);
         }
       };
       if (!connected) {
@@ -535,6 +671,81 @@ export function AppProvider({ children }) {
     [connected, tests, students]
   );
 
+  /**
+   * Guarded student selection. Teachers (and no profile — the
+   * standalone / pre-sign-in case) select freely, exactly as before.
+   * Students and parents may only select inside their visible set;
+   * an id outside it clamps back to their scoped id, and with no
+   * scoped id (e.g. the demo student, whose student_id is null) the
+   * selection is left unchanged rather than inventing one.
+   * @param {string} id
+   */
+  const setSelectedStudent = useCallback(
+    (id) => {
+      if (!profile || profile.role === 'teacher') {
+        setSelectedStudentRaw(id);
+        return;
+      }
+      if (profile.role === 'student' || profile.role === 'parent') {
+        const visible = visibleStudentIds(profile, students, assignedStudentIds);
+        if (visible.includes(id)) {
+          setSelectedStudentRaw(id);
+          return;
+        }
+        const scoped = scopedStudentId(profile);
+        if (scoped) setSelectedStudentRaw(scoped);
+        return;
+      }
+      setSelectedStudentRaw(id);
+    },
+    [profile, students, assignedStudentIds]
+  );
+
+  /**
+   * Write teacher feedback for a student. Teacher-only: the signed-in
+   * profile must have role 'teacher' — in the app the demo teacher
+   * preview qualifies; a standalone AppProvider has no profile and
+   * throws. Demo mode validates and writes to localStorage
+   * synchronously (the same demo path saveFeedback uses) and returns
+   * the row; connected mode persists with saveFeedback first and
+   * returns a Promise — a failed save appends nothing. Both paths
+   * append a FEEDBACK_ADDED audit entry.
+   * @param {string} studentId
+   * @param {string} body
+   */
+  const addFeedback = useCallback(
+    (studentId, body) => {
+      if (!profile || profile.role !== 'teacher') {
+        throw new Error('Only a teacher can write feedback.');
+      }
+      if (!connected) {
+        const clean = validateFeedbackInput({ studentId, body }, students);
+        const entry = {
+          id: makeFeedbackId(),
+          studentId: clean.studentId,
+          teacherId: profile.id,
+          teacherName: feedbackTeacherName(profile) || 'Demo Teacher',
+          body: clean.body,
+          createdAt: new Date().toISOString()
+        };
+        const saved = saveDemoFeedback(entry);
+        setFeedback((prev) => [saved, ...prev]);
+        setAuditLog((prev) => appendAuditEntry(prev, feedbackAddedEvent(saved)));
+        return saved;
+      }
+      return (async () => {
+        const saved = await saveFeedback(
+          { studentId, body },
+          { id: profile.id, display_name: profile.display_name, email: profile.email }
+        );
+        setFeedback((prev) => [saved, ...prev]);
+        setAuditLog((prev) => appendAuditEntry(prev, feedbackAddedEvent(saved)));
+        return saved;
+      })();
+    },
+    [profile, connected, students]
+  );
+
   const value = useMemo(
     () => ({
       mistakes: analysis.mistakes,
@@ -551,6 +762,10 @@ export function AppProvider({ children }) {
       loadError,
       selectedStudent,
       setSelectedStudent,
+      feedback,
+      addFeedback,
+      assignedStudentIds,
+      linkedChildId,
       customSubjects: customTaxonomy.subjects,
       customTopics: customTaxonomy.topics,
       addCustomSubject,
@@ -574,6 +789,11 @@ export function AppProvider({ children }) {
       loading,
       loadError,
       selectedStudent,
+      setSelectedStudent,
+      feedback,
+      addFeedback,
+      assignedStudentIds,
+      linkedChildId,
       customTaxonomy,
       addCustomSubject,
       addCustomTopic,

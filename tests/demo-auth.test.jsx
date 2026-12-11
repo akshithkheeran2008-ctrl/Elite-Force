@@ -62,6 +62,19 @@ describe('demo login validation', () => {
     expect(result.role).toBe('teacher');
   });
 
+  it('accepts username parent with password 0000 as the demo parent', () => {
+    const result = validateDemoLogin('parent', '0000');
+    expect(result.ok).toBe(true);
+    expect(result.role).toBe('parent');
+  });
+
+  it('rejects a wrong parent password', () => {
+    const result = validateDemoLogin('parent', '0001');
+    expect(result.ok).toBe(false);
+    expect(result.role).toBe(null);
+    expect(result.message).toContain('Wrong username or password');
+  });
+
   it('accepts a username with surrounding spaces', () => {
     expect(validateDemoLogin('  123456789  ', '0000').ok).toBe(true);
   });
@@ -93,6 +106,19 @@ describe('demo user and profile', () => {
     expect(demoUser().email).toBe('123456789');
     expect(demoProfile().role).toBe('student');
     expect(demoProfile().id).toBe('demo-user');
+  });
+
+  it('demo student profile is linked to Aarav Sharma (S01)', () => {
+    expect(demoProfile().student_id).toBe('S01');
+  });
+
+  it('demo parent preview is a parent linked to Aarav Sharma (S01)', async () => {
+    const { demoParentProfile, demoParentUser } = await import('../src/services/demoAuth.js');
+    expect(demoParentUser().email).toBe('parent');
+    expect(demoParentUser().id).toBe('demo-parent');
+    expect(demoParentProfile().role).toBe('parent');
+    expect(demoParentProfile().display_name).toBe('Demo Parent');
+    expect(demoParentProfile().student_id).toBe('S01');
   });
 
   it('demo teacher preview is a teacher', async () => {
@@ -133,6 +159,24 @@ describe('demo login through AuthProvider', () => {
     expect(latest.role).toBe('teacher');
     expect(latest.isTeacher).toBe(true);
     expect(latest.isStudent).toBe(false);
+  });
+
+  it('signs in as the demo parent preview with parent access', async () => {
+    renderInto(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>
+    );
+    await act(async () => {
+      await latest.signInDemo('parent', '0000');
+    });
+    expect(latest.user?.email).toBe('parent');
+    expect(latest.role).toBe('parent');
+    expect(latest.isParent).toBe(true);
+    expect(latest.isTeacher).toBe(false);
+    expect(latest.isStudent).toBe(false);
+    expect(latest.profile?.student_id).toBe('S01');
+    expect(hasDemoSession()).toBe(true);
   });
 
   it('rejects wrong credentials without signing in', async () => {
@@ -179,6 +223,23 @@ describe('demo login through AuthProvider', () => {
     );
     await act(async () => {
       await latest.signInDemo('123456789', '0000');
+    });
+    expect(hasDemoSession()).toBe(true);
+    await act(async () => {
+      await latest.signOut();
+    });
+    expect(latest.user).toBe(null);
+    expect(hasDemoSession()).toBe(false);
+  });
+
+  it('signs the demo parent out and clears the saved session', async () => {
+    renderInto(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>
+    );
+    await act(async () => {
+      await latest.signInDemo('parent', '0000');
     });
     expect(hasDemoSession()).toBe(true);
     await act(async () => {

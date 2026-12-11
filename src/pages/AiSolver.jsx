@@ -17,12 +17,18 @@ import { saveAiInteraction } from '../services/aiStore.js';
 import { getSession } from '../services/auth.js';
 import { getSupabaseClient } from '../services/supabase.js';
 import { FilterSelect, Panel, StudentSelect } from '../components/ui.jsx';
+import { NoLinkedStudent, ViewingLine, useScopedStudent } from './roleDashboardShared.jsx';
 import AiAnswer from '../components/ai/AiAnswer.jsx';
 
 /** @typedef {{ role: 'user' | 'ai', text: string }} ThreadEntry */
 
 export default function AiSolverPage() {
-  const { selectedStudent, setSelectedStudent, customSubjects } = useApp();
+  const { setSelectedStudent, customSubjects } = useApp();
+  // Students and parents only ever solve as their own (or their
+  // child's) student: the picker is hidden for them and the selection
+  // is forced to the scoped id. Teachers keep the full picker.
+  const scoped = useScopedStudent();
+  const selectedStudent = scoped.effectiveStudentId;
   const [question, setQuestion] = useState('');
   const [subject, setSubject] = useState(SUBJECTS[0]);
   const [difficulty, setDifficulty] = useState('standard');
@@ -100,6 +106,10 @@ export default function AiSolverPage() {
 
   const isFollowUp = thread.length > 0;
 
+  if (scoped.isScoped && !scoped.scopedId) {
+    return <NoLinkedStudent who={scoped.role === 'parent' ? 'child' : 'student'} />;
+  }
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -110,13 +120,17 @@ export default function AiSolverPage() {
             the same thread.
           </p>
         </div>
-        <div className="w-64">
-          <StudentSelect
-            value={selectedStudent}
-            onChange={setSelectedStudent}
-            students={STUDENTS}
-          />
-        </div>
+        {scoped.isScoped ? (
+          <ViewingLine studentId={selectedStudent} />
+        ) : (
+          <div className="w-64">
+            <StudentSelect
+              value={selectedStudent}
+              onChange={setSelectedStudent}
+              students={STUDENTS}
+            />
+          </div>
+        )}
       </div>
 
       <Panel title="Ask a question" subtitle={`For ${studentName(selectedStudent)}`}>

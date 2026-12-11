@@ -3,6 +3,7 @@ import { AlertTriangle, Repeat, Target, TrendingDown } from 'lucide-react';
 import { ERROR_TYPES, ERROR_TYPE_LABELS, STUDENTS, studentName } from '../data/index.js';
 import { useApp } from '../context/AppContext.jsx';
 import { errorProfile } from '../services/index.js';
+import { NoLinkedStudent, ViewingLine, useScopedStudent } from './roleDashboardShared.jsx';
 import { callAi, isAiErrorNotConfigured } from '../services/aiClient.js';
 import { buildMistakeAnalysisPrompt } from '../services/aiPrompts.js';
 import { buildMistakeProfileSummary } from '../components/ai/aiHelpers.js';
@@ -11,7 +12,12 @@ import AddMistakeForm from '../components/AddMistakeForm.jsx';
 import { BarRow, FilterSelect, Panel, StatCard, StudentSelect, TypeBadge } from '../components/ui.jsx';
 
 export default function ErrorProfilePage() {
-  const { mistakes, selectedStudent, setSelectedStudent, isOwnMistake, deleteMistake } = useApp();
+  const { mistakes, setSelectedStudent, isOwnMistake, deleteMistake } = useApp();
+  // Students and parents only ever see their own (or their child's)
+  // student: the picker is hidden for them and the selection is forced
+  // to the scoped id. Teachers keep the full picker.
+  const scoped = useScopedStudent();
+  const selectedStudent = scoped.effectiveStudentId;
   // The mistake being edited (null = no edit in progress); the form only
   // renders while an edit is open, so the page is unchanged otherwise.
   const [editing, setEditing] = useState(
@@ -85,6 +91,10 @@ export default function ErrorProfilePage() {
     setAiStatus('success');
   }
 
+  if (scoped.isScoped && !scoped.scopedId) {
+    return <NoLinkedStudent who={scoped.role === 'parent' ? 'child' : 'student'} />;
+  }
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -95,13 +105,17 @@ export default function ErrorProfilePage() {
             repeats.
           </p>
         </div>
-        <div className="w-64">
-          <StudentSelect
-            value={selectedStudent}
-            onChange={setSelectedStudent}
-            students={STUDENTS}
-          />
-        </div>
+        {scoped.isScoped ? (
+          <ViewingLine studentId={selectedStudent} />
+        ) : (
+          <div className="w-64">
+            <StudentSelect
+              value={selectedStudent}
+              onChange={setSelectedStudent}
+              students={STUDENTS}
+            />
+          </div>
+        )}
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

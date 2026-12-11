@@ -21,7 +21,7 @@
  * JSX (Vite only parses JSX in `.jsx` files here).
  */
 import { createElement, lazy, Suspense } from 'react';
-import { BarChart3, ClipboardList, FileText, Users } from 'lucide-react';
+import { BarChart3, ClipboardList, FileText, LayoutDashboard, Users } from 'lucide-react';
 import { useAuth } from './context/AuthContext.jsx';
 
 // Lazy: importing TEACHER_ROUTES (from App.jsx) must not pull the
@@ -30,6 +30,10 @@ const TeacherStudentsPage = lazy(() => import('./pages/TeacherStudents.jsx'));
 const TeacherTestsPage = lazy(() => import('./pages/TeacherTests.jsx'));
 const TeacherAnalyticsPage = lazy(() => import('./pages/TeacherAnalytics.jsx'));
 const TeacherStudentReportPage = lazy(() => import('./pages/TeacherStudentReport.jsx'));
+// The class-wide dashboard (the old '#/dashboard') is teacher-only
+// too: it shows every student's rows, so students and parents get
+// the teacher-only message instead. Lazy for the same reason.
+const ClassDashboardPage = lazy(() => import('./pages/Dashboard.jsx'));
 
 /** Shown when a signed-in non-teacher (or nobody) opens a teacher page. */
 export function TeacherOnlyMessage() {
@@ -124,5 +128,17 @@ export const TEACHER_ROUTES = [
     el: gated(TeacherStudentReportPage)
   }
 ];
+
+/**
+ * The class-wide dashboard, moved off '#/dashboard' (which is now the
+ * role-aware dashboard) to '#/class'. Gated like the other teacher
+ * routes: it lists every student, so it is teacher-only.
+ */
+export const CLASS_ROUTE = {
+  id: 'class',
+  label: 'Class Overview',
+  icon: LayoutDashboard,
+  el: gated(ClassDashboardPage)
+};
 
 export default TEACHER_ROUTES;

@@ -4,14 +4,24 @@ import { studentName } from '../data/index.js';
 import { useApp } from '../context/AppContext.jsx';
 import { errorProfile, fixPlan } from '../services/index.js';
 import { Panel, StatCard, StudentSelect, TypeBadge } from '../components/ui.jsx';
+import { NoLinkedStudent, ViewingLine, useScopedStudent } from './roleDashboardShared.jsx';
 
 export default function FixPlanPage() {
-  const { mistakes, students, selectedStudent, setSelectedStudent } = useApp();
+  const { mistakes, students, setSelectedStudent } = useApp();
+  // Students and parents only ever see their own (or their child's)
+  // student: the picker is hidden for them and the selection is forced
+  // to the scoped id. Teachers keep the full picker.
+  const scoped = useScopedStudent();
+  const selectedStudent = scoped.effectiveStudentId;
   const profile = useMemo(
     () => errorProfile(mistakes, selectedStudent),
     [mistakes, selectedStudent]
   );
   const plan = useMemo(() => fixPlan(profile, mistakes), [profile, mistakes]);
+
+  if (scoped.isScoped && !scoped.scopedId) {
+    return <NoLinkedStudent who={scoped.role === 'parent' ? 'child' : 'student'} />;
+  }
 
   return (
     <div className="space-y-5">
@@ -23,13 +33,17 @@ export default function FixPlanPage() {
             estimated at 70%: a fix never recovers everything.
           </p>
         </div>
-        <div className="w-64">
-          <StudentSelect
-            value={selectedStudent}
-            onChange={setSelectedStudent}
-            students={students}
-          />
-        </div>
+        {scoped.isScoped ? (
+          <ViewingLine studentId={selectedStudent} />
+        ) : (
+          <div className="w-64">
+            <StudentSelect
+              value={selectedStudent}
+              onChange={setSelectedStudent}
+              students={students}
+            />
+          </div>
+        )}
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

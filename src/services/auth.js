@@ -21,7 +21,7 @@ import { getSupabaseClient } from './supabase.js';
  * @property {string} id
  * @property {string} email
  * @property {string | null} display_name
- * @property {'teacher' | 'student'} role
+ * @property {'teacher' | 'student' | 'parent'} role
  * @property {string | null} student_id
  */
 
@@ -30,7 +30,7 @@ import { getSupabaseClient } from './supabase.js';
  * @property {string} email
  * @property {string} password
  * @property {string} displayName
- * @property {'teacher' | 'student'} role
+ * @property {'teacher' | 'student' | 'parent'} role
  */
 
 /**
@@ -86,10 +86,10 @@ export function validatePassword(password) {
 
 /**
  * @param {unknown} value
- * @returns {'teacher' | 'student' | null}
+ * @returns {'teacher' | 'student' | 'parent' | null}
  */
 export function normalizeRole(value) {
-  return value === 'teacher' || value === 'student' ? value : null;
+  return value === 'teacher' || value === 'student' || value === 'parent' ? value : null;
 }
 
 /** @param {unknown} role */
@@ -100,6 +100,11 @@ export function isTeacherRole(role) {
 /** @param {unknown} role */
 export function isStudentRole(role) {
   return role === 'student';
+}
+
+/** @param {unknown} role */
+export function isParentRole(role) {
+  return role === 'parent';
 }
 
 /**

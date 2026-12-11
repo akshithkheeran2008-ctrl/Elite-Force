@@ -28,12 +28,18 @@ import {
   validateStudyPlanInputs
 } from '../components/ai/aiHelpers.js';
 import { Panel, StudentSelect } from '../components/ui.jsx';
+import { NoLinkedStudent, ViewingLine, useScopedStudent } from './roleDashboardShared.jsx';
 import AiAnswer from '../components/ai/AiAnswer.jsx';
 
 /** @typedef {{ title: string, lines: string[] }} PlanDay */
 
 export default function AiStudyPlannerPage() {
-  const { mistakes, selectedStudent, setSelectedStudent, customSubjects } = useApp();
+  const { mistakes, setSelectedStudent, customSubjects } = useApp();
+  // Students and parents only ever plan for their own (or their
+  // child's) student: the picker is hidden for them and the selection
+  // is forced to the scoped id. Teachers keep the full picker.
+  const scoped = useScopedStudent();
+  const selectedStudent = scoped.effectiveStudentId;
   const [examDate, setExamDate] = useState('');
   const [hoursPerDay, setHoursPerDay] = useState(2);
   const [subjects, setSubjects] = useState(/** @type {string[]} */ ([SUBJECTS[0]]));
@@ -148,6 +154,10 @@ export default function AiStudyPlannerPage() {
     }
   }
 
+  if (scoped.isScoped && !scoped.scopedId) {
+    return <NoLinkedStudent who={scoped.role === 'parent' ? 'child' : 'student'} />;
+  }
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -158,13 +168,17 @@ export default function AiStudyPlannerPage() {
             {studentName(selectedStudent)}&apos;s weakest topics.
           </p>
         </div>
-        <div className="w-64">
-          <StudentSelect
-            value={selectedStudent}
-            onChange={setSelectedStudent}
-            students={STUDENTS}
-          />
-        </div>
+        {scoped.isScoped ? (
+          <ViewingLine studentId={selectedStudent} />
+        ) : (
+          <div className="w-64">
+            <StudentSelect
+              value={selectedStudent}
+              onChange={setSelectedStudent}
+              students={STUDENTS}
+            />
+          </div>
+        )}
       </div>
 
       <Panel title="Plan inputs" subtitle="Weak topics are prefilled from the student's real weakest topics — edit them freely.">

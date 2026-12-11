@@ -93,8 +93,8 @@ function AuthForm({
             />
           </label>
           <p className="text-xs text-slate-400">
-            New accounts are created as students. Teacher access is granted by a school admin — it
-            cannot be chosen at sign-up.
+            New accounts are created as students. Teacher and parent access are granted by a
+            school admin — they cannot be chosen at sign-up.
           </p>
           <p className="text-xs text-slate-400">Password must be at least 8 characters long.</p>
         </>
@@ -149,8 +149,8 @@ export default function AuthPanel() {
           password,
           displayName: sanitizeText(displayName, 80),
           // Always 'student': the signup trigger (migration 004) creates
-          // every new profile as a student, and teacher access is granted
-          // by an admin only. There is no teacher choice at sign-up.
+          // every new profile as a student, and teacher and parent access
+          // are granted by an admin only. There is no role choice at sign-up.
           role: 'student'
         });
         if (result.needsConfirmation) {
