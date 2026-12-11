@@ -1,0 +1,195 @@
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { describe, expect, it, afterEach, beforeEach } from 'vitest';
+import { AuthProvider, useAuth } from '../src/context/AuthContext.jsx';
+import {
+  clearDemoSession,
+  demoProfile,
+  demoUser,
+  hasDemoSession,
+  validateDemoLogin
+} from '../src/services/demoAuth.js';
+
+// Tell React this is a test environment so act() works without warnings.
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+let root = null;
+let container = null;
+let latest = null;
+
+function Probe() {
+  latest = useAuth();
+  return null;
+}
+
+function renderInto(node) {
+  container = document.createElement('div');
+  document.body.appendChild(container);
+  root = createRoot(container);
+  act(() => {
+    root.render(node);
+  });
+  return container;
+}
+
+beforeEach(() => {
+  clearDemoSession();
+  latest = null;
+});
+
+afterEach(() => {
+  if (root) {
+    act(() => root.unmount());
+    root = null;
+  }
+  if (container) {
+    container.remove();
+    container = null;
+  }
+  clearDemoSession();
+});
+
+describe('demo login validation', () => {
+  it('accepts username 123456789 with password 0000', () => {
+    expect(validateDemoLogin('123456789', '0000').ok).toBe(true);
+  });
+
+  it('accepts a username with surrounding spaces', () => {
+    expect(validateDemoLogin('  123456789  ', '0000').ok).toBe(true);
+  });
+
+  it('rejects a wrong password', () => {
+    const result = validateDemoLogin('123456789', '0001');
+    expect(result.ok).toBe(false);
+    expect(result.message).toContain('Wrong username or password');
+  });
+
+  it('rejects a wrong username', () => {
+    expect(validateDemoLogin('123456788', '0000').ok).toBe(false);
+  });
+
+  it('rejects empty and non-string input', () => {
+    expect(validateDemoLogin('', '').ok).toBe(false);
+    expect(validateDemoLogin(null, '0000').ok).toBe(false);
+    expect(validateDemoLogin('123456789', 0).ok).toBe(false);
+  });
+
+  it('does not trim the password', () => {
+    expect(validateDemoLogin('123456789', ' 0000').ok).toBe(false);
+    expect(validateDemoLogin('123456789', '0000 ').ok).toBe(false);
+  });
+});
+
+describe('demo user and profile', () => {
+  it('is always a student, never a teacher', () => {
+    expect(demoUser().email).toBe('123456789');
+    expect(demoProfile().role).toBe('student');
+    expect(demoProfile().id).toBe('demo-user');
+  });
+});
+
+describe('demo login through AuthProvider', () => {
+  it('signs in as a student and never as a teacher', async () => {
+    renderInto(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>
+    );
+    expect(latest.user).toBe(null);
+    await act(async () => {
+      await latest.signInDemo('123456789', '0000');
+    });
+    expect(latest.user?.email).toBe('123456789');
+    expect(latest.role).toBe('student');
+    expect(latest.isStudent).toBe(true);
+    expect(latest.isTeacher).toBe(false);
+    expect(hasDemoSession()).toBe(true);
+  });
+
+  it('rejects wrong credentials without signing in', async () => {
+    renderInto(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>
+    );
+    await expect(
+      act(async () => {
+        await latest.signInDemo('123456789', '9999');
+      })
+    ).rejects.toThrow('Wrong username or password');
+    expect(latest.user).toBe(null);
+    expect(hasDemoSession()).toBe(false);
+  });
+
+  it('restores the demo session on a fresh mount', async () => {
+    renderInto(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>
+    );
+    await act(async () => {
+      await latest.signInDemo('123456789', '0000');
+    });
+    expect(latest.user?.email).toBe('123456789');
+    // Remount: a new provider reads the saved session.
+    act(() => root.unmount());
+    renderInto(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>
+    );
+    expect(latest.user?.email).toBe('123456789');
+    expect(latest.role).toBe('student');
+  });
+
+  it('signs out and clears the saved session', async () => {
+    renderInto(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>
+    );
+    await act(async () => {
+      await latest.signInDemo('123456789', '0000');
+    });
+    expect(hasDemoSession()).toBe(true);
+    await act(async () => {
+      await latest.signOut();
+    });
+    expect(latest.user).toBe(null);
+    expect(hasDemoSession()).toBe(false);
+  });
+});
+
+describe('demo login and teacher pages', () => {
+  it('signed-in demo student gets the teacher-only message', async () => {
+    const { TeacherGate } = await import('../src/teacherRoutes.js');
+    renderInto(
+      <AuthProvider>
+        <TeacherGate>
+          <p>Teacher content</p>
+        </TeacherGate>
+        <Probe />
+      </AuthProvider>
+    );
+    expect(container.textContent).toContain('Teacher content');
+    await act(async () => {
+      await latest.signInDemo('123456789', '0000');
+    });
+    expect(container.textContent).toContain('Teacher-only page');
+    expect(container.textContent).not.toContain('Teacher content');
+  });
+
+  it('signed-out demo visitor still sees the demo teacher view', async () => {
+    const { TeacherGate } = await import('../src/teacherRoutes.js');
+    renderInto(
+      <AuthProvider>
+        <TeacherGate>
+          <p>Teacher content</p>
+        </TeacherGate>
+        <Probe />
+      </AuthProvider>
+    );
+    expect(container.textContent).toContain('Teacher content');
+    expect(latest.user).toBe(null);
+  });
+});

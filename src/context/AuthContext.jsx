@@ -3,8 +3,9 @@
  *
  * Separate from AppContext on purpose: AppContext owns the mistake log,
  * this one owns the signed-in user and their profile row. In demo mode
- * (no Supabase config) there is no session at all — `user` stays null,
- * `loading` is false immediately, and nothing async runs.
+ * (no Supabase config) there is no Supabase session — instead the demo
+ * login (`123456789` / `0000`, student only) creates a local session
+ * that survives refresh via localStorage.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
@@ -15,6 +16,14 @@ import {
   signOut as authSignOut,
   signUp as authSignUp
 } from '../services/auth.js';
+import {
+  clearDemoSession,
+  demoProfile,
+  demoUser,
+  hasDemoSession,
+  saveDemoSession,
+  validateDemoLogin
+} from '../services/demoAuth.js';
 import { isConfigured } from '../services/supabase.js';
 
 /**
@@ -29,6 +38,7 @@ import { isConfigured } from '../services/supabase.js';
  * @property {boolean} configured
  * @property {(input: import('../services/auth.js').SignUpInput) => Promise<import('../services/auth.js').AuthResult>} signUp
  * @property {(email: string, password: string) => Promise<import('../services/auth.js').AuthResult>} signIn
+ * @property {(username: string, password: string) => Promise<import('../services/auth.js').AuthResult>} signInDemo
  * @property {() => Promise<void>} signOut
  */
 
@@ -46,6 +56,16 @@ export function AuthProvider({ children }) {
   );
   const [loading, setLoading] = useState(() => isConfigured());
   const [error, setError] = useState(/** @type {string | null} */ (null));
+
+  // Demo mode: restore the demo login across refreshes. There is no
+  // Supabase session to load, so the saved demo session is the session.
+  useEffect(() => {
+    if (configured) return;
+    if (hasDemoSession()) {
+      setUser(demoUser());
+      setProfile(demoProfile());
+    }
+  }, [configured]);
 
   useEffect(() => {
     if (!configured) return undefined;
@@ -116,6 +136,12 @@ export function AuthProvider({ children }) {
   const signOut = useCallback(async () => {
     setError(null);
     try {
+      if (user?.id === 'demo-user') {
+        clearDemoSession();
+        setUser(null);
+        setProfile(null);
+        return;
+      }
       await authSignOut();
       setUser(null);
       setProfile(null);
@@ -123,6 +149,23 @@ export function AuthProvider({ children }) {
       setError(err instanceof Error ? err.message : 'Sign-out failed.');
       throw err;
     }
+  }, [user]);
+
+  /**
+   * Demo login (no Supabase needed). Always a student, never a teacher.
+   * @param {string} username
+   * @param {string} password
+   * @returns {Promise<import('../services/auth.js').AuthResult>}
+   */
+  const signInDemo = useCallback(async (username, password) => {
+    setError(null);
+    const check = validateDemoLogin(username, password);
+    if (!check.ok) throw new Error(check.message);
+    const nextUser = demoUser();
+    saveDemoSession();
+    setUser(nextUser);
+    setProfile(demoProfile());
+    return { user: nextUser, needsConfirmation: false };
   }, []);
 
   const value = useMemo(
@@ -137,9 +180,10 @@ export function AuthProvider({ children }) {
       configured,
       signUp,
       signIn,
-      signOut
+      signOut,
+      signInDemo
     }),
-    [user, profile, loading, error, configured, signUp, signIn, signOut]
+    [user, profile, loading, error, configured, signUp, signIn, signOut, signInDemo]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -122,9 +122,12 @@ from the live mistake log:
 - **Student Report** — one student's profile, fix plan, per-type
   simulations and class comparison.
 
-Access rule: in **demo mode** there is no signed-in user, so the pages
-render for the demo teacher with the seeded class and a visible "Demo
-mode — teacher view of seeded class" note. In **connected mode** only a
+Access rule: in **demo mode** nobody signed in sees the pages as the
+demo teacher with the seeded class and a visible "Demo mode — teacher
+view of seeded class" note. Signing in with the demo login
+(username `123456789`, password `0000`) signs in as a **student**,
+so teacher pages then show the "Teacher-only page" message — the demo
+login never grants teacher access. In **connected mode** only a
 signed-in user whose profile role is `teacher` sees them; anyone else
 (a student, or nobody signed in) gets a "Teacher-only page" message.
 New accounts are always created as students — teacher access is granted

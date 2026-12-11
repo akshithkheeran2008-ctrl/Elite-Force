@@ -9,6 +9,7 @@
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { isValidEmail, sanitizeText, validatePassword } from '../services/auth.js';
+import { DEMO_PASSWORD, DEMO_USERNAME } from '../services/demoAuth.js';
 import { Panel } from './ui.jsx';
 
 const INPUT = 'glass-input w-full rounded-lg px-3 py-2 text-sm text-slate-100 outline-none';
@@ -117,7 +118,8 @@ function AuthForm({
 }
 
 export default function AuthPanel() {
-  const { user, profile, role, loading, error, configured, signUp, signIn, signOut } = useAuth();
+  const { user, profile, role, loading, error, configured, signUp, signIn, signInDemo, signOut } =
+    useAuth();
   const [mode, setMode] = useState(/** @type {'signin' | 'signup'} */ ('signin'));
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -212,6 +214,8 @@ export default function AuthPanel() {
           </button>
           {formError ? <p className="text-sm text-rose-300">{formError}</p> : null}
         </div>
+      ) : !configured ? (
+        <DemoLoginForm signInDemo={signInDemo} busy={busy} onBusy={setBusy} />
       ) : (
         <AuthForm
           configured={configured}
@@ -235,5 +239,75 @@ export default function AuthPanel() {
         />
       )}
     </Panel>
+  );
+}
+
+/**
+ * Demo login form, shown only when Supabase is not configured.
+ * Signs in as a student — never a teacher. The demo credentials are
+ * shown on the form itself so anyone can try the app.
+ * @param {Object} props
+ * @param {(username: string, password: string) => Promise<unknown>} props.signInDemo
+ * @param {boolean} props.busy
+ * @param {(value: boolean) => void} props.onBusy
+ */
+function DemoLoginForm({ signInDemo, busy, onBusy }) {
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [formError, setFormError] = useState('');
+
+  async function submit(e) {
+    e.preventDefault();
+    setFormError('');
+    onBusy(true);
+    try {
+      await signInDemo(username, password);
+      setPassword('');
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Could not sign you in.');
+    } finally {
+      onBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-3">
+      <p className="text-xs leading-relaxed text-slate-400">
+        Demo login — no Supabase project needed. Sign in as a student to try the app.
+      </p>
+      <label className={LABEL}>
+        Username
+        <input
+          className={INPUT}
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
+          disabled={busy}
+          placeholder={DEMO_USERNAME}
+          autoComplete="username"
+          required
+        />
+      </label>
+      <label className={LABEL}>
+        Password
+        <input
+          className={INPUT}
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          disabled={busy}
+          placeholder={DEMO_PASSWORD}
+          autoComplete="current-password"
+          required
+        />
+      </label>
+      <button type="submit" className="btn btn-cyan w-full" disabled={busy}>
+        {busy ? 'Please wait…' : 'Sign in (demo)'}
+      </button>
+      <p className="text-xs text-slate-400">
+        Demo credentials — username <span className="text-slate-200">{DEMO_USERNAME}</span>,
+        password <span className="text-slate-200">{DEMO_PASSWORD}</span>. Student access only.
+      </p>
+      {formError ? <p className="text-sm text-rose-300">{formError}</p> : null}
+    </form>
   );
 }
