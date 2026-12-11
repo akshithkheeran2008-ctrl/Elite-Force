@@ -20,8 +20,8 @@
  *     available hours.
  *
  * These builders run in the browser and contain no secrets. The
- * built prompt is sent to the same-origin `/api/gemini` endpoint
- * (see aiClient.js), never to Google directly.
+ * built prompt is sent to the same-origin `/api/nvidia` endpoint
+ * (see aiClient.js), never to NVIDIA directly.
  */
 
 /**

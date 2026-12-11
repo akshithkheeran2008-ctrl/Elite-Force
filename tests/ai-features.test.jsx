@@ -72,7 +72,7 @@ function jsonResponse(status, body) {
 
 /** @param {string} [text] */
 function aiSuccess(text = '## Answer\nThe answer is 4.\n\n## Steps\nStep one.\n\n## Check yourself\nTry another.') {
-  return jsonResponse(200, { ok: true, text, model: 'gemini-3.8-flash' });
+  return jsonResponse(200, { ok: true, text, model: 'nvidia/nemotron-3.5-lightning-30b-a3b' });
 }
 
 function aiNotConfigured() {

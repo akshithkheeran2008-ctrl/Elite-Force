@@ -13,7 +13,7 @@ import { MessagesSquare } from 'lucide-react';
 import { STUDENTS, studentName } from '../data/index.js';
 import { useApp } from '../context/AppContext.jsx';
 import { errorProfile } from '../services/index.js';
-import { callGemini, isAiErrorNotConfigured } from '../services/aiClient.js';
+import { callAi, isAiErrorNotConfigured } from '../services/aiClient.js';
 import { buildTutorPrompt } from '../services/aiPrompts.js';
 import { buildTutorHistorySummary } from '../components/ai/aiHelpers.js';
 import { Panel, StudentSelect } from '../components/ui.jsx';
@@ -63,7 +63,7 @@ export default function AiTutorPage() {
     setStatus('loading');
     setError('');
     setNotConfigured(false);
-    const result = await callGemini({ task: 'tutor', input: prompt });
+    const result = await callAi({ task: 'tutor', input: prompt });
     if (!result.ok) {
       setStatus('error');
       setError(result.error);

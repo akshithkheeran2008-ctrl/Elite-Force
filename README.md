@@ -10,7 +10,7 @@ repeating error, and fix the top one first. Built for the problem statement
 > 165 logged mistakes — generated deterministically from a seed, so every
 > number in the app recomputes from the same log. No real students, no real
 > marks. Without any setup the app runs in **demo mode** entirely in the
-> browser; with a Supabase project and a Gemini key (see
+> browser; with a Supabase project and a NVIDIA key (see
 > [Setup](#setup-connected-mode) below) the same app persists real data and
 > answers AI questions through a server-only function.
 
@@ -79,12 +79,12 @@ npm run test:e2e   # Playwright (Chromium); builds + serves the production build
 
 ## AI surfaces
 
-Four Gemini-powered surfaces, all labelled **AI-generated** with the model
+Four NVIDIA Nemotron-powered surfaces, all labelled **AI-generated** with the model
 name and the sentence "Check this against your numbers — the AI can be
 wrong." The engine still computes every number, classification and fix
 plan; the AI only explains, narrates or sequences them, and never
 overwrites a number. The browser sends `{ task, inputs }` JSON to the
-same-origin `/api/gemini` endpoint and never sends a prompt string or an
+same-origin `/api/nvidia` endpoint and never sends a prompt string or an
 API key — the key lives server-side only (see
 [Setup](#setup-connected-mode)).
 
@@ -100,7 +100,7 @@ API key — the key lives server-side only (see
   the student's mistakes and ask the AI why it happened and how to fix
   it, shown next to the engine's verified verdict.
 
-Without a Gemini key every AI surface shows an honest **"AI is not set up
+Without a NVIDIA key every AI surface shows an honest **"AI is not set up
 yet"** state with no dead button and no fake answer. The deterministic
 **Elite Force Assistant** chatbot (below) never needed a key and is
 unaffected.
@@ -151,10 +151,10 @@ then redeploy (Vite bakes `VITE_*` vars in at build time):
 ```env
 VITE_SUPABASE_URL=https://YOUR-PROJECT.supabase.co
 VITE_SUPABASE_ANON_KEY=YOUR-ANON-KEY
-GEMINI_API_KEY=YOUR-GEMINI-KEY
+NVIDIA_API_KEY=YOUR-GEMINI-KEY
 ```
 
-`GEMINI_API_KEY` is server-only: it is read by `api/gemini.js` from
+`NVIDIA_API_KEY` is server-only: it is read by `api/nvidia.js` from
 `process.env`, never has a `VITE_` prefix, and never appears in frontend
 code. The service-role key is never used by this app and must never be
 put anywhere in it.
@@ -163,12 +163,12 @@ put anywhere in it.
 
 The app is deployed on Vercel at
 [eliteforce-three.vercel.app/#/dashboard](https://eliteforce-three.vercel.app/#/dashboard).
-`api/gemini.js` is a Vercel serverless function: it runs on Vercel, not
+`api/nvidia.js` is a Vercel serverless function: it runs on Vercel, not
 under plain `vite dev`, so local AI testing needs `vercel dev` or a
 mocked `fetch` (the unit tests use a stubbed fetch; the E2E spec answers
-`/api/gemini` with the real function's documented 503
+`/api/nvidia` with the real function's documented 503
 `AI_NOT_CONFIGURED` body). The same handler ships as a Netlify function
-in `netlify/functions/gemini.js` if the deploy target ever changes.
+in `netlify/functions/nvidia.js` if the deploy target ever changes.
 
 ## Dataset
 
@@ -203,9 +203,9 @@ src/
                        students, tests, assignments, custom taxonomy)
     teacher.js         teacher dashboard services (students, tests,
                        assignments, class aggregates, student report)
-    aiPrompts.js       versioned Gemini prompt builders (server composes
+    aiPrompts.js       versioned NVIDIA prompt builders (server composes
                        prompts; the browser sends only { task, inputs })
-    aiClient.js        same-origin /api/gemini client + AIError
+    aiClient.js        same-origin /api/nvidia client + AIError
     aiStore.js         AI interaction logging (truncated input summaries)
     studyPlans.js      study-plan persistence (demo memory / Supabase)
   context/AppContext.jsx   client state: mistakes + audit log + add/edit/
@@ -220,8 +220,8 @@ src/
                        TeacherAnalytics, TeacherStudentReport
                        (hash routing, #/dashboard …)
   teacherRoutes.js     TEACHER_ROUTES + TeacherGate (teacher-only pages)
-api/gemini.js          Vercel serverless Gemini proxy (GEMINI_API_KEY
-                       server-only; netlify/functions/gemini.js is the
+api/nvidia.js          Vercel serverless NVIDIA Nemotron proxy (NVIDIA_API_KEY
+                       server-only; netlify/functions/nvidia.js is the
                        Netlify adapter for the same handler)
 supabase/migrations/   001_init.sql, 002_ai_interactions.sql,
                        003_custom_taxonomy.sql, 004_role_hardening.sql,
@@ -254,8 +254,8 @@ Playwright. Dark audit-page theme (stat cards, sidebar, glass panels, mono
 data font), same family as AURA / MediStock. In demo mode the whole demo
 runs from the seeded log in the browser; with setup, Supabase (Postgres +
 Auth, migrations `001`–`005`) persists real records and the Vercel
-serverless function `api/gemini.js` answers AI requests with a server-only
-Gemini key — see [Setup](#setup-connected-mode).
+serverless function `api/nvidia.js` answers AI requests with a server-only
+NVIDIA key — see [Setup](#setup-connected-mode).
 
 ## Remaining
 

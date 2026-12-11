@@ -3,7 +3,7 @@
 Written 2026-12-11. This is the implementation plan for turning the
 Phase 1 Elite Force app (Supabase-backed demo with a deterministic engine)
 into the AI-assisted product in the transformation brief: real user input,
-four Gemini-powered AI surfaces, performance intelligence on real data, a
+four NVIDIA Nemotron-powered AI surfaces, performance intelligence on real data, a
 teacher dashboard, and hardened database security — without breaking the
 engine, the audit trail, the deterministic chatbot, or demo mode.
 
@@ -24,7 +24,7 @@ Conventions used throughout:
 
 - **Engine** = `src/services/` deterministic code (classify, profile,
   fixPlan, compare, simulate, audit, chatbot). Engine numbers are facts.
-- **AI output** = text from Gemini via the server function. AI output is
+- **AI output** = text from NVIDIA Nemotron via the server function. AI output is
   commentary on engine facts, never a replacement for them.
 - **Demo mode** = no Supabase config. The seeded dataset runs entirely in
   the browser, exactly as today.
@@ -58,13 +58,13 @@ Conventions used throughout:
 
 ### 1.2 What does NOT exist yet (checked 2026-12-11)
 
-- No `api/` directory, no `api/gemini.js`, no `src/services/aiPrompts.js`,
+- No `api/` directory, no `api/nvidia.js`, no `src/services/aiPrompts.js`,
   no `src/services/aiClient.js`, no `supabase/migrations/002_*`. Any
   parallel work creating those files is new work against this plan, not
   work this plan can verify — the file lists in §5 are the target state.
 - No edit/delete for mistakes. No custom subjects/topics. No student or
   test management UI. No teacher pages. No student dashboard/goals.
-- No AI anywhere in the app. No Gemini key in the repo, in `.env.example`,
+- No AI anywhere in the app. No NVIDIA key in the repo, in `.env.example`,
   or in any deployment config this checkout can see.
 - No Error Boundary (`src/main.jsx` mounts `<App />` bare — finding A5).
 - No server-side audit anchoring (finding A1, remainder). The audit chain
@@ -94,12 +94,12 @@ Other drift from the old plan's assumptions:
 
 - The old plan's Phase 2 said "AI insights on the Fix Plan page" via a
   Supabase Edge Function *or* a Netlify/Vercel function. The
-  transformation target is **`api/gemini.js` (Vercel Serverless Function)**,
-  following the AURA pattern (AURA ships both `api/gemini.js` and
-  `netlify/functions/gemini.js`). The live site is Vercel, so `api/` is
+  transformation target is **`api/nvidia.js` (Vercel Serverless Function)**,
+  following the AURA pattern (AURA ships both `api/nvidia.js` and
+  `netlify/functions/nvidia.js`). The live site is Vercel, so `api/` is
   the right first target. If the deploy target ever changes to Netlify,
-  the same handler moves to `netlify/functions/gemini.js`; the browser
-  client (`aiClient.js`) must not care which host serves `/api/gemini`.
+  the same handler moves to `netlify/functions/nvidia.js`; the browser
+  client (`aiClient.js`) must not care which host serves `/api/nvidia`.
 - The old plan's Phases 3–5 (teacher portal, student experience with
   goals/streaks/badges, PDF reports/score predictions) are **superseded**
   by §5 of this plan, except where this plan explicitly carries an item
@@ -155,23 +155,24 @@ still need Blocker 2 as well — a Supabase project alone enables no AI.
 must never appear in the app, in `.env`, in chat, or in any file. If a
 later phase needs it server-side, that is a separate, explicit decision.
 
-### Blocker 2 — No Gemini API key (blocks all four AI surfaces)
+### Blocker 2 — No NVIDIA Nemotron API key (blocks all four AI surfaces)
 
 **What Akshith must do:**
 
-1. Create a key at https://aistudio.google.com/apikey (Google AI Studio,
-   free tier). No billing change is part of this plan.
-2. Set it as the server-side secret `GEMINI_API_KEY` in Vercel →
+1. Create a key at https://build.nvidia.com/ (sign in with NVIDIA,
+   open any NIM model page → **Get API Key**). It starts with `nvapi-`.
+   No billing change is part of this plan.
+2. Set it as the server-side secret `NVIDIA_API_KEY` in Vercel →
    Project Settings → Environment Variables (Production + Preview),
    then redeploy. For local development it lives in `.env.local` (never
-   committed) and is read by `api/gemini.js` from `process.env` — it is
+   committed) and is read by `api/nvidia.js` from `process.env` — it is
    **never** a `VITE_*` variable, because `VITE_*` vars are baked into
    the browser bundle.
 3. No key is needed for local unit tests: they run against fixtures and
    a stubbed `fetch` (§9).
 
 **What degrades honestly without it:** every AI surface renders a
-clear disabled state — "AI insight needs a Gemini key — your teacher or
+clear disabled state — "AI insight needs a NVIDIA key — your teacher or
 admin sets it up in the deployment" — with no dead button and no fake
 answer. Two surfaces have a deterministic fallback that is **labelled
 as such, never as AI output** (§5.9): the mistake analyzer falls back
@@ -182,7 +183,7 @@ only. The deterministic chatbot is unaffected — it never needed a key.
 No AI call is ever attempted without a key, and no error toast is shown
 for a missing key; the UI explains the state instead.
 
-**Cost/latency note:** model is `gemini-3.8-flash` (gemini-2.0-flash was retired by Google — generateContent now returns 404 for it).
+**Cost/latency note:** model is `nvidia/nemotron-3.5-lightning-30b-a3b` via NVIDIA NIM (switched from Google Gemini on 2026-12-11 — Gemini's free tier capped at 20 requests and gemini-2.0-flash was retired).
 Prompts are capped (profile aggregates + at most 10 recent mistakes;
 solver/tutor inputs capped by length in `aiClient.js`). The function
 rate-limits per user (20 calls/hour, best-effort in-memory counter in
@@ -202,7 +203,7 @@ These are non-negotiable; a feature that breaks one is not done.
    narrate, or sequence them. It may never compute, correct, or
    overwrite a number, a classification, or an audit entry.
 2. **Prompt-as-data.** The browser sends `{ task, inputs }` JSON to
-   `/api/gemini` and never sends a prompt string. The server composes
+   `/api/nvidia` and never sends a prompt string. The server composes
    the prompt from versioned builders in `src/services/aiPrompts.js`
    (shared by the function and the tests). User text (`detail`,
    question text, tutor messages) travels as a **data field** inside
@@ -215,11 +216,11 @@ These are non-negotiable; a feature that breaks one is not done.
    label, because they are not AI.
 4. **Demo mode keeps working.** Every new page, component, and service
    must render and behave correctly with no Supabase config and no
-   Gemini key. AI surfaces show their disabled state; CRUD works
+   NVIDIA key. AI surfaces show their disabled state; CRUD works
    in-memory exactly like today's `addMistake`.
 5. **No new heavy dependency without a lazy-load plan.** §8. The AI
    work needs no new runtime dependency at all (plain `fetch`, no
-   Gemini SDK in the browser or the function).
+   NVIDIA Nemotron SDK in the browser or the function).
 6. **RLS on every new table, no client-side security.** If a rule is
    only enforced in React, it does not exist. Every new table gets RLS
    + policies in migration 002, tested as both roles (§9).

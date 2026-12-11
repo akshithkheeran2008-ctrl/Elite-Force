@@ -11,7 +11,7 @@ import { useMemo, useState } from 'react';
 import { HelpCircle } from 'lucide-react';
 import { SUBJECTS, STUDENTS, studentName } from '../data/index.js';
 import { useApp } from '../context/AppContext.jsx';
-import { callGemini, isAiErrorNotConfigured } from '../services/aiClient.js';
+import { callAi, isAiErrorNotConfigured } from '../services/aiClient.js';
 import { AI_DIFFICULTIES, buildQuestionSolvePrompt } from '../services/aiPrompts.js';
 import { saveAiInteraction } from '../services/aiStore.js';
 import { getSession } from '../services/auth.js';
@@ -55,7 +55,7 @@ export default function AiSolverPage() {
     setStatus('loading');
     setError('');
     setNotConfigured(false);
-    const result = await callGemini({ task: 'question-solve', input: prompt });
+    const result = await callAi({ task: 'question-solve', input: prompt });
     if (!result.ok) {
       setStatus('error');
       setError(result.error);

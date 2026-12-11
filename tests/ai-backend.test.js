@@ -7,7 +7,7 @@ import handler, {
   handleAiRequest,
   sanitizeInput,
   validateAiRequest
-} from '../api/gemini.js';
+} from '../api/nvidia.js';
 import {
   buildMistakeAnalysisPrompt,
   buildQuestionSolvePrompt,
@@ -17,7 +17,7 @@ import {
   NO_HISTORY_TEXT,
   USER_INPUT_DELIMITER
 } from '../src/services/aiPrompts.js';
-import { AIError, callGemini, isAiErrorNotConfigured } from '../src/services/aiClient.js';
+import { AIError, callAi, isAiErrorNotConfigured } from '../src/services/aiClient.js';
 import {
   buildAiInteractionRow,
   saveAiInteraction,
@@ -35,16 +35,16 @@ function jsonResponse(status, body) {
 }
 
 /** @param {string} [text] */
-function geminiSuccess(text = 'AI answer here') {
+function nvidiaSuccess(text = 'AI answer here') {
   return jsonResponse(200, {
-    candidates: [{ content: { parts: [{ text }] } }],
-    usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 20, totalTokenCount: 30 }
+    choices: [{ message: { content: text } }],
+    usage: { prompt_tokens: 10, completion_tokens: 20, total_tokens: 30 }
   });
 }
 
-/** Server-shaped success body, as /api/gemini returns it to the browser. @param {string} [text] */
+/** Server-shaped success body, as /api/nvidia returns it to the browser. @param {string} [text] */
 function serverSuccess(text = 'AI answer here') {
-  return jsonResponse(200, { ok: true, text, model: 'gemini-3.8-flash' });
+  return jsonResponse(200, { ok: true, text, model: 'nvidia/nemotron-3.5-lightning-30b-a3b' });
 }
 
 /** Never wait on a retry backoff in tests. */
@@ -119,10 +119,7 @@ describe('handleAiRequest (serverless core)', () => {
   });
 
   it('returns 405 for non-POST methods', async () => {
-    const result = await handleAiRequest(
-      { method: 'GET', body: {} },
-      { apiKey: TEST_KEY }
-    );
+    const result = await handleAiRequest({ method: 'GET', body: {} }, { apiKey: TEST_KEY });
     expect(result.status).toBe(405);
     expect(result.json.code).toBe('METHOD_NOT_ALLOWED');
   });
@@ -143,7 +140,7 @@ describe('handleAiRequest (serverless core)', () => {
   });
 
   it('accepts a raw JSON string body', async () => {
-    const fetchImpl = vi.fn(async () => geminiSuccess('from string body'));
+    const fetchImpl = vi.fn(async () => nvidiaSuccess('from string body'));
     const result = await handleAiRequest(
       { method: 'POST', body: JSON.stringify({ task: 'tutor', input: 'hi' }) },
       { apiKey: TEST_KEY, fetchImpl, sleepImpl: noSleep }
@@ -151,53 +148,78 @@ describe('handleAiRequest (serverless core)', () => {
     expect(result.status).toBe(200);
     expect(result.json.ok).toBe(true);
     expect(result.json.text).toBe('from string body');
-    expect(result.json.model).toBe('gemini-3.8-flash');
-    expect(result.json.usage).toEqual(
-      expect.objectContaining({ totalTokenCount: 30 })
-    );
+    expect(result.json.model).toBe('nvidia/nemotron-3.5-lightning-30b-a3b');
+    expect(result.json.usage).toEqual(expect.objectContaining({ total_tokens: 30 }));
   });
 
   it('returns structured success and never echoes the key', async () => {
-    const fetchImpl = vi.fn(async () => geminiSuccess('  trimmed answer  '));
+    const fetchImpl = vi.fn(async () => nvidiaSuccess('  trimmed answer  '));
     const result = await handleAiRequest(
       { method: 'POST', body: { task: 'question-solve', input: '2+2?' } },
       { apiKey: TEST_KEY, fetchImpl, sleepImpl: noSleep }
     );
     expect(result.status).toBe(200);
-    expect(result.json).toEqual({ ok: true, text: 'trimmed answer', model: 'gemini-3.8-flash', usage: expect.any(Object) });
+    expect(result.json).toEqual({
+      ok: true,
+      text: 'trimmed answer',
+      model: 'nvidia/nemotron-3.5-lightning-30b-a3b',
+      usage: expect.any(Object)
+    });
     expect(JSON.stringify(result.json)).not.toContain('KEYMARKER');
   });
 
-  it('uses GEMINI_MODEL when it is a plain model id, else the default', async () => {
-    const seenUrls = [];
-    const fetchImpl = vi.fn(async (url) => {
-      seenUrls.push(String(url));
-      return geminiSuccess();
+  it('uses NVIDIA_MODEL when it is a valid model id, else the default', async () => {
+    // The model travels in the JSON body (never in a URL), so the
+    // test reads it back out of the request body.
+    const seenModels = [];
+    const fetchImpl = vi.fn(async (_url, options) => {
+      seenModels.push(JSON.parse(String(options?.body ?? '{}')).model);
+      return nvidiaSuccess();
     });
     await handleAiRequest(
       { method: 'POST', body: { task: 'tutor', input: 'hi' } },
-      { apiKey: TEST_KEY, model: 'gemini-2.5-flash', fetchImpl, sleepImpl: noSleep }
+      { apiKey: TEST_KEY, model: 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning', fetchImpl, sleepImpl: noSleep }
     );
-    expect(seenUrls[0]).toContain('gemini-2.5-flash');
+    expect(seenModels[0]).toBe('nvidia/nemotron-3-nano-omni-30b-a3b-reasoning');
     await handleAiRequest(
       { method: 'POST', body: { task: 'tutor', input: 'hi' } },
       { apiKey: TEST_KEY, model: 'bad model!!/x?y=1', fetchImpl, sleepImpl: noSleep }
     );
-    expect(seenUrls[1]).toContain('gemini-3.8-flash');
+    expect(seenModels[1]).toBe('nvidia/nemotron-3.5-lightning-30b-a3b');
   });
 
-  it('retries once on 429 then succeeds', async () => {
+  it('does not retry on 429 — a rate limit must not burn more quota', async () => {
     const fetchImpl = vi
       .fn()
       .mockResolvedValueOnce(jsonResponse(429, { error: 'slow down' }))
-      .mockResolvedValueOnce(geminiSuccess('after retry'));
+      .mockResolvedValueOnce(nvidiaSuccess('after retry'));
     const result = await handleAiRequest(
       { method: 'POST', body: { task: 'tutor', input: 'hi' } },
       { apiKey: TEST_KEY, fetchImpl, sleepImpl: noSleep }
     );
-    expect(fetchImpl).toHaveBeenCalledTimes(2);
-    expect(result.status).toBe(200);
-    expect(result.json.text).toBe('after retry');
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(result.status).toBe(429);
+    expect(result.json.code).toBe('RATE_LIMITED');
+  });
+
+  it('maps a quota 429 to QUOTA_EXCEEDED without retrying', async () => {
+    const fetchImpl = vi.fn(async () =>
+      jsonResponse(429, {
+        error: {
+          code: 429,
+          message: 'You exceeded your current quota for this model. Please check your plan and billing details.',
+          status: 'RESOURCE_EXHAUSTED'
+        }
+      })
+    );
+    const result = await handleAiRequest(
+      { method: 'POST', body: { task: 'tutor', input: 'hi' } },
+      { apiKey: TEST_KEY, fetchImpl, sleepImpl: noSleep }
+    );
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(result.status).toBe(429);
+    expect(result.json.code).toBe('QUOTA_EXCEEDED');
+    expect(result.json.error).toContain('free limit');
   });
 
   it('does not retry a 400, and maps it to UPSTREAM_ERROR', async () => {
@@ -254,11 +276,11 @@ describe('handleAiRequest (serverless core)', () => {
 
 describe('Vercel default handler adapter', () => {
   it('reads the key from process.env and answers through req/res', async () => {
-    const previous = process.env.GEMINI_API_KEY;
-    process.env.GEMINI_API_KEY = TEST_KEY;
+    const previous = process.env.NVIDIA_API_KEY;
+    process.env.NVIDIA_API_KEY = TEST_KEY;
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => geminiSuccess('via adapter'))
+      vi.fn(async () => nvidiaSuccess('via adapter'))
     );
     try {
       const res = {
@@ -275,12 +297,10 @@ describe('Vercel default handler adapter', () => {
       };
       await handler({ method: 'POST', body: { task: 'tutor', input: 'hi' } }, res);
       expect(res.statusCode).toBe(200);
-      expect(res.body).toEqual(
-        expect.objectContaining({ ok: true, text: 'via adapter' })
-      );
+      expect(res.body).toEqual(expect.objectContaining({ ok: true, text: 'via adapter' }));
     } finally {
-      if (previous === undefined) delete process.env.GEMINI_API_KEY;
-      else process.env.GEMINI_API_KEY = previous;
+      if (previous === undefined) delete process.env.NVIDIA_API_KEY;
+      else process.env.NVIDIA_API_KEY = previous;
     }
   });
 });
@@ -414,18 +434,18 @@ describe('aiPrompts builders', () => {
   });
 });
 
-describe('aiClient callGemini', () => {
-  it('returns the text on success and calls only /api/gemini', async () => {
+describe('aiClient callAi', () => {
+  it('returns the text on success and calls only /api/nvidia', async () => {
     const fetchImpl = vi.fn(async (url, options) => {
-      expect(url).toBe('/api/gemini');
+      expect(url).toBe('/api/nvidia');
       expect(options.method).toBe('POST');
       expect(JSON.parse(options.body)).toEqual({ task: 'tutor', input: 'hello' });
       return serverSuccess('hello back');
     });
-    const result = await callGemini({ task: 'tutor', input: 'hello', fetchImpl });
+    const result = await callAi({ task: 'tutor', input: 'hello', fetchImpl });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     expect(result).toEqual(
-      expect.objectContaining({ ok: true, text: 'hello back', model: 'gemini-3.8-flash' })
+      expect.objectContaining({ ok: true, text: 'hello back', model: 'nvidia/nemotron-3.5-lightning-30b-a3b' })
     );
   });
 
@@ -433,7 +453,7 @@ describe('aiClient callGemini', () => {
     const fetchImpl = vi.fn(async () =>
       jsonResponse(503, { ok: false, error: 'AI_NOT_CONFIGURED', code: 'AI_NOT_CONFIGURED' })
     );
-    const result = await callGemini({ task: 'tutor', input: 'hello', fetchImpl });
+    const result = await callAi({ task: 'tutor', input: 'hello', fetchImpl });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     expect(result.ok).toBe(false);
     if (!result.ok) {
@@ -445,19 +465,33 @@ describe('aiClient callGemini', () => {
     expect(isAiErrorNotConfigured(null)).toBe(false);
   });
 
-  it('retries once on 429 then succeeds', async () => {
+  it('does not retry on 429 — a rate limit must not burn more quota', async () => {
     const fetchImpl = vi
       .fn()
       .mockResolvedValueOnce(jsonResponse(429, { code: 'RATE_LIMITED' }))
       .mockResolvedValueOnce(serverSuccess('after retry'));
-    const result = await callGemini({
+    const result = await callAi({
       task: 'tutor',
       input: 'hello',
       fetchImpl,
       backoffMs: 1
     });
-    expect(fetchImpl).toHaveBeenCalledTimes(2);
-    expect(result).toEqual(expect.objectContaining({ ok: true, text: 'after retry' }));
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(result).toEqual(expect.objectContaining({ ok: false, code: 'RATE_LIMITED' }));
+  });
+
+  it('says plainly when the free limit is used up (QUOTA_EXCEEDED)', async () => {
+    const fetchImpl = vi.fn(async () =>
+      jsonResponse(429, {
+        ok: false,
+        error: 'The AI free limit is used up for now.',
+        code: 'QUOTA_EXCEEDED'
+      })
+    );
+    const result = await callAi({ task: 'tutor', input: 'hello', fetchImpl });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(result).toEqual(expect.objectContaining({ ok: false, code: 'QUOTA_EXCEEDED' }));
+    if (!result.ok) expect(result.error).toContain('free limit');
   });
 
   it('retries once on a network failure then succeeds', async () => {
@@ -465,7 +499,7 @@ describe('aiClient callGemini', () => {
       .fn()
       .mockRejectedValueOnce(new Error('boom'))
       .mockResolvedValueOnce(serverSuccess('recovered'));
-    const result = await callGemini({
+    const result = await callAi({
       task: 'tutor',
       input: 'hello',
       fetchImpl,
@@ -479,7 +513,7 @@ describe('aiClient callGemini', () => {
     const fetchImpl = vi.fn(async () =>
       jsonResponse(400, { ok: false, error: 'bad input', code: 'INVALID_INPUT' })
     );
-    const result = await callGemini({ task: 'tutor', input: 'hello', fetchImpl });
+    const result = await callAi({ task: 'tutor', input: 'hello', fetchImpl });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.code).toBe('INVALID_INPUT');
@@ -503,7 +537,7 @@ describe('aiClient callGemini', () => {
           }
         })
     );
-    const result = await callGemini({
+    const result = await callAi({
       task: 'tutor',
       input: 'hello',
       fetchImpl,
@@ -516,13 +550,13 @@ describe('aiClient callGemini', () => {
 
   it('rejects invalid input locally without fetching', async () => {
     const fetchImpl = vi.fn(async () => serverSuccess());
-    expect(await callGemini({ task: 'tutor', input: '   ', fetchImpl })).toEqual(
+    expect(await callAi({ task: 'tutor', input: '   ', fetchImpl })).toEqual(
       expect.objectContaining({ ok: false, code: 'INVALID_INPUT' })
     );
-    expect(await callGemini({ task: 'explode', input: 'hi', fetchImpl })).toEqual(
+    expect(await callAi({ task: 'explode', input: 'hi', fetchImpl })).toEqual(
       expect.objectContaining({ ok: false, code: 'INVALID_INPUT' })
     );
-    expect(await callGemini({ task: 'tutor', input: 'x'.repeat(4001), fetchImpl })).toEqual(
+    expect(await callAi({ task: 'tutor', input: 'x'.repeat(4001), fetchImpl })).toEqual(
       expect.objectContaining({ ok: false, code: 'INVALID_INPUT' })
     );
     expect(fetchImpl).not.toHaveBeenCalled();
@@ -550,21 +584,17 @@ describe('aiStore saveAiInteraction', () => {
       task: 'tutor',
       input: 'y'.repeat(600),
       outputText: 'answer',
-      model: 'gemini-3.8-flash'
+      model: 'nvidia/nemotron-3.5-lightning-30b-a3b'
     });
     expect(row).toEqual({
       user_id: 'user-1',
       task: 'tutor',
       input_summary: 'y'.repeat(500),
       output_text: 'answer',
-      model: 'gemini-3.8-flash'
+      model: 'nvidia/nemotron-3.5-lightning-30b-a3b'
     });
-    expect(
-      buildAiInteractionRow({ userId: '', task: 'tutor', input: 'hi' })
-    ).toBeNull();
-    expect(
-      buildAiInteractionRow({ userId: 'u1', task: 'nope', input: 'hi' })
-    ).toBeNull();
+    expect(buildAiInteractionRow({ userId: '', task: 'tutor', input: 'hi' })).toBeNull();
+    expect(buildAiInteractionRow({ userId: 'u1', task: 'nope', input: 'hi' })).toBeNull();
   });
 
   it('reports NOT_CONFIGURED when there is no client (demo mode)', async () => {
@@ -573,9 +603,7 @@ describe('aiStore saveAiInteraction', () => {
       task: 'tutor',
       input: 'hi'
     });
-    expect(result).toEqual(
-      expect.objectContaining({ ok: false, code: 'NOT_CONFIGURED' })
-    );
+    expect(result).toEqual(expect.objectContaining({ ok: false, code: 'NOT_CONFIGURED' }));
   });
 
   it('inserts into ai_interactions and returns the new id', async () => {
@@ -595,10 +623,12 @@ describe('aiStore saveAiInteraction', () => {
         };
       }
     };
-    const result = await saveAiInteraction(
-      /** @type {any} */ (fakeClient),
-      { userId: 'u1', task: 'study-plan', input: 'plan please', outputText: 'day 1...' }
-    );
+    const result = await saveAiInteraction(/** @type {any} */ (fakeClient), {
+      userId: 'u1',
+      task: 'study-plan',
+      input: 'plan please',
+      outputText: 'day 1...'
+    });
     expect(result).toEqual({ ok: true, id: 'row-1' });
     expect(inserted).toHaveLength(1);
     expect(inserted[0].input_summary).toBe('plan please');
@@ -615,10 +645,11 @@ describe('aiStore saveAiInteraction', () => {
         })
       })
     };
-    const result = await saveAiInteraction(
-      /** @type {any} */ (failingClient),
-      { userId: 'u1', task: 'tutor', input: 'hi' }
-    );
+    const result = await saveAiInteraction(/** @type {any} */ (failingClient), {
+      userId: 'u1',
+      task: 'tutor',
+      input: 'hi'
+    });
     expect(result).toEqual(
       expect.objectContaining({ ok: false, code: 'STORE_ERROR', error: 'row violates policy' })
     );

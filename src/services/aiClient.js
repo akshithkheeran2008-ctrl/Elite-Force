@@ -2,8 +2,8 @@
  * @file src/services/aiClient.js
  * Frontend client for the Elite Force AI backend.
  *
- * Calls ONLY the same-origin `/api/gemini` endpoint (the Vercel
- * serverless function in api/gemini.js). It never talks to Google
+ * Calls ONLY the same-origin `/api/nvidia` endpoint (the Vercel
+ * serverless function in api/nvidia.js). It never talks to NVIDIA
  * directly and never references any API key — there is no key in this
  * file, in any form. When the server is not configured, the server
  * answers 503 with code `AI_NOT_CONFIGURED`; this client surfaces
@@ -14,7 +14,7 @@
 import { AI_TASKS } from './aiPrompts.js';
 
 /** Same-origin AI endpoint — no other host is ever called. */
-export const AI_API_PATH = '/api/gemini';
+export const AI_API_PATH = '/api/nvidia';
 
 /** Request budget (ms); matches the server-side upstream timeout. */
 export const AI_CLIENT_TIMEOUT_MS = 30000;
@@ -26,7 +26,7 @@ export const AI_CLIENT_RETRY_BACKOFF_MS = 500;
 export const AI_MAX_INPUT_CHARS = 4000;
 
 /**
- * Typed error for AI backend failures. `callGemini` converts these
+ * Typed error for AI backend failures. `callAi` converts these
  * into `{ ok: false, error, code }` results; the class is exported so
  * callers that prefer throwing can use the same codes.
  */
@@ -41,7 +41,7 @@ export class AIError extends Error {
 }
 
 /**
- * @typedef {{ ok: true, text: string, model?: string, usage?: { promptTokenCount?: number, candidatesTokenCount?: number, totalTokenCount?: number } }} AiSuccess
+ * @typedef {{ ok: true, text: string, model?: string, usage?: { prompt_tokens?: number, completion_tokens?: number, total_tokens?: number } }} AiSuccess
  * @typedef {{ ok: false, error: string, code: string }} AiFailure
  * @typedef {AiSuccess | AiFailure} AiResult
  * @typedef {{ result: AiResult, retry: boolean }} AttemptOutcome
@@ -81,7 +81,7 @@ function errorMessageOf(data) {
 }
 
 /**
- * One attempt against /api/gemini. Returns whether the caller may
+ * One attempt against /api/nvidia. Returns whether the caller may
  * retry (network failure, 429, or 5xx — except a 503 that means the
  * server is not configured, which retrying cannot fix).
  * @param {typeof fetch} doFetch
@@ -117,7 +117,11 @@ async function attemptAiCall(doFetch, task, input, timeoutMs, signal) {
       if (typeof text !== 'string' || !text.trim()) {
         return {
           retry: false,
-          result: { ok: false, error: 'The AI service returned an empty response.', code: 'UPSTREAM_ERROR' }
+          result: {
+            ok: false,
+            error: 'The AI service returned an empty response.',
+            code: 'UPSTREAM_ERROR'
+          }
         };
       }
       /** @type {AiSuccess} */
@@ -138,15 +142,28 @@ async function attemptAiCall(doFetch, task, input, timeoutMs, signal) {
       };
     }
     if (res.status === 429) {
+      // Never retried: the server already tried once, and retrying a
+      // rate limit immediately only burns more of the free quota.
       return {
-        retry: true,
-        result: { ok: false, error: 'The AI service is busy. Try again in a moment.', code: 'RATE_LIMITED' }
+        retry: false,
+        result: {
+          ok: false,
+          error:
+            code === 'QUOTA_EXCEEDED'
+              ? 'The AI free limit is used up for now. It resets later — enabling billing for the key in Google AI Studio makes it answer always.'
+              : 'The AI service is busy. Try again in a moment.',
+          code: code || 'RATE_LIMITED'
+        }
       };
     }
     if (res.status >= 500) {
       return {
         retry: true,
-        result: { ok: false, error: 'The AI service failed. Try again in a moment.', code: 'UPSTREAM_ERROR' }
+        result: {
+          ok: false,
+          error: 'The AI service failed. Try again in a moment.',
+          code: 'UPSTREAM_ERROR'
+        }
       };
     }
     return {
@@ -158,7 +175,11 @@ async function attemptAiCall(doFetch, task, input, timeoutMs, signal) {
       }
     };
   } catch (err) {
-    if (err && typeof err === 'object' && /** @type {{ name?: unknown }} */ (err).name === 'AbortError') {
+    if (
+      err &&
+      typeof err === 'object' &&
+      /** @type {{ name?: unknown }} */ (err).name === 'AbortError'
+    ) {
       return {
         retry: false,
         result: { ok: false, error: 'The AI request timed out.', code: 'TIMEOUT' }
@@ -176,12 +197,13 @@ async function attemptAiCall(doFetch, task, input, timeoutMs, signal) {
 /**
  * Call the AI backend. Validates locally first (no fetch on bad
  * input), times out after `timeoutMs`, and retries ONCE on a network
- * failure, a 429, or a 5xx — never on a 4xx and never when the server
- * reports AI_NOT_CONFIGURED.
+ * failure or a 5xx — never on a 429 (retrying a rate limit only burns
+ * more of the free quota) and never when the server reports
+ * AI_NOT_CONFIGURED.
  * @param {{ task: string, input?: unknown, prompt?: unknown, timeoutMs?: number, backoffMs?: number, fetchImpl?: typeof fetch, signal?: AbortSignal }} args
  * @returns {Promise<AiResult>}
  */
-export async function callGemini({
+export async function callAi({
   task,
   input,
   prompt,
@@ -192,7 +214,10 @@ export async function callGemini({
 }) {
   const text = typeof input === 'string' ? input : typeof prompt === 'string' ? prompt : '';
   const trimmed = text.trim();
-  if (typeof task !== 'string' || !AI_TASKS.includes(/** @type {import('./aiPrompts.js').AiTask} */ (task))) {
+  if (
+    typeof task !== 'string' ||
+    !AI_TASKS.includes(/** @type {import('./aiPrompts.js').AiTask} */ (task))
+  ) {
     return { ok: false, error: `Unknown AI task: ${String(task)}.`, code: 'INVALID_INPUT' };
   }
   if (!trimmed) {

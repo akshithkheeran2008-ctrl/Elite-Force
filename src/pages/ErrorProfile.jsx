@@ -3,7 +3,7 @@ import { AlertTriangle, Repeat, Target, TrendingDown } from 'lucide-react';
 import { ERROR_TYPES, ERROR_TYPE_LABELS, STUDENTS, studentName } from '../data/index.js';
 import { useApp } from '../context/AppContext.jsx';
 import { errorProfile } from '../services/index.js';
-import { callGemini, isAiErrorNotConfigured } from '../services/aiClient.js';
+import { callAi, isAiErrorNotConfigured } from '../services/aiClient.js';
 import { buildMistakeAnalysisPrompt } from '../services/aiPrompts.js';
 import { buildMistakeProfileSummary } from '../components/ai/aiHelpers.js';
 import AiAnswer from '../components/ai/AiAnswer.jsx';
@@ -74,7 +74,7 @@ export default function ErrorProfilePage() {
     setAiStatus('loading');
     setAiError('');
     setAiNotConfigured(false);
-    const result = await callGemini({ task: 'mistake-analysis', input: prompt });
+    const result = await callAi({ task: 'mistake-analysis', input: prompt });
     if (!result.ok) {
       setAiStatus('error');
       setAiError(result.error);

@@ -1,14 +1,14 @@
 import { test, expect } from '@playwright/test';
 
 // E2E for the AI transformation, all in demo mode (no Supabase, no
-// Gemini key) against the production preview build.
+// NVIDIA key) against the production preview build.
 //
 // Two honest limits of this spec:
-// - There is no /api/gemini on the preview server (it only exists as
+// - There is no /api/nvidia on the preview server (it only exists as
 //   a Vercel serverless function), so the "AI not set up" case
-//   intercepts the call with the exact 503 body api/gemini.js returns
-//   when GEMINI_API_KEY is absent. That tests the UI's handling of the
-//   documented backend state, not a live Gemini call.
+//   intercepts the call with the exact 503 body api/nvidia.js returns
+//   when NVIDIA_API_KEY is absent. That tests the UI's handling of the
+//   documented backend state, not a live NVIDIA call.
 // - The student-blocked teacher case is driven here in demo-mode
 //   E2E: a signed-in demo student gets the teacher-only message, and
 //   the demo teacher preview sees the pages. It is also covered by
@@ -23,9 +23,9 @@ async function signInAsDemo(page, username, password) {
   await page.getByRole('button', { name: 'Sign in (demo)' }).click();
 }
 
-/** Answer /api/gemini the way the real function does with no key. */
+/** Answer /api/nvidia the way the real function does with no key. */
 async function mockAiNotConfigured(page) {
-  await page.route('**/api/gemini', async (route) => {
+  await page.route('**/api/nvidia', async (route) => {
     await route.fulfill({
       status: 503,
       contentType: 'application/json',
@@ -33,7 +33,7 @@ async function mockAiNotConfigured(page) {
         ok: false,
         error: 'AI_NOT_CONFIGURED',
         code: 'AI_NOT_CONFIGURED',
-        message: 'AI is not configured on the server. Set GEMINI_API_KEY in the server environment.'
+        message: 'AI is not configured on the server. Set NVIDIA_API_KEY in the server environment.'
       })
     });
   });

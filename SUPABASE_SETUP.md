@@ -9,7 +9,7 @@ data — that is by design, not an error.
 > connected path (sign-up, RLS, persistence across refresh, AI
 > interaction logging) has been code-reviewed and unit-tested only. The
 > exact commands to verify it once the project exists are in step 7
-> below. The same applies to the Gemini key: no live Gemini call has
+> below. The same applies to the NVIDIA key: no live NVIDIA call has
 > been made from this checkout.
 
 ## 1. Create the project
@@ -29,7 +29,7 @@ idempotent — safe to re-run):
    them, the policies, and the `handle_new_user()` trigger that makes a
    `profiles` row whenever someone signs up.
 2. `002_ai_interactions.sql` — one table, `ai_interactions`, for the AI
-   backend (`api/gemini.js` + `src/services/aiClient.js`). Owner-only
+   backend (`api/nvidia.js` + `src/services/aiClient.js`). Owner-only
    row-level security, no update policy (logged interactions are
    immutable). Only a truncated summary of the input (first 500
    characters) is stored — full prompts are never stored.
@@ -80,7 +80,7 @@ Confirm in **Table Editor** that the tables exist after each run.
 1. Vercel dashboard → your Vercel project (the one deployed at
    `eliteforce-three.vercel.app`) → **Settings** → **Environment Variables**.
 2. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` with the same values, for **Production** (and Preview if you want preview deploys to connect too).
-3. Add `GEMINI_API_KEY` for the AI backend — see step 8. It is a
+3. Add `NVIDIA_API_KEY` for the AI backend — see step 8. It is a
    server-only secret: never `VITE_`-prefixed, never in frontend code.
 4. **Redeploy** (or push a commit) so the new build picks them up — Vite bakes env vars in at build time, so changing them without a redeploy does nothing.
 
@@ -122,12 +122,12 @@ npm run dev
 7. **Refresh the page.** The mistake must still be there — that is the persistence check. In **Table Editor → mistakes** you should see the row with the engine's classification in the `type` column.
 8. Sign out, create a second account as a **student**, and link it to a student row first: put the student's sign-up email in that row's `students.email` column (Table Editor), then have the student sign up / sign in — the trigger in migration 004 links the new profile to the row (`profiles.student_id`). Confirm that student sees only their own rows.
 
-## 8. AI (Gemini key)
+## 8. AI (NVIDIA key)
 
-1. Create a key at https://aistudio.google.com/apikey (Google AI Studio, free tier).
-2. Set it as the server-side secret `GEMINI_API_KEY` in Vercel → your Vercel project → **Settings** → **Environment Variables** (Production + Preview), then redeploy. For local development it lives in `.env.local` (never committed) and is read by `api/gemini.js` from `process.env` — it is **never** a `VITE_*` variable, because `VITE_*` vars are baked into the browser bundle.
-3. Until the key is set, `/api/gemini` answers 503 `AI_NOT_CONFIGURED` and the app shows "AI is not set up yet" — that is by design, not an error, and the deterministic chatbot keeps working.
-4. Local note: `api/gemini.js` is a Vercel serverless function — it does not run under plain `vite dev`. Test AI locally with `vercel dev`, or with a mocked `fetch` (the unit tests stub fetch; the E2E spec answers `/api/gemini` with the function's documented 503 body).
+1. Create a key at https://build.nvidia.com/ (sign in with NVIDIA, open any NIM model page → **Get API Key**). It starts with `nvapi-`.
+2. Set it as the server-side secret `NVIDIA_API_KEY` in Vercel → your Vercel project → **Settings** → **Environment Variables** (Production + Preview), then redeploy. For local development it lives in `.env.local` (never committed) and is read by `api/nvidia.js` from `process.env` — it is **never** a `VITE_*` variable, because `VITE_*` vars are baked into the browser bundle.
+3. Until the key is set, `/api/nvidia` answers 503 `AI_NOT_CONFIGURED` and the app shows "AI is not set up yet" — that is by design, not an error, and the deterministic chatbot keeps working.
+4. Local note: `api/nvidia.js` is a Vercel serverless function — it does not run under plain `vite dev`. Test AI locally with `vercel dev`, or with a mocked `fetch` (the unit tests stub fetch; the E2E spec answers `/api/nvidia` with the function's documented 503 body).
 
 ## 9. If something goes wrong
 

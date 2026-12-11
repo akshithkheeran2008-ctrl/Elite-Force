@@ -14,7 +14,7 @@ import { CalendarDays } from 'lucide-react';
 import { STUDENTS, SUBJECTS, studentName } from '../data/index.js';
 import { useApp } from '../context/AppContext.jsx';
 import { errorProfile } from '../services/index.js';
-import { callGemini, isAiErrorNotConfigured } from '../services/aiClient.js';
+import { callAi, isAiErrorNotConfigured } from '../services/aiClient.js';
 import { buildStudyPlanPrompt } from '../services/aiPrompts.js';
 import { getSession } from '../services/auth.js';
 import { getSupabaseClient } from '../services/supabase.js';
@@ -103,7 +103,7 @@ export default function AiStudyPlannerPage() {
     setError('');
     setNotConfigured(false);
     setSavedNote('');
-    const result = await callGemini({ task: 'study-plan', input: fullPrompt });
+    const result = await callAi({ task: 'study-plan', input: fullPrompt });
     if (!result.ok) {
       setStatus('error');
       setError(result.error);
