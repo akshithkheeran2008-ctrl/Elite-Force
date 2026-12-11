@@ -39,7 +39,7 @@ function ChatToggle({ open, toggleRef, onToggle }) {
       aria-label={
         open ? 'Close Elite Force Assistant chatbot' : 'Open Elite Force Assistant chatbot'
       }
-      className="glass-strong fixed bottom-24 right-4 z-[90] flex h-14 w-14 items-center justify-center rounded-full text-[#E60023] shadow-xl hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-[#E60023] md:bottom-6 md:right-6"
+      className="glass-strong fixed bottom-24 right-4 z-[90] flex h-14 w-14 items-center justify-center rounded-full text-[#7C3AED] shadow-xl hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-[#7C3AED] md:bottom-6 md:right-6"
     >
       {open ? (
         <X className="h-6 w-6 text-[#211922]" aria-hidden="true" />
@@ -136,7 +136,7 @@ function ChatPanel({ close, listRef, messages, ask, input, setInput, inputRef, s
           onClick={() => setMaximized((v) => !v)}
           aria-label={maximized ? 'Restore chatbot to small size' : 'Maximize chatbot'}
           title={maximized ? 'Restore to small size' : 'Maximize for a bigger view'}
-          className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[rgba(33,25,34,0.6)] hover:bg-[#EFEFEF] hover:text-[#211922] focus:outline-none focus:ring-2 focus:ring-[#E60023]"
+          className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[rgba(33,25,34,0.6)] hover:bg-[#EFEFEF] hover:text-[#211922] focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
         >
           {maximized ? (
             <Minimize2 className="h-4 w-4" aria-hidden="true" />
@@ -148,7 +148,7 @@ function ChatPanel({ close, listRef, messages, ask, input, setInput, inputRef, s
           type="button"
           onClick={close}
           aria-label="Close Elite Force Assistant chatbot"
-          className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[rgba(33,25,34,0.6)] hover:bg-[#EFEFEF] hover:text-[#211922] focus:outline-none focus:ring-2 focus:ring-[#E60023]"
+          className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[rgba(33,25,34,0.6)] hover:bg-[#EFEFEF] hover:text-[#211922] focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
         >
           <X className="h-5 w-5" aria-hidden="true" />
         </button>
@@ -165,8 +165,13 @@ function ChatPanel({ close, listRef, messages, ask, input, setInput, inputRef, s
             key={m.id}
             className={
               m.role === 'user'
-                ? 'ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-[#E60023] px-3 py-2 text-sm text-white'
+                ? 'ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm px-3 py-2 text-sm text-white'
                 : 'mr-auto w-fit max-w-[85%] rounded-2xl rounded-bl-sm bg-[#EFEFEF] px-3 py-2 text-sm text-[#211922]'
+            }
+            style={
+              m.role === 'user'
+                ? { background: 'linear-gradient(135deg, #7C3AED, #2563EB)' }
+                : undefined
             }
           >
             {m.text}
@@ -180,7 +185,7 @@ function ChatPanel({ close, listRef, messages, ask, input, setInput, inputRef, s
             key={s}
             type="button"
             onClick={() => ask(s)}
-            className="min-h-[44px] rounded-full border border-[#EFEFEF] bg-[#EFEFEF] px-2.5 py-1 text-xs text-[#211922] hover:bg-black/5 focus:outline-none focus:ring-2 focus:ring-[#E60023]"
+            className="min-h-[44px] rounded-full border border-[#EFEFEF] bg-[#EFEFEF] px-2.5 py-1 text-xs text-[#211922] hover:bg-black/5 focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
           >
             {s}
           </button>
@@ -203,12 +208,12 @@ function ChatPanel({ close, listRef, messages, ask, input, setInput, inputRef, s
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="Ask Elite Force…"
-          className="min-h-[44px] flex-1 rounded-xl border border-[#EFEFEF] bg-white px-3 text-sm text-[#211922] placeholder:text-[rgba(33,25,34,0.5)] focus:outline-none focus:ring-2 focus:ring-[#E60023]"
+          className="min-h-[44px] flex-1 rounded-xl border border-[#EFEFEF] bg-white px-3 text-sm text-[#211922] placeholder:text-[rgba(33,25,34,0.5)] focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
         />
         <button
           type="submit"
           aria-label="Send message"
-          className="btn btn-cyan flex h-11 w-11 shrink-0 items-center justify-center rounded-xl shadow-sm hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-[#E60023]"
+          className="btn btn-cyan flex h-11 w-11 shrink-0 items-center justify-center rounded-xl shadow-sm hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
         >
           <Send className="h-5 w-5" aria-hidden="true" />
         </button>

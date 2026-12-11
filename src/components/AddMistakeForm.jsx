@@ -258,7 +258,7 @@ export default function AddMistakeForm({ editTarget = null, onEditDone = null })
           ) : (
             <button
               type="button"
-              className="self-start text-xs font-medium text-[#E60023] hover:text-[#E60023]"
+              className="self-start text-xs font-medium text-[#7C3AED] hover:text-[#6D28D9]"
               onClick={() => setShowSubjectInput(true)}
             >
               + New subject
@@ -324,7 +324,7 @@ export default function AddMistakeForm({ editTarget = null, onEditDone = null })
           ) : (
             <button
               type="button"
-              className="self-start text-xs font-medium text-[#E60023] hover:text-[#E60023]"
+              className="self-start text-xs font-medium text-[#7C3AED] hover:text-[#6D28D9]"
               onClick={() => setShowTopicInput(true)}
             >
               + New topic

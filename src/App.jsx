@@ -77,7 +77,7 @@ const ROUTES = [...CORE_ROUTES, ...TEACHER_ROUTES, CLASS_ROUTE];
 const TEACHER_ROUTE_IDS = new Set(TEACHER_NAV_ROUTES.map((r) => r.id));
 
 // Sidebar nav icons are neutral dark grey; the active item's icon is
-// Pinterest red (handled in navLink). No multicolour icon cycling.
+// violet (handled in navLink). No multicolour icon cycling.
 const NAV_TINT = 'text-[rgba(33,25,34,0.6)]';
 
 /**
@@ -99,7 +99,7 @@ function navLink(route, currentId) {
       }`}
     >
       <Icon
-        className={`h-4 w-4 ${active ? 'text-[#E60023]' : NAV_TINT}`}
+        className={`h-4 w-4 ${active ? 'text-[#7C3AED]' : NAV_TINT}`}
         aria-hidden="true"
       />
       {route.label}
@@ -152,8 +152,8 @@ function Shell({ current }) {
         <aside className="w-full shrink-0 lg:sticky lg:top-5 lg:h-fit lg:w-64">
           <div className="panel p-4">
             <div className="flex items-center gap-3">
-              <span className="logo-glow-sm flex h-10 w-10 items-center justify-center rounded-xl bg-[#E60023]/10 ring-1 ring-[#E60023]/40">
-                <Trophy className="h-5 w-5 text-[#E60023]" aria-hidden="true" />
+              <span className="logo-glow-sm flex h-10 w-10 items-center justify-center rounded-xl bg-[#7C3AED]/10 ring-1 ring-[#7C3AED]/40">
+                <Trophy className="h-5 w-5 text-[#7C3AED]" aria-hidden="true" />
               </span>
               <div>
                 <p className="font-display text-lg font-bold leading-tight text-[#211922]">

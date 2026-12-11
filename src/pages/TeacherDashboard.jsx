@@ -315,7 +315,7 @@ export default function TeacherDashboard() {
             <li key={link.href}>
               <a
                 href={link.href}
-                className="block rounded-lg bg-[#EFEFEF] px-3 py-2.5 text-sm font-medium text-[#211922] ring-1 ring-[#EFEFEF] hover:bg-[#EFEFEF] hover:text-[#E60023]"
+                className="block rounded-lg bg-[#EFEFEF] px-3 py-2.5 text-sm font-medium text-[#211922] ring-1 ring-[#EFEFEF] hover:bg-[#EFEFEF] hover:text-[#7C3AED]"
               >
                 {link.label} →
               </a>

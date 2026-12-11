@@ -174,7 +174,7 @@ export default function AiTutorPage() {
               <div key={i}>
                 {entry.role === 'user' ? (
                   <p className="mb-1 text-sm font-semibold text-[#211922]">
-                    <span className="text-[#E60023]">You:</span> {entry.text}
+                    <span className="text-[#7C3AED]">You:</span> {entry.text}
                   </p>
                 ) : (
                   <div className="rounded-lg bg-[#EFEFEF] p-3 ring-1 ring-[#EFEFEF]">

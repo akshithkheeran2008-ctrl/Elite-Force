@@ -71,7 +71,7 @@ export default function AiAnswer({
   return (
     <div>
       <div className="mb-3 flex items-center justify-between gap-2">
-        <span className="inline-flex items-center rounded-full bg-[#E60023]/10 px-2.5 py-0.5 text-xs font-semibold text-[#E60023] ring-1 ring-[#E60023]/40">
+        <span className="inline-flex items-center rounded-full bg-[#7C3AED]/10 px-2.5 py-0.5 text-xs font-semibold text-[#7C3AED] ring-1 ring-[#7C3AED]/40">
           AI-generated
         </span>
         {status === 'success' || status === 'error' ? (

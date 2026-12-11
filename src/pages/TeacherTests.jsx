@@ -243,7 +243,7 @@ export default function TeacherTestsPage() {
                   key={s.id}
                   className={`flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm ring-1 ${
                     selectedIds.has(s.id)
-                      ? 'bg-[#E60023]/10 text-[#E60023] ring-[#E60023]/40'
+                      ? 'bg-[#7C3AED]/10 text-[#7C3AED] ring-[#7C3AED]/40'
                       : 'bg-[#EFEFEF] text-[rgba(33,25,34,0.6)] ring-[#EFEFEF]'
                   }`}
                 >

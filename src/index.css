@@ -1,17 +1,27 @@
 @import 'tailwindcss';
 
-/* Pinterest theme — single source of truth.
-   Replaces the previous dark theme. No gradients and
-   no blur anywhere in this file.
+/* Violet-blue theme — single source of truth.
+   Replaces the previous red-accent theme. The white base stays;
+   the accent is now a standard Tailwind violet with blue.
    Palette (exact values — nothing else is used for accents):
    - white #FFFFFF .......... page background and cards
    - light grey #EFEFEF ..... secondary surfaces, pills, secondary buttons
    - warm off-white #F6F6F3 . subtle alternate surface
    - near-black #211922 ..... primary text
-   - Pinterest red #E60023 . primary buttons, accents, active states
-   - hover red #C2001D ...... primary-button hover (red darkened ~15%)
+   - violet #7C3AED ......... primary accent: active states, links,
+     focus rings, trophy/logo, solid accents
+   - blue #2563EB ........... secondary accent: info highlights, second
+     stop of the primary gradient
+   - primary gradient ....... linear-gradient(135deg, #7C3AED, #2563EB),
+     white text; hover linear-gradient(135deg, #6D28D9, #1D4ED8)
    - secondary text rgba(33,25,34,0.6)
-   Error-type colours (four distinct muted hues, readable on white):
+   - pale violet tint rgba(124,58,237,0.08) — used where the old pale
+     tints were (trophy square, demo-account box)
+   - backdrop shade ......... one soft radial violet-blue tint on the
+     page backdrop only (violet 0.10 blending into blue 0.08,
+     top-centre, large soft falloff); the white base stays clean.
+   Error-type colours (four distinct muted hues, readable on white —
+   semantic data colours, NOT touched by this change):
    - conceptual #B42318, careless #B54708, time-pressure #175CD3,
      misreading #6941C6
    Surfaces:
@@ -25,28 +35,34 @@
      small cards.
    Measured contrasts (WCAG, relative luminance — computed):
    - near-black #211922 on white #FFFFFF: 17.12:1
-   - white on Pinterest red #E60023: 4.78:1
-   - white on hover red #C2001D: 6.34:1
+   - white on violet #7C3AED: 5.70:1
+   - white on blue #2563EB: 5.17:1
+   - white on hover violet #6D28D9: 7.10:1
+   - white on hover blue #1D4ED8: 6.70:1
    - near-black #211922 on light grey #EFEFEF: 14.89:1
+   - near-black #211922 on the backdrop's strongest shaded spot
+     (#F2EBFD — white + violet at 0.10 opacity): 14.73:1 — passes
+     4.5:1. Worst case where the violet and blue tints overlap
+     (#E2E0FC): 13.29:1 — still passes 4.5:1.
    - secondary text rgba(33,25,34,0.6) on white: 4.51:1
    - conceptual #B42318 on white: 6.57:1; careless #B54708: 5.43:1;
      time-pressure #175CD3: 5.99:1; misreading #6941C6: 6.62:1.
    HARD RULE: numbers render in neutral near-black #211922 only —
    no rule in this file colours a numeric value (stat value, score,
-   marks) in red or any accent. Colour is for labels, icons, bars,
+   marks) in violet, blue or any accent. Colour is for labels, icons, bars,
    badges only. */
 @theme {
   --color-midnight: #211922;
   --color-paper: #211922;
   --color-mist: #211922;
-  --color-violet: #e60023;
-  --color-fuchsia: #e60023;
-  --color-teal: #175cd3;
+  --color-violet: #7c3aed;
+  --color-fuchsia: #7c3aed;
+  --color-teal: #2563eb;
   --color-gold: #b54708;
   --color-emerald: #211922;
   --color-rose: #b42318;
-  --color-pinterest: #e60023;
-  --color-pinterest-hover: #c2001d;
+  --color-pinterest: #7c3aed;
+  --color-pinterest-hover: #6d28d9;
   --color-ink: #211922;
   --color-cloud: #efefef;
   --color-offwhite: #f6f6f3;
@@ -61,7 +77,7 @@
     --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     --font-mono: 'JetBrains Mono', monospace;
     --font-display: 'Sora', 'Orbitron', sans-serif;
-    /* Pinterest theme */
+    /* Violet-blue theme */
     --ink: #211922;
   }
 
@@ -81,11 +97,20 @@
   font-family: var(--font-mono), 'JetBrains Mono', monospace;
 }
 
-/* App shell background — flat white #FFFFFF. No glows, no
-   fixed glow layers, no gradients. */
+/* App shell background — flat white #FFFFFF with ONE soft
+   violet-blue radial shade, top-centre, large soft falloff:
+   violet at 0.10 opacity blending into blue at 0.08, fading to
+   transparent. The white base stays clean; the strongest spot is
+   #F2EBFD, where near-black #211922 text still reads 14.73:1
+   (passes 4.5:1). No fixed glow layers, no other gradients. */
 .app-bg {
   background-color: #ffffff;
-  background-image: none;
+  background-image: radial-gradient(
+    ellipse 900px 520px at 50% 0%,
+    rgba(124, 58, 237, 0.1),
+    rgba(37, 99, 235, 0.08) 55%,
+    transparent 75%
+  );
 }
 
 /* Grid Background (used by boot screen + error state) — flat white.
@@ -97,7 +122,7 @@
   background-size: auto;
 }
 
-/* Pinterest-style cards — the default surface. .panel is an alias of
+/* White cards — the default surface. .panel is an alias of
    .glass (many call sites use .panel); both are the same solid white
    card. No blur, no inset sheen, no top highlight. */
 .glass,
@@ -153,13 +178,13 @@
 /* Opt-in hover lift for stat cards and interactive panels. */
 .card-hover:hover {
   transform: translateY(-2px);
-  border-color: rgba(230, 0, 35, 0.45);
+  border-color: rgba(124, 58, 237, 0.45);
   box-shadow:
     0 1px 2px rgba(33, 25, 34, 0.08),
     0 12px 28px -12px rgba(33, 25, 34, 0.16);
 }
 
-/* Corner brackets — Pinterest red top-left and bottom-right. */
+/* Corner brackets — violet top-left and bottom-right. */
 .panel-corners {
   position: relative;
 }
@@ -173,15 +198,15 @@
   z-index: 10;
 }
 .panel-corners::before {
-  border-top: 2px solid rgba(230, 0, 35, 0.75);
-  border-left: 2px solid rgba(230, 0, 35, 0.75);
+  border-top: 2px solid rgba(124, 58, 237, 0.75);
+  border-left: 2px solid rgba(124, 58, 237, 0.75);
   border-top-left-radius: 8px;
   top: -1px;
   left: -1px;
 }
 .panel-corners::after {
-  border-bottom: 2px solid rgba(230, 0, 35, 0.75);
-  border-right: 2px solid rgba(230, 0, 35, 0.75);
+  border-bottom: 2px solid rgba(124, 58, 237, 0.75);
+  border-right: 2px solid rgba(124, 58, 237, 0.75);
   border-bottom-right-radius: 8px;
   bottom: -1px;
   right: -1px;
@@ -223,22 +248,25 @@ table td:last-child {
   font-weight: 600;
 }
 
-/* Accent text — solid Pinterest red, for brand and headings ONLY.
+/* Accent text — solid violet, for brand and headings ONLY.
    Never apply to numbers or numeric values. */
 .text-gradient {
   background: none;
   -webkit-background-clip: border-box;
   background-clip: border-box;
-  color: #e60023;
+  color: #7c3aed;
 }
 
-/* Buttons — Pinterest palette. Class names (btn-cyan etc.) are kept
+/* Buttons — violet-blue palette. Class names (btn-cyan etc.) are kept
    so the ~50 call sites do not churn; the colours they render are the
-   Pinterest palette. .btn-cyan is the primary: solid red #E60023 with
-   white text (4.78:1), hover #C2001D (6.34:1). .btn-allow is solid
-   near-black #211922 with white text (17.12:1). .btn-block is solid
-   red #E60023 with white text (danger = red). .btn-outline is the
-   secondary: light grey #EFEFEF with near-black text (14.89:1). */
+   violet-blue palette. .btn-cyan is the primary: violet→blue gradient
+   linear-gradient(135deg, #7C3AED, #2563EB) with white text (5.70:1
+   on the violet end, 5.17:1 on the blue end), hover darker gradient
+   #6D28D9 → #1D4ED8 (7.10:1 / 6.70:1). .btn-allow is solid
+   near-black #211922 with white text (17.12:1). .btn-block uses the
+   same primary gradient with white text (no former accent hex
+   remains in this file). .btn-outline is the secondary: light grey #EFEFEF with
+   near-black text (14.89:1). */
 .btn {
   padding: 9px 14px;
   border-radius: 12px;
@@ -249,12 +277,12 @@ table td:last-child {
   transition: all 0.15s ease;
 }
 .btn-cyan {
-  background: #e60023;
+  background: linear-gradient(135deg, #7c3aed, #2563eb);
   color: #ffffff;
   box-shadow: 0 1px 2px rgba(33, 25, 34, 0.12);
 }
 .btn-cyan:hover {
-  background: #c2001d;
+  background: linear-gradient(135deg, #6d28d9, #1d4ed8);
   transform: translateY(-1px);
 }
 .btn-allow {
@@ -265,11 +293,11 @@ table td:last-child {
   filter: brightness(1.3);
 }
 .btn-block {
-  background: #e60023;
+  background: linear-gradient(135deg, #7c3aed, #2563eb);
   color: #ffffff;
 }
 .btn-block:hover {
-  background: #c2001d;
+  background: linear-gradient(135deg, #6d28d9, #1d4ed8);
 }
 .btn-outline {
   background: #efefef;
@@ -283,14 +311,14 @@ table td:last-child {
   color: #211922;
 }
 
-/* Active navigation item — light-grey #EFEFEF pill with red #E60023
-   text and a solid red left edge (3px bar). */
+/* Active navigation item — light-grey #EFEFEF pill with violet #7C3AED
+   text and a solid violet left edge (3px bar). */
 .nav-active {
   position: relative;
   background: #efefef;
   border: 1px solid #efefef;
   box-shadow: none;
-  color: #e60023;
+  color: #7c3aed;
 }
 .nav-active::before {
   content: '';
@@ -300,7 +328,7 @@ table td:last-child {
   bottom: 20%;
   width: 3px;
   border-radius: 999px;
-  background: #e60023;
+  background: #7c3aed;
   box-shadow: none;
 }
 
@@ -311,8 +339,8 @@ table td:last-child {
 }
 .glass-input:focus-within,
 .glass-input:focus {
-  border-color: #e60023;
-  box-shadow: 0 0 0 3px rgba(230, 0, 35, 0.15);
+  border-color: #7c3aed;
+  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.15);
 }
 
 /* Status badges — no glow. Badges read flat on white. */
@@ -320,7 +348,7 @@ span[class*='ring-1'] {
   filter: none;
 }
 
-/* Soft shadows — neutral, with a red-tinted variant for danger. */
+/* Soft shadows — neutral, with a violet-tinted variant. */
 .shadow-glow {
   box-shadow:
     0 1px 2px rgba(33, 25, 34, 0.08),
@@ -332,7 +360,7 @@ span[class*='ring-1'] {
     0 8px 24px rgba(33, 25, 34, 0.1);
 }
 .shadow-glow-red {
-  box-shadow: 0 4px 16px rgba(230, 0, 35, 0.18);
+  box-shadow: 0 4px 16px rgba(124, 58, 237, 0.18);
 }
 
 @keyframes blink {
@@ -413,18 +441,18 @@ span[class*='ring-1'] {
   background: #efefef;
 }
 ::-webkit-scrollbar-thumb {
-  background: #e60023;
+  background: #7c3aed;
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #c2001d;
+  background: #6d28d9;
 }
 
 /* Accessibility: Focus indicators for keyboard navigation */
 :focus-visible {
-  outline: 2px solid #e60023 !important;
+  outline: 2px solid #7c3aed !important;
   outline-offset: 2px !important;
-  box-shadow: 0 0 0 3px rgba(230, 0, 35, 0.15) !important;
+  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.15) !important;
 }
 
 /* Accessibility: Support prefers-reduced-motion */
@@ -452,13 +480,13 @@ span[class*='ring-1'] {
 
 /* CSP-safe replacements for inline styles */
 .logo-glow-sm {
-  filter: drop-shadow(0 0 10px rgba(230, 0, 35, 0.25));
+  filter: drop-shadow(0 0 10px rgba(124, 58, 237, 0.25));
 }
 .logo-glow-lg {
-  filter: drop-shadow(0 0 25px rgba(230, 0, 35, 0.3));
+  filter: drop-shadow(0 0 25px rgba(124, 58, 237, 0.3));
 }
 .boot-sweep-bg {
-  background: rgba(230, 0, 35, 0.08);
+  background: rgba(124, 58, 237, 0.08);
 }
 .bar-h-4 {
   height: 4%;

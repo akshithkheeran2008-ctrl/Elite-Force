@@ -76,7 +76,7 @@ export function TypeBadge({ type }) {
  * @param {string | number} [props.display]
  * @param {string} [props.barClass]
  */
-export function BarRow({ label, value, max, display, barClass = 'bg-[#E60023]' }) {
+export function BarRow({ label, value, max, display, barClass = 'bg-[linear-gradient(135deg,#7C3AED,#2563EB)]' }) {
   const pct = max > 0 ? Math.min(100, (value / max) * 100) : 0;
   return (
     <div className="mb-3">
