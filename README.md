@@ -82,14 +82,31 @@ src/
     compare.js         student vs class average + rank
     simulate.js        what-if simulation (50/70/90% fix rates)
     audit.js           pure-JS SHA-256 + hash-chained audit log
+    chatbot.js         deterministic assistant answers (no AI service)
     index.js           analyseAll — one classified log drives every view
   context/AppContext.jsx   client state: mistakes + audit log + add-mistake
-  components/          shared panels/stat cards/bars + AddMistakeForm
+  components/          shared panels/stat cards/bars + AddMistakeForm + Chatbot
   pages/               Dashboard, ErrorProfile, Patterns, FixPlan, Compare,
                        Simulation, AuditTrail (hash routing, #/dashboard …)
 scripts/check.mjs      headless verification incl. the worked example above
 scripts/check-bundle-budget.mjs   gzip budget: 128 KB total, 85 KB max chunk
 ```
+
+## Assistant chatbot
+
+A floating **Elite Force Assistant** (indigo sparkle button, bottom-right) is
+on every page. It answers from the deterministic engine — no AI service, no
+API key, no network call. Ask about a student ("Aarav Sharma"), who loses the
+most marks, a subject ("Mathematics"), a topic ("Algebra"), a fix plan
+("Fix plan for Diya"), a comparison ("Compare Aarav"), or a simulation
+("What if Aarav fixes conceptual errors?"). Every number comes from the live
+mistake log.
+
+The panel is a white card on the dark theme, with dark text, blue sender
+bubbles and grey reply bubbles. Drag it by the header to move it anywhere on
+screen; double-tap / double-click the header (or the maximise button) to grow
+it to a big view showing the full chat, and again to shrink it back. Escape
+closes it.
 
 ## Stack
 

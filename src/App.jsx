@@ -10,6 +10,7 @@ import {
   Trophy
 } from 'lucide-react';
 import { AppProvider } from './context/AppContext.jsx';
+import Chatbot from './components/Chatbot.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import ErrorProfilePage from './pages/ErrorProfile.jsx';
 import PatternsPage from './pages/Patterns.jsx';
@@ -100,6 +101,7 @@ export default function App() {
             ELITE FORCE · MISTAKE ANALYTICS · SIMULATED DEMO DATA · SHA-256 AUDIT CHAIN
           </p>
         </footer>
+        <Chatbot />
       </div>
     </AppProvider>
   );
