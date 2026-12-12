@@ -1,21 +1,17 @@
 import { ERROR_TYPE_LABELS } from '../data/index.js';
 
-// Four error types, four distinct hues — never emerald, so an error
-// badge/bar can never be mistaken for the brand or a healthy state:
-// conceptual rose, careless amber, time-pressure teal, misreading
-// violet. Badge text uses the -soft variant; bars use the solid token.
 export const TYPE_STYLES = {
-  conceptual: 'bg-error-conceptual/15 text-error-conceptual-soft ring-error-conceptual/40',
-  careless: 'bg-error-careless/15 text-error-careless-soft ring-error-careless/40',
-  'time-pressure': 'bg-error-time/15 text-error-time-soft ring-error-time/40',
-  misreading: 'bg-error-misreading/15 text-error-misreading-soft ring-error-misreading/40'
+  conceptual: 'bg-ultra-pink/15 text-ultra-pink-soft ring-ultra-pink/40',
+  careless: 'bg-neon-orange/15 text-neon-orange ring-neon-orange/40',
+  'time-pressure': 'bg-teal-blue/15 text-teal-blue ring-teal-blue/40',
+  misreading: 'bg-lilac/15 text-lilac ring-lilac/40'
 };
 
 export const TYPE_BAR = {
-  conceptual: 'bg-error-conceptual',
-  careless: 'bg-error-careless',
-  'time-pressure': 'bg-error-time',
-  misreading: 'bg-error-misreading'
+  conceptual: 'bg-ultra-pink',
+  careless: 'bg-neon-orange',
+  'time-pressure': 'bg-teal-blue',
+  misreading: 'bg-lilac'
 };
 
 /**
@@ -27,11 +23,11 @@ export const TYPE_BAR = {
  */
 export function Panel({ title, subtitle, children, className = '' }) {
   return (
-    <section className={`panel p-5 sm:p-6 ${className}`}>
+    <section className={`panel p-5 ${className}`}>
       {title ? (
         <header className="mb-4">
-          <h2 className="font-display text-lg font-bold tracking-tight text-paper">{title}</h2>
-          {subtitle ? <p className="mt-1 text-sm text-mist">{subtitle}</p> : null}
+          <h2 className="font-display text-base font-bold text-paper">{title}</h2>
+          {subtitle ? <p className="mt-1 text-sm text-mist/70">{subtitle}</p> : null}
         </header>
       ) : null}
       {children}
@@ -47,19 +43,15 @@ export function Panel({ title, subtitle, children, className = '' }) {
  * @param {import('react').ComponentType<{ className?: string }>} [props.icon]
  * @param {string} [props.accent]
  */
-export function StatCard({ label, value, sub, icon: Icon, accent = 'text-mist' }) {
+export function StatCard({ label, value, sub, icon: Icon, accent = 'text-mist/70' }) {
   return (
-    <div className="panel card-hover p-5">
+    <div className="panel card-hover p-4">
       <div className="flex items-start justify-between gap-2">
         <p className="label">{label}</p>
-        {Icon ? (
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-bright/10 ring-1 ring-bright/20">
-            <Icon className={`h-4 w-4 ${accent}`} aria-hidden="true" />
-          </span>
-        ) : null}
+        {Icon ? <Icon className={`h-4 w-4 ${accent}`} aria-hidden="true" /> : null}
       </div>
-      <p className="font-display mt-2 text-3xl font-bold tracking-tight text-paper">{value}</p>
-      {sub ? <p className="mt-1 text-xs text-mist">{sub}</p> : null}
+      <p className="font-display mt-2 text-2xl font-bold text-paper">{value}</p>
+      {sub ? <p className="mt-1 text-xs text-mist/70">{sub}</p> : null}
     </div>
   );
 }
@@ -68,7 +60,7 @@ export function StatCard({ label, value, sub, icon: Icon, accent = 'text-mist' }
 export function TypeBadge({ type }) {
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ${TYPE_STYLES[type] ?? 'bg-bright/10 text-paper ring-bright/20'}`}
+      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ${TYPE_STYLES[type] ?? 'bg-mist/10 text-paper ring-mist/20'}`}
     >
       {ERROR_TYPE_LABELS[type] ?? type}
     </span>
@@ -84,15 +76,15 @@ export function TypeBadge({ type }) {
  * @param {string | number} [props.display]
  * @param {string} [props.barClass]
  */
-export function BarRow({ label, value, max, display, barClass = 'bg-bright' }) {
+export function BarRow({ label, value, max, display, barClass = 'bg-teal-blue' }) {
   const pct = max > 0 ? Math.min(100, (value / max) * 100) : 0;
   return (
     <div className="mb-3">
       <div className="mb-1 flex items-baseline justify-between gap-2">
-        <span className="text-sm font-medium text-paper">{label}</span>
-        <span className="font-mono text-xs text-paper">{display ?? value}</span>
+        <span className="text-sm text-mist/70">{label}</span>
+        <span className="font-mono text-xs text-mist/70">{display ?? value}</span>
       </div>
-      <div className="h-2 overflow-hidden rounded-full bg-bright/10">
+      <div className="h-2 overflow-hidden rounded-full bg-mist/10">
         <div className={`h-full rounded-full ${barClass}`} style={{ width: `${pct}%` }} />
       </div>
     </div>
@@ -108,15 +100,15 @@ export function BarRow({ label, value, max, display, barClass = 'bg-bright' }) {
  */
 export function FilterSelect({ label, value, onChange, options }) {
   return (
-    <label className="flex flex-col gap-1 text-xs font-medium text-mist">
+    <label className="flex flex-col gap-1 text-xs font-medium text-mist/70">
       {label}
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="glass-input rounded-xl px-3.5 py-2.5 text-sm text-paper outline-none"
+        className="glass-input rounded-lg px-3 py-2 text-sm text-paper outline-none"
       >
         {options.map((o) => (
-          <option key={o.value} value={o.value} className="bg-bg-2 text-paper">
+          <option key={o.value} value={o.value} className="bg-prussian-deep text-paper">
             {o.label}
           </option>
         ))}

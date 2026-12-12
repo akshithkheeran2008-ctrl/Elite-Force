@@ -12,8 +12,8 @@ import { isValidEmail, sanitizeText, validatePassword } from '../services/auth.j
 import LocalAuthForms from './LocalAuthForms.jsx';
 import { Panel } from './ui.jsx';
 
-const INPUT = 'glass-input w-full rounded-xl px-3.5 py-2.5 text-sm text-paper outline-none';
-const LABEL = 'flex flex-col gap-1 text-xs font-medium text-mist';
+const INPUT = 'glass-input w-full rounded-lg px-3 py-2 text-sm text-paper outline-none';
+const LABEL = 'flex flex-col gap-1 text-xs font-medium text-mist/70';
 
 /**
  * The sign-in / sign-up form. Disabled wholesale in demo mode.
@@ -53,7 +53,7 @@ function AuthForm({
   return (
     <form onSubmit={onSubmit} className="space-y-3">
       {!configured ? (
-        <p className="text-xs leading-relaxed text-mist">
+        <p className="text-xs leading-relaxed text-mist/70">
           Sign-in needs a Supabase project — see SUPABASE_SETUP.md. Until then the app runs on demo
           data.
         </p>
@@ -92,11 +92,11 @@ function AuthForm({
               placeholder="e.g. Ms Rao"
             />
           </label>
-          <p className="text-xs text-mist">
+          <p className="text-xs text-mist/70">
             New accounts are created as students. Teacher and parent access are granted by a
             school admin — they cannot be chosen at sign-up.
           </p>
-          <p className="text-xs text-mist">Password must be at least 8 characters long.</p>
+          <p className="text-xs text-mist/70">Password must be at least 8 characters long.</p>
         </>
       ) : null}
       <button type="submit" className="btn btn-cyan w-full" disabled={disabled}>
@@ -110,9 +110,9 @@ function AuthForm({
       >
         {mode === 'signup' ? 'Back to sign in' : 'Create an account instead'}
       </button>
-      {formError ? <p className="text-sm text-error-conceptual-soft">{formError}</p> : null}
+      {formError ? <p className="text-sm text-ultra-pink-soft">{formError}</p> : null}
       {notice ? <p className="text-sm text-paper">{notice}</p> : null}
-      {error ? <p className="text-sm text-error-conceptual-soft">{error}</p> : null}
+      {error ? <p className="text-sm text-ultra-pink-soft">{error}</p> : null}
     </form>
   );
 }
@@ -187,32 +187,31 @@ export default function AuthPanel() {
   return (
     <Panel title="Account" className="mt-4">
       <p className="mb-3">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald/15 px-2.5 py-0.5 text-xs font-semibold text-mint ring-1 ring-bright/40">
-          <span className="h-1.5 w-1.5 rounded-full bg-bright" aria-hidden="true" />
+        <span className="inline-flex items-center rounded-full bg-mist/10 px-2.5 py-0.5 text-xs font-semibold text-paper ring-1 ring-mist/20">
           {badge}
         </span>
       </p>
 
       {loading ? (
-        <p className="text-sm text-mist">Checking your session…</p>
+        <p className="text-sm text-mist/70">Checking your session…</p>
       ) : user ? (
         <div className="space-y-3">
-          <p className="text-sm text-mist">
+          <p className="text-sm text-mist/70">
             Signed in as <span className="font-medium text-paper">{user.email}</span>
             {role ? (
               <>
                 {' '}
-                · <span className="font-medium capitalize text-mint">{role}</span>
+                · <span className="capitalize text-mist/70">{role}</span>
               </>
             ) : null}
           </p>
           {profile?.display_name ? (
-            <p className="text-xs text-mist">{profile.display_name}</p>
+            <p className="text-xs text-mist/70">{profile.display_name}</p>
           ) : null}
           <button type="button" className="btn btn-outline" onClick={handleSignOut} disabled={busy}>
             {busy ? 'Signing out…' : 'Sign out'}
           </button>
-          {formError ? <p className="text-sm text-error-conceptual-soft">{formError}</p> : null}
+          {formError ? <p className="text-sm text-ultra-pink-soft">{formError}</p> : null}
         </div>
       ) : !configured ? (
         <LocalAuthForms />

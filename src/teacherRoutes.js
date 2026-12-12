@@ -47,12 +47,12 @@ export function TeacherOnlyMessage() {
     ),
     createElement(
       'p',
-      { className: 'text-sm text-mist' },
+      { className: 'text-sm text-mist/70' },
       'This page is for teachers. Sign in with a teacher account to see your students, tests and class analytics.'
     ),
     createElement(
       'p',
-      { className: 'text-sm text-mist' },
+      { className: 'text-sm text-mist/70' },
       'New accounts are created as students — teacher access is granted by a school admin.'
     )
   );
@@ -100,7 +100,7 @@ function gated(Page) {
     createElement(
       Suspense,
       {
-        fallback: createElement('p', { className: 'p-5 text-sm text-mist' }, 'Loading page…')
+        fallback: createElement('p', { className: 'p-5 text-sm text-mist/70' }, 'Loading page…')
       },
       createElement(Page)
     )
@@ -108,26 +108,26 @@ function gated(Page) {
 }
 
 export const TEACHER_ROUTES = [
-  { id: 'teacher-students', label: 'My Students', icon: Users, tint: 'text-mint', el: gated(TeacherStudentsPage) },
+  { id: 'teacher-students', label: 'My Students', icon: Users, tint: 'text-teal-blue', el: gated(TeacherStudentsPage) },
   {
     id: 'teacher-tests',
     label: 'Tests & Assignments',
     icon: ClipboardList,
-    tint: 'text-emerald',
+    tint: 'text-lemon',
     el: gated(TeacherTestsPage)
   },
   {
     id: 'teacher-analytics',
     label: 'Class Analytics',
     icon: BarChart3,
-    tint: 'text-bright',
+    tint: 'text-gold',
     el: gated(TeacherAnalyticsPage)
   },
   {
     id: 'teacher-report',
     label: 'Student Report',
     icon: FileText,
-    tint: 'text-mint',
+    tint: 'text-lilac',
     el: gated(TeacherStudentReportPage)
   }
 ];
@@ -141,7 +141,7 @@ export const CLASS_ROUTE = {
   id: 'class',
   label: 'Class Overview',
   icon: LayoutDashboard,
-  tint: 'text-bright',
+  tint: 'text-neon-orange',
   el: gated(ClassDashboardPage)
 };
 

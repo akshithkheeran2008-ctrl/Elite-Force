@@ -14,8 +14,8 @@ import { useApp } from '../context/AppContext.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { Panel, StatCard } from '../components/ui.jsx';
 
-const INPUT = 'glass-input w-full rounded-xl px-3.5 py-2.5 text-sm text-paper outline-none';
-const LABEL = 'flex flex-col gap-1 text-xs font-medium text-mist';
+const INPUT = 'glass-input w-full rounded-lg px-3 py-2 text-sm text-paper outline-none';
+const LABEL = 'flex flex-col gap-1 text-xs font-medium text-mist/70';
 
 export default function TeacherTestsPage() {
   // Tests and assignments live in AppContext: a test or assignment
@@ -118,8 +118,8 @@ export default function TeacherTestsPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="font-display text-3xl font-bold tracking-tight text-paper">Tests &amp; Assignments</h1>
-        <p className="mt-1 text-sm text-mist">
+        <h1 className="font-display text-2xl font-bold text-paper">Tests &amp; Assignments</h1>
+        <p className="mt-1 text-sm text-mist/70">
           {connected
             ? 'Tests and assignments are saved to Supabase. Only you can see them.'
             : 'Demo mode — tests and assignments you create here are visible on every page in this session, until you refresh.'}
@@ -127,13 +127,13 @@ export default function TeacherTestsPage() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard label="Tests" value={allTests.length} icon={FilePlus2} accent="text-bright" />
-        <StatCard label="Assignments" value={allAssignments.length} icon={ClipboardList} accent="text-mint" />
+        <StatCard label="Tests" value={allTests.length} icon={FilePlus2} accent="text-lilac" />
+        <StatCard label="Assignments" value={allAssignments.length} icon={ClipboardList} accent="text-neon-green" />
         <StatCard
           label="Students assigned"
           value={assignedStudentCount}
           icon={CalendarClock}
-          accent="text-emerald"
+          accent="text-ultra-pink"
           sub="Across all assignments"
         />
       </div>
@@ -176,12 +176,12 @@ export default function TeacherTestsPage() {
             Create test
           </button>
         </form>
-        {testError ? <p className="mt-3 text-sm text-paper"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-error-conceptual" aria-hidden="true" />{testError}</p> : null}
+        {testError ? <p className="mt-3 text-sm text-paper"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-ultra-pink" aria-hidden="true" />{testError}</p> : null}
         {testNotice ? <p className="mt-3 text-sm text-paper">{testNotice}</p> : null}
         <div className="mt-4 overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="text-xs uppercase tracking-wide text-mist">
+              <tr className="text-xs uppercase tracking-wide text-mist/70">
                 <th className="py-2">Test</th>
                 <th className="py-2">Date</th>
                 <th className="py-2">Total marks</th>
@@ -189,10 +189,10 @@ export default function TeacherTestsPage() {
             </thead>
             <tbody>
               {allTests.map((t) => (
-                <tr key={t.id} className="border-t border-bright/15 hover:bg-bright/5">
+                <tr key={t.id} className="border-t border-mist/20">
                   <td className="py-2 font-medium text-paper">{t.name}</td>
-                  <td className="py-2 text-mist">{t.date || '—'}</td>
-                  <td className="py-2 font-mono text-paper">{t.totalMarks}</td>
+                  <td className="py-2 text-mist/70">{t.date || '—'}</td>
+                  <td className="py-2 font-mono text-mist/70">{t.totalMarks}</td>
                 </tr>
               ))}
             </tbody>
@@ -214,11 +214,11 @@ export default function TeacherTestsPage() {
                 value={assignTestId}
                 onChange={(e) => setAssignTestId(e.target.value)}
               >
-                <option value="" className="bg-bg-2 text-paper">
+                <option value="" className="bg-prussian-deep text-paper">
                   Choose a test…
                 </option>
                 {allTests.map((t) => (
-                  <option key={t.id} value={t.id} className="bg-bg-2 text-paper">
+                  <option key={t.id} value={t.id} className="bg-prussian-deep text-paper">
                     {t.name}
                   </option>
                 ))}
@@ -236,15 +236,15 @@ export default function TeacherTestsPage() {
             </label>
           </div>
           <fieldset>
-            <legend className="text-xs font-medium text-mist">Assigned students</legend>
+            <legend className="text-xs font-medium text-mist/70">Assigned students</legend>
             <div className="mt-2 flex flex-wrap gap-2">
               {students.map((s) => (
                 <label
                   key={s.id}
                   className={`flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm ring-1 ${
                     selectedIds.has(s.id)
-                      ? 'bg-emerald/15 text-mint ring-bright/40'
-                      : 'bg-bright/10 text-mist ring-bright/20'
+                      ? 'bg-neon-orange/10 text-neon-orange ring-neon-orange/40'
+                      : 'bg-mist/10 text-mist/70 ring-mist/20'
                   }`}
                 >
                   <input
@@ -262,15 +262,15 @@ export default function TeacherTestsPage() {
             Create assignment
           </button>
         </form>
-        {assignError ? <p className="mt-3 text-sm text-paper"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-error-conceptual" aria-hidden="true" />{assignError}</p> : null}
+        {assignError ? <p className="mt-3 text-sm text-paper"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-ultra-pink" aria-hidden="true" />{assignError}</p> : null}
         {assignNotice ? <p className="mt-3 text-sm text-paper">{assignNotice}</p> : null}
         {allAssignments.length === 0 ? (
-          <p className="mt-4 text-sm text-mist">No assignments yet.</p>
+          <p className="mt-4 text-sm text-mist/70">No assignments yet.</p>
         ) : (
           <div className="mt-4 overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead>
-                <tr className="text-xs uppercase tracking-wide text-mist">
+                <tr className="text-xs uppercase tracking-wide text-mist/70">
                   <th className="py-2">Test</th>
                   <th className="py-2">Due</th>
                   <th className="py-2">Students</th>
@@ -278,10 +278,10 @@ export default function TeacherTestsPage() {
               </thead>
               <tbody>
                 {allAssignments.map((a) => (
-                  <tr key={a.id} className="border-t border-bright/15 hover:bg-bright/5">
+                  <tr key={a.id} className="border-t border-mist/20">
                     <td className="py-2 font-medium text-paper">{testLabel(a.testId)}</td>
-                    <td className="py-2 text-mist">{a.dueDate || '—'}</td>
-                    <td className="py-2 text-mist">
+                    <td className="py-2 text-mist/70">{a.dueDate || '—'}</td>
+                    <td className="py-2 text-mist/70">
                       {studentNames(a.studentIds).join(', ')} ({a.studentIds.length})
                     </td>
                   </tr>

@@ -61,16 +61,16 @@ export function feedbackDate(createdAt) {
  */
 export function FeedbackList({ feedback, emptyText }) {
   const rows = sortFeedbackNewest(feedback);
-  if (rows.length === 0) return <p className="text-sm text-mist">{emptyText}</p>;
+  if (rows.length === 0) return <p className="text-sm text-mist/70">{emptyText}</p>;
   return (
     <ul className="space-y-3">
       {rows.map((f) => (
-        <li key={f.id} className="rounded-xl border border-bright/15 bg-bg-2/60 p-4">
+        <li key={f.id} className="rounded-xl border border-mist/20 bg-mist/10 p-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <p className="text-sm font-semibold text-paper">{f.teacherName ?? 'Teacher'}</p>
-            <p className="font-mono text-xs text-paper">{feedbackDate(f.createdAt)}</p>
+            <p className="font-mono text-xs text-mist/70">{feedbackDate(f.createdAt)}</p>
           </div>
-          <p className="mt-1 text-sm text-mist">{f.body}</p>
+          <p className="mt-1 text-sm text-mist/70">{f.body}</p>
         </li>
       ))}
     </ul>
@@ -86,41 +86,41 @@ export function FeedbackList({ feedback, emptyText }) {
 export function FixPlanSteps({ plan }) {
   if (plan.steps.length === 0) {
     return (
-      <p className="text-sm text-mist">
+      <p className="text-sm text-mist/70">
         No recommendations yet — log a mistake and the plan will be built from it.
       </p>
     );
   }
   return (
     <div className="space-y-4">
-      <p className="text-sm text-mist">
+      <p className="text-sm text-mist/70">
         About {plan.totalRecoverable} of {plan.totalMarksLost} marks lost are recoverable at the
         plan&apos;s 70% fix rate.
       </p>
       {plan.steps.map((step) => (
-        <div key={step.rank} className="rounded-xl border border-bright/15 bg-bg-2/60 p-4">
+        <div key={step.rank} className="rounded-xl border border-mist/20 bg-mist/10 p-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <p className="label">Step {step.rank}</p>
               <h3 className="font-display mt-1 text-base font-bold text-paper">{step.focus}</h3>
-              <p className="mt-1 text-sm text-mist">
+              <p className="mt-1 text-sm text-mist/70">
                 {step.mistakes} mistakes · {step.marksLost} marks lost ·{' '}
-                <span className="text-paper"><span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-bright" aria-hidden="true" />~{step.estimatedRecovery} marks recoverable</span>
+                <span className="text-paper"><span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-paper" aria-hidden="true" />~{step.estimatedRecovery} marks recoverable</span>
               </p>
             </div>
             <TypeBadge type={step.errorType} />
           </div>
           <div className="mt-3 grid gap-3 md:grid-cols-2">
-            <div className="rounded-xl bg-bright/5 p-3 ring-1 ring-bright/10">
+            <div className="rounded-xl bg-mist/10 p-3">
               <p className="label mb-1">What to do</p>
-              <p className="text-sm text-mist">{step.action}</p>
+              <p className="text-sm text-mist/70">{step.action}</p>
             </div>
-            <div className="rounded-xl bg-bright/5 p-3 ring-1 ring-bright/10">
+            <div className="rounded-xl bg-mist/10 p-3">
               <p className="label mb-1">The drill</p>
-              <p className="text-sm text-mist">{step.drill}</p>
+              <p className="text-sm text-mist/70">{step.drill}</p>
             </div>
           </div>
-          <p className="mt-3 font-mono text-xs text-paper">
+          <p className="mt-3 font-mono text-xs text-mist/70">
             {step.sessionsPerWeek} sessions/week · {step.weeks} weeks · re-test the topic in the
             next test
           </p>
@@ -139,12 +139,12 @@ export function NoLinkedStudent({ who }) {
   return (
     <div className="space-y-5">
       <Panel title={who === 'child' ? 'Parent Dashboard' : 'My Dashboard'}>
-        <p className="text-sm text-mist">
+        <p className="text-sm text-mist/70">
           {who === 'child'
             ? 'No child is linked to this account yet.'
             : 'No student is linked to this account yet.'}
         </p>
-        <p className="mt-2 text-sm text-mist">
+        <p className="mt-2 text-sm text-mist/70">
           Ask your teacher or school admin to link{' '}
           {who === 'child' ? 'your child' : 'your student record'} to this account. Until then
           there is nothing to show here — no other student&apos;s data is displayed.
@@ -190,7 +190,7 @@ export function useScopedStudent() {
  */
 export function ViewingLine({ studentId }) {
   return (
-    <p className="text-sm text-mist">
+    <p className="text-sm text-mist/70">
       Viewing: <span className="font-semibold text-paper">{studentName(studentId)}</span>
     </p>
   );

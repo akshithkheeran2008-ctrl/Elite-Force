@@ -48,16 +48,16 @@ function RoleDashboard() {
 }
 
 const CORE_ROUTES = [
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, tint: 'text-bright', el: <RoleDashboard /> },
-  { id: 'profile', label: 'Error Profile', icon: Target, tint: 'text-mint', el: <ErrorProfilePage /> },
-  { id: 'patterns', label: 'Patterns & Trends', icon: BarChart3, tint: 'text-emerald', el: <PatternsPage /> },
-  { id: 'fix-plan', label: 'Fix Plan', icon: ListChecks, tint: 'text-bright', el: <FixPlanPage /> },
-  { id: 'compare', label: 'Compare', icon: Scale, tint: 'text-mint', el: <ComparePage /> },
-  { id: 'simulation', label: 'Simulation', icon: FlaskConical, tint: 'text-emerald', el: <SimulationPage /> },
-  { id: 'audit', label: 'Audit Trail', icon: ShieldCheck, tint: 'text-bright', el: <AuditTrailPage /> },
-  { id: 'ai-solver', label: 'AI Solver', icon: HelpCircle, tint: 'text-mint', el: <AiSolverPage /> },
-  { id: 'ai-tutor', label: 'AI Tutor', icon: MessagesSquare, tint: 'text-emerald', el: <AiTutorPage /> },
-  { id: 'ai-planner', label: 'Study Planner', icon: CalendarDays, tint: 'text-bright', el: <AiStudyPlannerPage /> }
+  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, tint: 'text-lilac', el: <RoleDashboard /> },
+  { id: 'profile', label: 'Error Profile', icon: Target, tint: 'text-neon-green', el: <ErrorProfilePage /> },
+  { id: 'patterns', label: 'Patterns & Trends', icon: BarChart3, tint: 'text-ultra-pink', el: <PatternsPage /> },
+  { id: 'fix-plan', label: 'Fix Plan', icon: ListChecks, tint: 'text-neon-orange', el: <FixPlanPage /> },
+  { id: 'compare', label: 'Compare', icon: Scale, tint: 'text-teal-blue', el: <ComparePage /> },
+  { id: 'simulation', label: 'Simulation', icon: FlaskConical, tint: 'text-lemon', el: <SimulationPage /> },
+  { id: 'audit', label: 'Audit Trail', icon: ShieldCheck, tint: 'text-gold', el: <AuditTrailPage /> },
+  { id: 'ai-solver', label: 'AI Solver', icon: HelpCircle, tint: 'text-lilac', el: <AiSolverPage /> },
+  { id: 'ai-tutor', label: 'AI Tutor', icon: MessagesSquare, tint: 'text-neon-green', el: <AiTutorPage /> },
+  { id: 'ai-planner', label: 'Study Planner', icon: CalendarDays, tint: 'text-ultra-pink', el: <AiStudyPlannerPage /> }
 ];
 
 // Parents do not get Compare, Simulation or the Audit Trail: those
@@ -76,10 +76,10 @@ const TEACHER_NAV_ROUTES = [CLASS_ROUTE, ...TEACHER_ROUTES];
 const ROUTES = [...CORE_ROUTES, ...TEACHER_ROUTES, CLASS_ROUTE];
 const TEACHER_ROUTE_IDS = new Set(TEACHER_NAV_ROUTES.map((r) => r.id));
 
-// Sidebar nav icons stay in the emerald family — bright, mint,
-// emerald repeating down the nav (each route carries its `tint`) —
-// so the rail reads as one premium identity, not a rainbow. The
-// active item's icon is mint (handled in navLink); the active pill
+// Sidebar nav icons cycle the vibrant palette in order — lilac,
+// neon green, ultra-pink, neon orange, teal-blue, lemon, gold —
+// repeating down the nav (each route carries its `tint`). The active
+// item's icon is neon orange (handled in navLink); the active pill
 // itself is the .nav-active style from CSS.
 /**
  * One sidebar link. Kept as a helper so the core and teacher groups
@@ -95,12 +95,12 @@ function navLink(route, currentId) {
       key={route.id}
       href={`#/${route.id}`}
       aria-current={active ? 'page' : undefined}
-      className={`relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
-        active ? 'nav-active' : 'text-mist hover:bg-bright/10 hover:text-paper'
+      className={`relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
+        active ? 'nav-active' : 'text-mist/70 hover:bg-mist/10 hover:text-paper'
       }`}
     >
       <Icon
-        className={`h-4 w-4 ${active ? 'text-mint' : route.tint}`}
+        className={`h-4 w-4 ${active ? 'text-neon-orange' : route.tint}`}
         aria-hidden="true"
       />
       {route.label}
@@ -121,7 +121,7 @@ function TeacherDemoNote({ routeId }) {
   const { user, role } = useAuth();
   if (connected || role !== 'teacher' || !user || !TEACHER_ROUTE_IDS.has(routeId)) return null;
   return (
-    <p className="mb-4 rounded-xl bg-bright/10 px-3 py-2 text-sm text-paper ring-1 ring-bright/20">
+    <p className="mb-4 rounded-lg bg-mist/10 px-3 py-2 text-sm text-paper ring-1 ring-mist/20">
       Demo mode — teacher view of seeded class. You are signed in as the demo teacher; in
       connected mode, sign in with a teacher account to see your own students.
     </p>
@@ -151,24 +151,23 @@ function Shell({ current }) {
     <div className="app-bg min-h-screen">
       <div className="mx-auto flex max-w-7xl flex-col gap-5 px-4 py-5 lg:flex-row">
         <aside className="w-full shrink-0 lg:sticky lg:top-5 lg:h-fit lg:w-64">
-          <div className="panel p-5">
+          <div className="panel p-4">
             <div className="flex items-center gap-3">
-              <span className="logo-glow-sm flex h-10 w-10 items-center justify-center rounded-xl bg-emerald/15 ring-1 ring-bright/40">
-                <Trophy className="h-5 w-5 text-bright" aria-hidden="true" />
+              <span className="logo-glow-sm flex h-10 w-10 items-center justify-center rounded-xl bg-neon-orange/10 ring-1 ring-neon-orange/40">
+                <Trophy className="h-5 w-5 text-neon-orange" aria-hidden="true" />
               </span>
               <div>
                 <p className="font-display text-lg font-bold leading-tight text-paper">
                   Elite Force
                 </p>
-                <p className="text-xs text-mist">Learning from failure</p>
+                <p className="text-xs text-mist/70">Learning from failure</p>
               </div>
             </div>
-            <p className="mt-3 text-xs leading-relaxed text-mist">
+            <p className="mt-3 text-xs leading-relaxed text-mist/70">
               Mistake analytics for Class 10. Classify every lost mark, find the repeating
               error, fix the top one first.
             </p>
-            <nav className="mt-5 space-y-1" aria-label="Pages">
-              <p className="label px-3 pb-1">Overview</p>
+            <nav className="mt-4 space-y-1" aria-label="Pages">
               {coreRoutes.map((r) => navLink(r, current.id))}
               {showTeacherGroup ? (
                 <>
@@ -177,9 +176,9 @@ function Shell({ current }) {
                 </>
               ) : null}
             </nav>
-            <div className="mt-4 rounded-xl bg-bg-2/70 p-3 ring-1 ring-bright/15">
+            <div className="mt-4 rounded-lg bg-mist/10 p-3">
               <p className="label mb-1">Demo data</p>
-              <p className="text-xs leading-relaxed text-mist">
+              <p className="text-xs leading-relaxed text-mist/70">
                 Simulated only — 8 students, 165 mistakes, deterministic seed. No real students
                 or marks.
               </p>
@@ -189,13 +188,13 @@ function Shell({ current }) {
         </aside>
         <main className="min-w-0 flex-1">
           <TeacherDemoNote routeId={current.id} />
-          <Suspense fallback={<p className="p-5 text-sm text-mist">Loading page…</p>}>
+          <Suspense fallback={<p className="p-5 text-sm text-mist/70">Loading page…</p>}>
             {current.el}
           </Suspense>
         </main>
       </div>
       <footer className="mx-auto max-w-7xl px-4 pb-6">
-        <p className="text-center font-mono text-xs text-paper">
+        <p className="text-center font-mono text-xs text-mist/70">
           ELITE FORCE · MISTAKE ANALYTICS · SIMULATED DEMO DATA · SHA-256 AUDIT CHAIN
         </p>
       </footer>
