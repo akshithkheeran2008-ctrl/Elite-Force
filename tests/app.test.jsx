@@ -134,7 +134,8 @@ describe('App smoke', () => {
 
   it('the audit page shows an intact chain', async () => {
     const el = await renderApp('#/audit');
-    expect(el.textContent).toContain('INTACT');
+    // AuditTrail is lazy-loaded; wait for its content instead of racing it.
+    await waitForText(el, 'INTACT');
     expect(el.textContent).toContain('Verify chain');
   });
 
