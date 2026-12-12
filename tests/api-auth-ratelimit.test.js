@@ -233,7 +233,11 @@ describe('server-issued app token (AI_TOKEN_SECRET)', () => {
         nowSeconds: NOW_S
       })
     ).toBe(false);
-    const flipped = `${version}.${payloadSegment}.${signature.slice(0, -1)}${signature.endsWith('A') ? 'B' : 'A'}`;
+    // Flip the FIRST signature character: it encodes a full 6 bits of
+    // the first HMAC byte, so the decoded signature always changes.
+    // (Flipping the last character is flaky — it may only alter
+    // base64url padding bits and decode to identical bytes.)
+    const flipped = `${version}.${payloadSegment}.${signature.startsWith('A') ? 'B' : 'A'}${signature.slice(1)}`;
     expect(verifyAiToken(flipped, TOKEN_SECRET, { nowSeconds: NOW_S })).toBe(false);
     expect(verifyAiToken(issued.token, 'another-secret-0123456789', { nowSeconds: NOW_S })).toBe(
       false
