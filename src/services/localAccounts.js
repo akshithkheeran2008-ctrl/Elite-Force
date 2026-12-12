@@ -27,13 +27,34 @@ const ACCOUNTS_KEY = 'elite-force-local-accounts';
 const SESSION_KEY = 'elite-force-local-session';
 const PERMISSIVE_SESSION_KEY = 'elite-force-permissive-session';
 
+// Akshith's own sign-in: entering with this email shows the student
+// details the teacher assigned — Aarav Sharma (S01), the demo student
+// the teacher's feedback and assignments are recorded for — instead of
+// the unlinked "no student linked" screen every other student email
+// gets. Demo mode only; connected (Supabase) mode keeps real account
+// checks and links (see services/auth.js).
+const TEACHER_ASSIGNED_EMAIL = 'akshithkheeran@gmail.com';
+const TEACHER_ASSIGNED_STUDENT_ID = 'S01';
+
+/**
+ * The teacher-assigned student id for this email + role, or null.
+ * @param {string} email already sanitized + lower-cased
+ * @param {string} role
+ * @returns {string | null}
+ */
+function teacherAssignedStudentId(email, role) {
+  return email === TEACHER_ASSIGNED_EMAIL && role === 'student'
+    ? TEACHER_ASSIGNED_STUDENT_ID
+    : null;
+}
+
 /**
  * @typedef {Object} LocalAccount
  * @property {string} id
  * @property {string} email
  * @property {string} display_name
  * @property {'student' | 'parent'} role
- * @property {string | null} studentId linked child id for parents, null for students
+ * @property {string | null} studentId linked student id (a parent's child, or the teacher-assigned student for the owner's email), null otherwise
  * @property {string | null} student_id same as studentId (Profile shape)
  * @property {string} created_at
  */
@@ -44,7 +65,7 @@ const PERMISSIVE_SESSION_KEY = 'elite-force-permissive-session';
  * @property {string} email
  * @property {string} display_name
  * @property {'student' | 'parent'} role
- * @property {string | null} student_id linked child id for parents, null for students
+ * @property {string | null} student_id linked student id (a parent's child, or the teacher-assigned student for the owner's email), null otherwise
  * @property {string} salt
  * @property {string} password_hash
  * @property {string} created_at
@@ -86,15 +107,20 @@ function writeAccounts(accounts) {
 
 /** @param {StoredLocalAccount} account @returns {LocalAccount} */
 function toPublicAccount(account) {
-  const studentId =
+  const storedId =
     typeof account.student_id === 'string' && account.student_id !== ''
       ? account.student_id
       : null;
+  const role = account.role === 'parent' ? 'parent' : 'student';
+  // A registered account created before the teacher-assigned link
+  // existed has no stored student id; the link still applies.
+  const studentId =
+    storedId ?? teacherAssignedStudentId(account.email.toLowerCase(), role);
   return {
     id: account.id,
     email: account.email,
     display_name: account.display_name,
-    role: account.role === 'parent' ? 'parent' : 'student',
+    role,
     studentId,
     student_id: studentId,
     created_at: account.created_at
@@ -144,7 +170,7 @@ export function createLocalAccount(input) {
   const studentId =
     role === 'parent'
       ? requireLinkedChild(input.studentId ?? input.student_id ?? null)
-      : null;
+      : teacherAssignedStudentId(email, role);
   const accounts = readAccounts();
   if (accounts.some((a) => a.email.toLowerCase() === email)) {
     throw new Error('An account with this email already exists. Sign in instead.');
@@ -238,7 +264,9 @@ export function signInLocal(email, password, role = 'student', studentId = null)
     throw new Error('Enter a valid email address with @');
   }
   const linkedChild =
-    requestedRole === 'parent' ? requireLinkedChild(studentId) : null;
+    requestedRole === 'parent'
+      ? requireLinkedChild(studentId)
+      : teacherAssignedStudentId(cleanEmail, requestedRole);
   const localPart = cleanEmail.slice(0, cleanEmail.indexOf('@'));
   /** @type {LocalAccount} */
   const transient = {

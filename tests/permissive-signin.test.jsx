@@ -200,3 +200,58 @@ describe('permissive sign-in through AuthProvider', () => {
     expect(latest.user).toBe(null);
   });
 });
+
+describe('teacher-assigned student details for the owner email', () => {
+  it('permissive Gmail sign-in with akshithkheeran@gmail.com opens the assigned student (S01)', () => {
+    const account = signInLocal('akshithkheeran@gmail.com', 'whatever');
+    expect(account.role).toBe('student');
+    expect(account.student_id).toBe('S01');
+    expect(account.studentId).toBe('S01');
+  });
+
+  it('the match is case-insensitive', () => {
+    const account = signInLocal('AkshithKheeran@Gmail.com', 'whatever');
+    expect(account.student_id).toBe('S01');
+  });
+
+  it('any other student email stays unlinked', () => {
+    expect(signInLocal('someoneelse@gmail.com', 'whatever').student_id).toBe(null);
+  });
+
+  it('a parent sign-in with that email still uses the chosen child', () => {
+    const account = signInLocal('akshithkheeran@gmail.com', 'whatever', 'parent', 'S05');
+    expect(account.role).toBe('parent');
+    expect(account.student_id).toBe('S05');
+  });
+
+  it('a registered account with that email is linked from signup', () => {
+    const created = createLocalAccount({
+      email: 'akshithkheeran@gmail.com',
+      password: 'password123'
+    });
+    expect(created.student_id).toBe('S01');
+    const signedIn = signInLocal('akshithkheeran@gmail.com', 'password123');
+    expect(signedIn.student_id).toBe('S01');
+  });
+
+  it('a registered account created before the link existed still gets it at sign-in', () => {
+    // Simulate an older stored row with no student id.
+    localStorage.setItem(
+      'elite-force-local-accounts',
+      JSON.stringify([
+        {
+          id: 'local-old',
+          email: 'akshithkheeran@gmail.com',
+          display_name: 'akshithkheeran',
+          role: 'student',
+          student_id: null,
+          salt: 'testsalt',
+          password_hash: 'unused-in-this-test',
+          created_at: new Date().toISOString()
+        }
+      ])
+    );
+    localStorage.setItem('elite-force-local-session', 'local-old');
+    expect(getLocalSession()?.student_id).toBe('S01');
+  });
+});
