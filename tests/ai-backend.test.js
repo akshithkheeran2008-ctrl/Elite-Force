@@ -178,7 +178,12 @@ describe('handleAiRequest (serverless core)', () => {
     });
     await handleAiRequest(
       { method: 'POST', body: { task: 'tutor', input: 'hi' } },
-      { apiKey: TEST_KEY, model: 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning', fetchImpl, sleepImpl: noSleep }
+      {
+        apiKey: TEST_KEY,
+        model: 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning',
+        fetchImpl,
+        sleepImpl: noSleep
+      }
     );
     expect(seenModels[0]).toBe('nvidia/nemotron-3-nano-omni-30b-a3b-reasoning');
     await handleAiRequest(
@@ -207,7 +212,8 @@ describe('handleAiRequest (serverless core)', () => {
       jsonResponse(429, {
         error: {
           code: 429,
-          message: 'You exceeded your current quota for this model. Please check your plan and billing details.',
+          message:
+            'You exceeded your current quota for this model. Please check your plan and billing details.',
           status: 'RESOURCE_EXHAUSTED'
         }
       })
@@ -435,17 +441,28 @@ describe('aiPrompts builders', () => {
 });
 
 describe('aiClient callAi', () => {
-  it('returns the text on success and calls only /api/nvidia', async () => {
+  it('returns the text on success and calls only same-origin endpoints', async () => {
+    // The client first asks /api/token for a server-issued app token;
+    // here the server has none configured, so it proceeds tokenless
+    // to /api/nvidia (demo behaviour). No other host is ever called.
     const fetchImpl = vi.fn(async (url, options) => {
-      expect(url).toBe('/api/nvidia');
+      expect(['/api/token', '/api/nvidia']).toContain(url);
       expect(options.method).toBe('POST');
+      if (url === '/api/token') {
+        return jsonResponse(503, { ok: false, code: 'TOKEN_NOT_CONFIGURED' });
+      }
       expect(JSON.parse(options.body)).toEqual({ task: 'tutor', input: 'hello' });
+      expect(options.headers).not.toHaveProperty('X-EliteForce-Token');
       return serverSuccess('hello back');
     });
     const result = await callAi({ task: 'tutor', input: 'hello', fetchImpl });
-    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
     expect(result).toEqual(
-      expect.objectContaining({ ok: true, text: 'hello back', model: 'nvidia/nemotron-3.5-bolt-e4b' })
+      expect.objectContaining({
+        ok: true,
+        text: 'hello back',
+        model: 'nvidia/nemotron-3.5-bolt-e4b'
+      })
     );
   });
 

@@ -109,6 +109,38 @@ alter table public.profiles drop constraint if exists profiles_role_check;
 alter table public.profiles add constraint profiles_role_check
   check (role in ('teacher', 'student', 'parent'));
 
+-- NOTE (2026-12-12): teacher_assignments is created FIRST in this file.
+-- The parent_links and feedback policies below reference it, so the
+-- original order (assignments last) failed on a fresh database with
+-- "relation public.teacher_assignments does not exist". No live
+-- project had applied this migration when it was reordered; the
+-- rehearsal in tests/rls-007.test.js covers the fresh-database run.
+
+-- ---------------------------------------------------------------------------
+-- teacher_assignments — which students a teacher is assigned to.
+-- ---------------------------------------------------------------------------
+
+create table if not exists public.teacher_assignments (
+  id uuid primary key default gen_random_uuid(),
+  teacher_id uuid not null references auth.users (id) on delete cascade,
+  student_id uuid not null references public.students (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  unique (teacher_id, student_id)
+);
+
+create index if not exists teacher_assignments_teacher_id_idx
+  on public.teacher_assignments (teacher_id);
+create index if not exists teacher_assignments_student_id_idx
+  on public.teacher_assignments (student_id);
+
+-- Row Level Security — enabled; a teacher manages only their own rows.
+alter table public.teacher_assignments enable row level security;
+
+drop policy if exists "teacher_assignments_teacher_own" on public.teacher_assignments;
+create policy "teacher_assignments_teacher_own" on public.teacher_assignments
+  for all using (teacher_id = auth.uid())
+  with check (teacher_id = auth.uid());
+
 -- ---------------------------------------------------------------------------
 -- parent_links — a parent may see a linked child's data.
 -- ---------------------------------------------------------------------------
@@ -219,28 +251,3 @@ create policy "feedback_parent_read_linked" on public.feedback
         and pl.student_id = feedback.student_id
     )
   );
-
--- ---------------------------------------------------------------------------
--- teacher_assignments — which students a teacher is assigned to.
--- ---------------------------------------------------------------------------
-
-create table if not exists public.teacher_assignments (
-  id uuid primary key default gen_random_uuid(),
-  teacher_id uuid not null references auth.users (id) on delete cascade,
-  student_id uuid not null references public.students (id) on delete cascade,
-  created_at timestamptz not null default now(),
-  unique (teacher_id, student_id)
-);
-
-create index if not exists teacher_assignments_teacher_id_idx
-  on public.teacher_assignments (teacher_id);
-create index if not exists teacher_assignments_student_id_idx
-  on public.teacher_assignments (student_id);
-
--- Row Level Security — enabled; a teacher manages only their own rows.
-alter table public.teacher_assignments enable row level security;
-
-drop policy if exists "teacher_assignments_teacher_own" on public.teacher_assignments;
-create policy "teacher_assignments_teacher_own" on public.teacher_assignments
-  for all using (teacher_id = auth.uid())
-  with check (teacher_id = auth.uid());

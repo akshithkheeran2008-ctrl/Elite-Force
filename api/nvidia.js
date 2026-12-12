@@ -36,9 +36,9 @@
  * (client retry x server retry). A quota error gets its own code
  * (QUOTA_EXCEEDED) so the UI can say the limit is used up, plainly.
  *
- * Abuse guards (and their honest limits): this endpoint is
- * UNAUTHENTICATED by design — demo mode has no real accounts (the
- * demo sign-in accepts any something@something with any password and
+ * Abuse guards (and their honest limits): by DEFAULT this endpoint
+ * is UNAUTHENTICATED — demo mode has no real accounts (the demo
+ * sign-in accepts any something@something with any password and
  * issues no token), so there is no credential the browser could
  * present here. Anyone who finds the URL can therefore ask it
  * questions and burn NVIDIA quota; no header check can change that,
@@ -50,18 +50,49 @@
  *     not bother forging headers.
  *   - Content-Type, body-size and field allowlist checks reject junk
  *     before it costs an upstream call.
- *   - A per-IP rate limit slows a single source down. It is an
- *     in-memory counter: on serverless each warm instance has its
- *     own, instances are recycled, and a distributed caller rotates
- *     IPs — so it is best-effort friction, NOT a quota guarantee.
- * Real authentication would need connected mode end to end: the
- * browser sends its Supabase access token, and this function
- * verifies the JWT server-side (signature against the project's
- * JWKS / SUPABASE_JWT_SECRET, expiry, audience) before calling
- * upstream, ideally with a per-user limit in a shared store. That
- * cannot exist while demo mode must work with no account, so it is
- * documented here instead of faked. See SUPABASE_SETUP.md section 8.
+ *   - A per-IP rate limit slows a single source down. By default it
+ *     is an in-memory counter: on serverless each warm instance has
+ *     its own, instances are recycled, and a distributed caller
+ *     rotates IPs — so it is best-effort friction, NOT a quota
+ *     guarantee.
+ *
+ * Optional hardening, both INERT unless configured (demo behaviour
+ * is byte-identical when the env vars are unset):
+ *   - SUPABASE_JWT_SECRET set: every request must carry
+ *     `Authorization: Bearer <Supabase access token>`; the HS256
+ *     signature, expiry and audience are verified server-side
+ *     before anything upstream is spent. Only enable this once the
+ *     browser actually sends its Supabase access token — demo mode
+ *     has none, so enabling it first would break demo AI with 401s.
+ *     HS256 shared-secret note: this covers the legacy Supabase
+ *     setup where access tokens are signed with the project's JWT
+ *     secret. Newer Supabase projects may sign with asymmetric keys
+ *     (ES256/RS256, verified against the project JWKS) — those
+ *     tokens will NOT verify here and need a JWKS verifier instead;
+ *     this code deliberately does not pretend otherwise.
+ *   - UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN set: the
+ *     per-IP limit becomes a shared fixed window in Upstash Redis
+ *     (same 60 / 10 min), so all serverless instances count
+ *     together. On any store error/timeout it falls back to the
+ *     in-memory limiter — fail-open to local limiting, never to
+ *     unlimited.
+ *   - AI_TOKEN_SECRET set: the server issues short-lived (10 min)
+ *     HMAC-signed app tokens from /api/token (api/token.js, same
+ *     origin guards + rate-limited issuance) and this endpoint
+ *     requires one in the X-EliteForce-Token header. This works in
+ *     demo mode today because it needs no user account — but be
+ *     honest about what it proves: the request came through our app
+ *     recently and issuance was rate-limited. It is NOT user
+ *     authentication; anyone can load the app and be issued a token.
+ *     What it stops is direct scripted calls that never touch the
+ *     app, and it gives issuance a choke point to limit. When both
+ *     AI_TOKEN_SECRET and SUPABASE_JWT_SECRET are set, EITHER valid
+ *     credential passes (the browser sends the app token; a future
+ *     connected-mode client may send its Supabase JWT instead).
+ * See SUPABASE_SETUP.md section 8.
  */
+
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 
 /** AI tasks the frontend may ask for. Must stay in sync with aiPrompts.js. */
 export const AI_TASKS = ['mistake-analysis', 'question-solve', 'tutor', 'study-plan'];
@@ -105,6 +136,29 @@ export const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
 
 /** Bound on tracked IPs, so the counter map itself cannot grow forever. */
 const RATE_LIMIT_MAX_TRACKED_IPS = 5000;
+
+/**
+ * Clock-skew tolerance (seconds) when checking JWT exp/nbf/iat, so a
+ * token minted on a slightly-ahead clock is not rejected at the
+ * boundary. Small on purpose: it extends an expired token's life by
+ * at most this much.
+ */
+export const JWT_CLOCK_SKEW_SECONDS = 30;
+
+/** Longest Authorization bearer token accepted (characters). */
+const MAX_JWT_CHARS = 8192;
+
+/** App-token lifetime (seconds): short, refreshed by the client. */
+export const AI_TOKEN_TTL_SECONDS = 600;
+
+/** Shortest AI_TOKEN_SECRET accepted; shorter counts as unset. */
+const AI_TOKEN_SECRET_MIN_CHARS = 16;
+
+/** Header carrying the server-issued app token. */
+export const AI_TOKEN_HEADER = 'x-eliteforce-token';
+
+/** Upstash REST call budget (ms); past it, fall back to in-memory. */
+export const UPSTASH_TIMEOUT_MS = 2000;
 
 /** @param {number} ms @returns {Promise<void>} */
 function sleep(ms) {
@@ -496,6 +550,265 @@ export function checkRateLimit(ip, opts = {}) {
 }
 
 /**
+ * Decode one base64url JWT segment to a JSON object, or null.
+ * Charset is checked first so Node's lenient base64 decoder cannot
+ * silently ignore junk characters inside a segment.
+ * @param {string} segment
+ * @returns {Record<string, unknown> | null}
+ */
+function decodeJwtJsonSegment(segment) {
+  if (!/^[A-Za-z0-9_-]+$/.test(segment)) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(segment, 'base64url').toString('utf8'));
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+    return /** @type {Record<string, unknown>} */ (parsed);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Verify a Supabase access token signed HS256 with the project's JWT
+ * secret (the legacy/shared-secret setup — newer projects may use
+ * asymmetric signing keys verified via JWKS, which this deliberately
+ * does not handle; see the file header). Returns only a boolean:
+ * callers must not learn, log, or return WHICH check failed, and the
+ * token/secret are never logged.
+ *
+ * Checks: three base64url segments; header alg pinned to HS256
+ * (`none` and every other alg rejected before any signature work, so
+ * alg-confusion cannot downgrade verification); typ, when present,
+ * is JWT; HMAC-SHA256 signature compared with timingSafeEqual; exp
+ * present and not passed (JWT_CLOCK_SKEW_SECONDS tolerance); nbf/iat,
+ * when present, not in the future beyond the same tolerance; aud is
+ * exactly 'authenticated' (Supabase's audience for a signed-in user
+ * access token — this also rejects the anon/service_role API-key
+ * JWTs, whose aud differs); role, when present, is 'authenticated';
+ * sub is a non-empty string.
+ * @param {unknown} token
+ * @param {unknown} secret SUPABASE_JWT_SECRET value
+ * @param {{ nowSeconds?: number }} [opts]
+ * @returns {boolean}
+ */
+export function verifySupabaseJwt(token, secret, opts = {}) {
+  if (typeof token !== 'string' || !token || token.length > MAX_JWT_CHARS) return false;
+  if (typeof secret !== 'string' || !secret) return false;
+  const parts = token.split('.');
+  if (parts.length !== 3) return false;
+  const [headerSegment, payloadSegment, signatureSegment] = parts;
+  if (!headerSegment || !payloadSegment || !signatureSegment) return false;
+  const header = decodeJwtJsonSegment(headerSegment);
+  if (!header || header.alg !== 'HS256') return false;
+  if (header.typ !== undefined && header.typ !== 'JWT') return false;
+  if (!/^[A-Za-z0-9_-]+$/.test(signatureSegment)) return false;
+  const presented = Buffer.from(signatureSegment, 'base64url');
+  const expected = createHmac('sha256', secret)
+    .update(`${headerSegment}.${payloadSegment}`)
+    .digest();
+  // Length check first: timingSafeEqual throws on unequal lengths,
+  // and an HS256 signature is always 32 bytes.
+  if (presented.length !== expected.length) return false;
+  if (!timingSafeEqual(presented, expected)) return false;
+  // Claims are only trusted after the signature verifies.
+  const payload = decodeJwtJsonSegment(payloadSegment);
+  if (!payload) return false;
+  const nowSeconds = opts.nowSeconds ?? Math.floor(Date.now() / 1000);
+  const skew = JWT_CLOCK_SKEW_SECONDS;
+  if (typeof payload.exp !== 'number' || !Number.isFinite(payload.exp)) return false;
+  if (nowSeconds > payload.exp + skew) return false;
+  if (payload.nbf !== undefined) {
+    if (typeof payload.nbf !== 'number' || !Number.isFinite(payload.nbf)) return false;
+    if (nowSeconds + skew < payload.nbf) return false;
+  }
+  if (payload.iat !== undefined) {
+    if (typeof payload.iat !== 'number' || !Number.isFinite(payload.iat)) return false;
+    if (payload.iat > nowSeconds + skew) return false;
+  }
+  if (payload.aud !== 'authenticated') return false;
+  if (payload.role !== undefined && payload.role !== 'authenticated') return false;
+  if (typeof payload.sub !== 'string' || !payload.sub) return false;
+  return true;
+}
+
+/**
+ * Extract the bearer token from an Authorization header value, or ''
+ * when absent/malformed. The scheme is case-insensitive (RFC 9110);
+ * exactly one token, no embedded whitespace.
+ * @param {string} value
+ * @returns {string}
+ */
+function bearerTokenFrom(value) {
+  const match = /^Bearer[ \t]+([^ \t]+)$/i.exec(value);
+  return match ? match[1] : '';
+}
+
+/**
+ * Resolve the app-token secret: a string of at least
+ * AI_TOKEN_SECRET_MIN_CHARS, else '' (treated as unset everywhere,
+ * so a too-short secret can never issue weak tokens while the AI
+ * endpoint demands them — both sides agree it is unconfigured).
+ * @param {unknown} value
+ * @returns {string}
+ */
+function resolveTokenSecret(value) {
+  return typeof value === 'string' && value.trim().length >= AI_TOKEN_SECRET_MIN_CHARS
+    ? value.trim()
+    : '';
+}
+
+/**
+ * Issue a short-lived server-signed app token:
+ * `v1.<base64url {iat, exp, nonce}>.<base64url HMAC-SHA256>`.
+ * The payload carries no identity — this proves only that the
+ * request came through our app recently (issuance is origin-guarded
+ * and rate-limited); it is NOT user authentication. The secret is
+ * server-side only and never logged or returned.
+ * @param {string} secret AI_TOKEN_SECRET value
+ * @param {{ nowSeconds?: number, ttlSeconds?: number, nonce?: string }} [opts]
+ * @returns {{ token: string, expiresAt: number, expiresInSeconds: number } | null}
+ *   null when the secret is unset/too short; expiresAt is epoch ms.
+ */
+export function issueAiToken(secret, opts = {}) {
+  const resolved = resolveTokenSecret(secret);
+  if (!resolved) return null;
+  const nowSeconds = opts.nowSeconds ?? Math.floor(Date.now() / 1000);
+  const ttlSeconds = opts.ttlSeconds ?? AI_TOKEN_TTL_SECONDS;
+  const payload = {
+    iat: nowSeconds,
+    exp: nowSeconds + ttlSeconds,
+    nonce: opts.nonce ?? randomBytes(16).toString('base64url')
+  };
+  const payloadSegment = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+  const signature = createHmac('sha256', resolved).update(`v1.${payloadSegment}`).digest();
+  return {
+    token: `v1.${payloadSegment}.${signature.toString('base64url')}`,
+    expiresAt: payload.exp * 1000,
+    expiresInSeconds: ttlSeconds
+  };
+}
+
+/**
+ * Verify an app token from issueAiToken: exact `v1.` shape, HMAC
+ * compared with timingSafeEqual, exp in the future (same small
+ * clock-skew tolerance as the JWT path), iat not in the future,
+ * nonce present. Boolean only — never reveals which check failed,
+ * never logs the token or secret. Tampered or expired tokens fail.
+ * @param {unknown} token
+ * @param {unknown} secret AI_TOKEN_SECRET value
+ * @param {{ nowSeconds?: number }} [opts]
+ * @returns {boolean}
+ */
+export function verifyAiToken(token, secret, opts = {}) {
+  const resolved = resolveTokenSecret(secret);
+  if (!resolved) return false;
+  if (typeof token !== 'string' || !token || token.length > 1024) return false;
+  const parts = token.split('.');
+  if (parts.length !== 3 || parts[0] !== 'v1') return false;
+  const [, payloadSegment, signatureSegment] = parts;
+  if (!payloadSegment || !signatureSegment) return false;
+  if (!/^[A-Za-z0-9_-]+$/.test(signatureSegment)) return false;
+  const presented = Buffer.from(signatureSegment, 'base64url');
+  const expected = createHmac('sha256', resolved).update(`v1.${payloadSegment}`).digest();
+  if (presented.length !== expected.length) return false;
+  if (!timingSafeEqual(presented, expected)) return false;
+  const payload = decodeJwtJsonSegment(payloadSegment);
+  if (!payload) return false;
+  const nowSeconds = opts.nowSeconds ?? Math.floor(Date.now() / 1000);
+  const skew = JWT_CLOCK_SKEW_SECONDS;
+  if (typeof payload.exp !== 'number' || !Number.isFinite(payload.exp)) return false;
+  if (nowSeconds > payload.exp + skew) return false;
+  if (typeof payload.iat !== 'number' || !Number.isFinite(payload.iat)) return false;
+  if (payload.iat > nowSeconds + skew) return false;
+  if (typeof payload.nonce !== 'string' || !payload.nonce) return false;
+  return true;
+}
+
+/**
+ * Fixed-window script run atomically in Redis via EVAL: INCR the
+ * bucket, set its expiry on the first hit (or repair a bucket that
+ * somehow lost its TTL, so a key can never count forever), and
+ * return { count, ttlSeconds }. Blocked requests still increment
+ * (standard fixed window) but never extend the window.
+ */
+const UPSTASH_RATE_LIMIT_SCRIPT = [
+  "local count = redis.call('INCR', KEYS[1])",
+  "local ttl = redis.call('TTL', KEYS[1])",
+  'if count == 1 or ttl < 0 then',
+  "  redis.call('EXPIRE', KEYS[1], ARGV[1])",
+  '  ttl = tonumber(ARGV[1])',
+  'end',
+  'return { count, ttl }'
+].join('\n');
+
+/**
+ * Distributed per-IP rate limit via the Upstash Redis REST API: one
+ * EVAL (INCR + EXPIRE on first hit) against a fixed window with the
+ * same limit/window as the in-memory limiter. The bucket key carries
+ * a SHA-256 of the IP, never the raw address, so the shared store
+ * does not accumulate client IPs. The REST token travels only in the
+ * Authorization header to the configured https origin and is never
+ * logged or returned.
+ *
+ * Returns null on ANY failure (unconfigured, non-https URL, store
+ * error, timeout, malformed reply) — the caller then falls back to
+ * the in-memory limiter: fail-open to local limiting, NEVER to
+ * unlimited.
+ * @param {string} ip
+ * @param {{ url?: string, token?: string, max?: number, windowMs?: number, fetchImpl?: typeof fetch, timeoutMs?: number, namespace?: string }} opts
+ * @returns {Promise<{ allowed: boolean, retryAfterSeconds: number } | null>}
+ */
+export async function checkUpstashRateLimit(ip, opts) {
+  const rawUrl = typeof opts?.url === 'string' ? opts.url.trim() : '';
+  const token = typeof opts?.token === 'string' ? opts.token.trim() : '';
+  if (!rawUrl || !token) return null;
+  let base;
+  try {
+    base = new URL(rawUrl);
+  } catch {
+    return null;
+  }
+  // The token must never travel over plaintext http (localhost is
+  // allowed for a local Upstash-compatible dev server only).
+  const isLocalhost = base.hostname === 'localhost' || base.hostname === '127.0.0.1';
+  if (base.protocol !== 'https:' && !(base.protocol === 'http:' && isLocalhost)) return null;
+  const max = opts.max ?? RATE_LIMIT_MAX_REQUESTS;
+  const windowSeconds = Math.max(1, Math.ceil((opts.windowMs ?? RATE_LIMIT_WINDOW_MS) / 1000));
+  const fetchImpl = opts.fetchImpl ?? globalThis.fetch;
+  const namespace = opts.namespace === 'token' ? 'token-rate-limit' : 'ai-rate-limit';
+  const key = `elite-force:${namespace}:${createHash('sha256').update(ip).digest('hex')}`;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), opts.timeoutMs ?? UPSTASH_TIMEOUT_MS);
+  try {
+    const res = await fetchImpl(base.href.replace(/\/+$/, ''), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`
+      },
+      signal: controller.signal,
+      body: JSON.stringify(['EVAL', UPSTASH_RATE_LIMIT_SCRIPT, '1', key, String(windowSeconds)])
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    const result = data?.result;
+    if (!Array.isArray(result) || result.length !== 2) return null;
+    const [count, ttl] = result;
+    if (typeof count !== 'number' || !Number.isFinite(count)) return null;
+    const retryAfterSeconds =
+      typeof ttl === 'number' && Number.isFinite(ttl) && ttl > 0 ? Math.ceil(ttl) : windowSeconds;
+    if (count > max) return { allowed: false, retryAfterSeconds: Math.max(1, retryAfterSeconds) };
+    return { allowed: true, retryAfterSeconds: 0 };
+  } catch {
+    // Store unreachable / timed out / unparseable: caller falls back
+    // to the in-memory limiter. The error itself is not logged — it
+    // could carry the request URL.
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
  * UTF-8 byte length of a raw or parsed body, for the size cap. A
  * parsed object is measured by its JSON form (what the client sent,
  * near enough); an unserialisable body counts as oversized.
@@ -509,6 +822,38 @@ function bodyByteLength(body) {
   } catch {
     return Number.POSITIVE_INFINITY;
   }
+}
+
+/**
+ * Apply the per-IP rate limit for one namespace ('ai' or 'token'
+ * issuance — separate buckets, same limit/window): distributed via
+ * Upstash when configured, in-memory on any store failure or when
+ * unconfigured. Never unlimited.
+ * @param {string} ip
+ * @param {{ rateLimitMax?: number, rateLimitWindowMs?: number, now?: number, rateLimitStore?: Map<string, number[]>, upstashUrl?: string, upstashToken?: string, fetchImpl?: typeof fetch, rateLimitFetchImpl?: typeof fetch, upstashTimeoutMs?: number }} options
+ * @param {'ai' | 'token'} namespace
+ * @returns {Promise<{ allowed: boolean, retryAfterSeconds: number }>}
+ */
+async function applyRateLimit(ip, options, namespace) {
+  if (options.upstashUrl && options.upstashToken) {
+    const distributed = await checkUpstashRateLimit(ip, {
+      url: options.upstashUrl,
+      token: options.upstashToken,
+      max: options.rateLimitMax,
+      windowMs: options.rateLimitWindowMs,
+      fetchImpl: options.rateLimitFetchImpl ?? options.fetchImpl,
+      timeoutMs: options.upstashTimeoutMs,
+      namespace
+    });
+    if (distributed) return distributed;
+    // Store failure: fall through to the in-memory limiter.
+  }
+  return checkRateLimit(namespace === 'token' ? `token:${ip}` : ip, {
+    max: options.rateLimitMax,
+    windowMs: options.rateLimitWindowMs,
+    now: options.now,
+    store: options.rateLimitStore
+  });
 }
 
 /**
@@ -526,7 +871,7 @@ function bodyByteLength(body) {
  * `options` injection (fetchImpl, rateLimitStore, now, ...) exists
  * for tests and keeps the original signature backward-compatible.
  * @param {{ method?: string, body?: unknown, headers?: Record<string, unknown>, ip?: string }} request
- * @param {{ apiKey?: string, model?: string, fetchImpl?: typeof fetch, timeoutMs?: number, backoffMs?: number, sleepImpl?: (ms: number) => Promise<void>, now?: number, rateLimitMax?: number, rateLimitWindowMs?: number, rateLimitStore?: Map<string, number[]> }} [options]
+ * @param {{ apiKey?: string, model?: string, fetchImpl?: typeof fetch, timeoutMs?: number, backoffMs?: number, sleepImpl?: (ms: number) => Promise<void>, now?: number, rateLimitMax?: number, rateLimitWindowMs?: number, rateLimitStore?: Map<string, number[]>, jwtSecret?: string, tokenSecret?: string, upstashUrl?: string, upstashToken?: string, rateLimitFetchImpl?: typeof fetch, upstashTimeoutMs?: number }} [options]
  * @returns {Promise<{ status: number, json: Record<string, unknown>, headers: Record<string, string> }>}
  */
 export async function handleAiRequest(request, options = {}) {
@@ -561,6 +906,41 @@ export async function handleAiRequest(request, options = {}) {
           code: 'UNSUPPORTED_MEDIA_TYPE'
         },
         headers: {}
+      };
+    }
+  }
+  // Optional authentication: inert unless SUPABASE_JWT_SECRET and/or
+  // AI_TOKEN_SECRET is configured (the adapters pass them as
+  // options.jwtSecret / options.tokenSecret). When set, a valid
+  // credential is required before the body is parsed or anything
+  // upstream is spent. The 401 is deliberately generic — it never
+  // says which check failed, and credentials are never logged. When
+  // both are unset, demo behaviour is exactly as before.
+  const jwtSecret = typeof options.jwtSecret === 'string' ? options.jwtSecret.trim() : '';
+  const tokenSecret = resolveTokenSecret(options.tokenSecret);
+  if (jwtSecret || tokenSecret) {
+    // Precedence when both are configured: EITHER valid credential
+    // passes — the browser sends the server-issued app token
+    // (X-EliteForce-Token, works in demo mode); a connected-mode
+    // client may send its Supabase JWT (Authorization: Bearer).
+    const nowSeconds = options.now !== undefined ? Math.floor(options.now / 1000) : undefined;
+    const jwtOk =
+      jwtSecret !== '' &&
+      verifySupabaseJwt(
+        headers ? bearerTokenFrom(headerValue(headers, 'authorization')) : '',
+        jwtSecret,
+        { nowSeconds }
+      );
+    const appTokenOk =
+      tokenSecret !== '' &&
+      verifyAiToken(headers ? headerValue(headers, AI_TOKEN_HEADER) : '', tokenSecret, {
+        nowSeconds
+      });
+    if (!jwtOk && !appTokenOk) {
+      return {
+        status: 401,
+        json: { ok: false, error: 'Authentication required.', code: 'UNAUTHORIZED' },
+        headers: { 'WWW-Authenticate': 'Bearer' }
       };
     }
   }
@@ -611,12 +991,7 @@ export async function handleAiRequest(request, options = {}) {
   // Rate limit last, so only requests that would actually spend an
   // upstream call count against the caller.
   const ip = clientIpFrom(headers, request.ip);
-  const limit = checkRateLimit(ip, {
-    max: options.rateLimitMax,
-    windowMs: options.rateLimitWindowMs,
-    now: options.now,
-    store: options.rateLimitStore
-  });
+  const limit = await applyRateLimit(ip, options, 'ai');
   if (!limit.allowed) {
     return {
       status: 429,
@@ -650,6 +1025,120 @@ export async function handleAiRequest(request, options = {}) {
 }
 
 /**
+ * Transport-agnostic app-token issuance handler (POST /api/token).
+ * Same guards as the AI endpoint: same-host Origin/Referer +
+ * Sec-Fetch-Site, JSON content-type, body-size cap, and a per-IP
+ * rate limit on issuance (separate bucket, same 60 / 10 min,
+ * distributed via Upstash when configured). When AI_TOKEN_SECRET is
+ * unset/too short it answers 503 TOKEN_NOT_CONFIGURED and the AI
+ * endpoint requires no token — local-dev/demo behaviour preserved.
+ * The issued token proves only that the request came through our
+ * app recently; it is NOT user authentication (see file header).
+ * @param {{ method?: string, body?: unknown, headers?: Record<string, unknown>, ip?: string }} request
+ * @param {{ tokenSecret?: string, now?: number, rateLimitMax?: number, rateLimitWindowMs?: number, rateLimitStore?: Map<string, number[]>, upstashUrl?: string, upstashToken?: string, fetchImpl?: typeof fetch, rateLimitFetchImpl?: typeof fetch, upstashTimeoutMs?: number }} [options]
+ * @returns {Promise<{ status: number, json: Record<string, unknown>, headers: Record<string, string> }>}
+ */
+export async function handleTokenRequest(request, options = {}) {
+  if (request.method !== 'POST') {
+    return {
+      status: 405,
+      json: { ok: false, error: 'Method not allowed. Use POST.', code: 'METHOD_NOT_ALLOWED' },
+      headers: { Allow: 'POST' }
+    };
+  }
+  const headers =
+    request.headers && typeof request.headers === 'object' ? request.headers : undefined;
+  if (headers) {
+    if (!isSameHostBrowserRequest(headers)) {
+      return {
+        status: 403,
+        json: {
+          ok: false,
+          error: 'This endpoint only answers requests from the Elite Force app itself.',
+          code: 'FORBIDDEN_ORIGIN'
+        },
+        headers: {}
+      };
+    }
+    const contentType = headerValue(headers, 'content-type').toLowerCase();
+    if (!/^application\/json\s*(;|$)/.test(contentType)) {
+      return {
+        status: 415,
+        json: {
+          ok: false,
+          error: 'Content-Type must be application/json.',
+          code: 'UNSUPPORTED_MEDIA_TYPE'
+        },
+        headers: {}
+      };
+    }
+  }
+  if (bodyByteLength(request.body) > MAX_BODY_BYTES) {
+    return {
+      status: 413,
+      json: {
+        ok: false,
+        error: `Request body must be at most ${MAX_BODY_BYTES} bytes.`,
+        code: 'PAYLOAD_TOO_LARGE'
+      },
+      headers: {}
+    };
+  }
+  const secret = resolveTokenSecret(options.tokenSecret);
+  if (!secret) {
+    return {
+      status: 503,
+      json: {
+        ok: false,
+        error: 'App tokens are not configured on the server.',
+        code: 'TOKEN_NOT_CONFIGURED'
+      },
+      headers: {}
+    };
+  }
+  const ip = clientIpFrom(headers, request.ip);
+  const limit = await applyRateLimit(ip, options, 'token');
+  if (!limit.allowed) {
+    return {
+      status: 429,
+      json: {
+        ok: false,
+        error: 'Too many token requests from this connection. Try again in a few minutes.',
+        code: 'RATE_LIMITED',
+        retryAfterSeconds: limit.retryAfterSeconds
+      },
+      headers: { 'Retry-After': String(limit.retryAfterSeconds) }
+    };
+  }
+  const issued = issueAiToken(secret, {
+    nowSeconds: options.now !== undefined ? Math.floor(options.now / 1000) : undefined
+  });
+  // issueAiToken only returns null for an unusable secret, already
+  // excluded above; guard anyway rather than dereference blindly.
+  if (!issued) {
+    return {
+      status: 503,
+      json: {
+        ok: false,
+        error: 'App tokens are not configured on the server.',
+        code: 'TOKEN_NOT_CONFIGURED'
+      },
+      headers: {}
+    };
+  }
+  return {
+    status: 200,
+    json: {
+      ok: true,
+      token: issued.token,
+      expiresAt: issued.expiresAt,
+      expiresInSeconds: issued.expiresInSeconds
+    },
+    headers: {}
+  };
+}
+
+/**
  * Vercel serverless adapter. Vercel parses a JSON body into
  * `req.body` for us; a raw string body is handled by handleAiRequest.
  * Real request headers are always forwarded, so the origin /
@@ -667,7 +1156,16 @@ export default async function handler(req, res) {
       headers: req.headers,
       ip: req.socket?.remoteAddress
     },
-    { apiKey: process.env.NVIDIA_API_KEY, model: process.env.NVIDIA_MODEL }
+    {
+      apiKey: process.env.NVIDIA_API_KEY,
+      model: process.env.NVIDIA_MODEL,
+      // Optional hardening (inert when unset — see file header):
+      // Supabase JWT auth + distributed Upstash rate limiting.
+      jwtSecret: process.env.SUPABASE_JWT_SECRET,
+      tokenSecret: process.env.AI_TOKEN_SECRET,
+      upstashUrl: process.env.UPSTASH_REDIS_REST_URL,
+      upstashToken: process.env.UPSTASH_REDIS_REST_TOKEN
+    }
   );
   if (typeof res.setHeader === 'function') {
     // AI answers are per-request and may reflect user input: never

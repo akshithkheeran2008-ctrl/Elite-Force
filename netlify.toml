@@ -1,8 +1,8 @@
 # Elite Force — Netlify deploy config.
 #
 # Mirrors the Vercel setup (vercel.json): same security headers, and
-# the browser's same-origin POST /api/nvidia is rewritten to the
-# Netlify function that wraps the shared core in api/nvidia.js.
+# the browser's same-origin POST /api/token and /api/nvidia are rewritten
+# to the Netlify functions that wrap the shared core in api/nvidia.js.
 # Routing needs nothing else: the app is hash-routed, so no SPA
 # fallback rewrite is added (one would mask real asset 404s).
 #
@@ -27,12 +27,23 @@
 #   the app (clickjacking), and the app embeds nothing itself.
 
 [build]
-  command = "npm run build"
+  # Deploy gate (mirrors vercel.json buildCommand): fast checks must pass
+  # before the build, so a failing deploy never replaces the live site.
+  # check:budget is excluded on purpose (bundle is over its 128 KB budget
+  # and would block every deploy) and so is E2E (needs a browser download;
+  # that belongs in GitHub Actions CI, not in the deploy build).
+  command = "npm run check && npm test && npm run lint && npm run typecheck && npm run build"
   publish = "dist"
   functions = "netlify/functions"
 
-# The AI client always calls same-origin /api/nvidia
-# (src/services/aiClient.js); on Netlify that path is this function.
+# The AI client always calls same-origin /api/token and /api/nvidia
+# (src/services/aiClient.js); on Netlify those paths are these functions.
+[[redirects]]
+  from = "/api/token"
+  to = "/.netlify/functions/token"
+  status = 200
+  force = true
+
 [[redirects]]
   from = "/api/nvidia"
   to = "/.netlify/functions/nvidia"

@@ -22,6 +22,10 @@
  * Real event headers are always forwarded, so the core's guards
  * always run in deployment. netlify.toml rewrites /api/nvidia to
  * this function so the browser's same-origin call works unchanged.
+ * The optional hardening env vars (SUPABASE_JWT_SECRET, AI_TOKEN_SECRET,
+ * UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN — inert when
+ * unset, see api/nvidia.js) are forwarded exactly as on Vercel, so
+ * both hosts enforce identical auth and rate limiting.
  */
 
 import { handleAiRequest } from '../../api/nvidia.js';
@@ -38,7 +42,14 @@ export async function handler(event) {
       body: event.body ?? undefined,
       headers: event.headers ?? {}
     },
-    { apiKey: process.env.NVIDIA_API_KEY, model: process.env.NVIDIA_MODEL }
+    {
+      apiKey: process.env.NVIDIA_API_KEY,
+      model: process.env.NVIDIA_MODEL,
+      jwtSecret: process.env.SUPABASE_JWT_SECRET,
+      tokenSecret: process.env.AI_TOKEN_SECRET,
+      upstashUrl: process.env.UPSTASH_REDIS_REST_URL,
+      upstashToken: process.env.UPSTASH_REDIS_REST_TOKEN
+    }
   );
   return {
     statusCode: result.status,

@@ -94,10 +94,18 @@
 --
 -- ---------------------------------------------------------------------------
 -- HONEST STATUS: no live Supabase project exists yet, so these
--- policies are code-reviewed only — they have NOT been verified
--- against live Postgres. Apply 001-007 to a project and check each
--- policy with real teacher / student / parent logins (including the
--- negative cases in SUPABASE_SETUP.md step 7) before relying on it.
+-- policies have NOT been verified against live Supabase. They ARE
+-- rehearsed against embedded real Postgres (PGlite, Supabase stubs,
+-- SET ROLE authenticated/anon) by tests/rls-007.test.js on every
+-- test run — that rehearsal caught three defects fixed above
+-- (profiles policy recursion, created_by spoofing, re-run policy
+-- drops). Still apply 001-007 to a project and check each policy
+-- with real teacher / student / parent logins (including the
+-- negative cases in SUPABASE_SETUP.md step 7, and
+-- supabase/verify-007.sql) before relying on it. Note 006 as
+-- shipped fails on a fresh database (forward reference to
+-- teacher_assignments); see supabase/RLS_VERIFICATION.md for the
+-- preflight until 006 is reordered.
 -- ---------------------------------------------------------------------------
 
 -- ---------------------------------------------------------------------------
@@ -172,12 +180,40 @@ as $$
   );
 $$;
 
+-- True when the caller's stored profile still has exactly these
+-- role/email/student_id values. Exists because the profiles UPDATE
+-- policy cannot subquery profiles itself: Postgres detects that as
+-- infinite policy recursion and rejects EVERY profile update,
+-- including a legitimate display_name change (the 004 policy had
+-- this bug; the PGlite rehearsal in tests/rls-007.test.js caught
+-- it). SECURITY DEFINER reads the row without RLS, so no recursion.
+create or replace function public.own_profile_unchanged(
+  p_role text, p_email text, p_student_id uuid
+)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1
+    from public.profiles p
+    where p.id = (select auth.uid())
+      and p.role = p_role
+      and p.email = p_email
+      and p.student_id is not distinct from p_student_id
+  );
+$$;
+
 revoke execute on function public.current_user_is_teacher() from public, anon;
 revoke execute on function public.teacher_can_access_student(uuid) from public, anon;
 revoke execute on function public.is_own_student(uuid) from public, anon;
+revoke execute on function public.own_profile_unchanged(text, text, uuid) from public, anon;
 grant execute on function public.current_user_is_teacher() to authenticated;
 grant execute on function public.teacher_can_access_student(uuid) to authenticated;
 grant execute on function public.is_own_student(uuid) to authenticated;
+grant execute on function public.own_profile_unchanged(text, text, uuid) to authenticated;
 
 -- Trigger functions: nobody calls these directly. Revoking EXECUTE
 -- does not stop triggers from firing.
@@ -205,10 +241,7 @@ create policy "profiles_update_display_name_only" on public.profiles
   using (id = (select auth.uid()))
   with check (
     id = (select auth.uid())
-    and role = (select p.role from public.profiles p where p.id = (select auth.uid()))
-    and email = (select p.email from public.profiles p where p.id = (select auth.uid()))
-    and student_id is not distinct from
-      (select p.student_id from public.profiles p where p.id = (select auth.uid()))
+    and public.own_profile_unchanged(role, email, student_id)
   );
 
 -- ---------------------------------------------------------------------------
@@ -283,6 +316,7 @@ create policy "tests_student_select_linked" on public.tests
 -- ---------------------------------------------------------------------------
 
 drop policy if exists "mistakes_teacher_manage_own" on public.mistakes;
+drop policy if exists "mistakes_manage_own_or_accessible" on public.mistakes;
 create policy "mistakes_manage_own_or_accessible" on public.mistakes
   for all to authenticated
   using (
@@ -296,11 +330,18 @@ create policy "mistakes_manage_own_or_accessible" on public.mistakes
     )
   )
   with check (
-    public.teacher_can_access_student(student_id)
-    or (
-      created_by = (select auth.uid())
-      and public.is_own_student(student_id)
+    (
+      public.teacher_can_access_student(student_id)
+      or (
+        created_by = (select auth.uid())
+        and public.is_own_student(student_id)
+      )
     )
+    -- Nobody plants rows under someone else's created_by: the
+    -- teacher branch above alone would allow it (caught by the
+    -- PGlite rehearsal). Null stays allowed for admin-seeded rows
+    -- being edited; the app always sends created_by = caller.
+    and (created_by is null or created_by = (select auth.uid()))
   );
 
 drop policy if exists "mistakes_student_select_own" on public.mistakes;
@@ -316,6 +357,8 @@ create policy "mistakes_student_select_own" on public.mistakes
 
 drop policy if exists "performance_records_teacher_manage_own"
   on public.performance_records;
+drop policy if exists "performance_records_manage_accessible"
+  on public.performance_records;
 create policy "performance_records_manage_accessible"
   on public.performance_records
   for all to authenticated
@@ -328,6 +371,7 @@ create policy "performance_records_manage_accessible"
   )
   with check (
     public.teacher_can_access_student(student_id)
+    and (created_by is null or created_by = (select auth.uid()))
   );
 
 drop policy if exists "performance_records_student_select_own"
@@ -368,10 +412,12 @@ create policy "assignments_teacher_own" on public.assignments
 -- ---------------------------------------------------------------------------
 
 drop policy if exists "teacher_assignments_teacher_own" on public.teacher_assignments;
+drop policy if exists "teacher_assignments_teacher_read_own" on public.teacher_assignments;
 create policy "teacher_assignments_teacher_read_own" on public.teacher_assignments
   for select to authenticated
   using (teacher_id = (select auth.uid()));
 
+drop policy if exists "teacher_assignments_teacher_delete_own" on public.teacher_assignments;
 create policy "teacher_assignments_teacher_delete_own" on public.teacher_assignments
   for delete to authenticated
   using (teacher_id = (select auth.uid()));
