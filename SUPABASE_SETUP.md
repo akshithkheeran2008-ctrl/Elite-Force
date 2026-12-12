@@ -1,17 +1,21 @@
 # Supabase setup for Elite Force
 
-This is the one-time setup only Akshith can do: create the free Supabase
-project, run the migrations, set the env vars, and promote the first
-teacher. Until this is done the app runs in **demo mode** on the seeded
-data — that is by design, not an error.
+This is the one-time setup the project owner / school admin does:
+create the free Supabase project, run the migrations, set the env vars,
+and promote the first teacher. Until this is done the app runs in
+**demo mode** on the seeded (simulated) data — that is by design, not
+an error.
 
-> What could NOT be tested yet: there is no live Supabase project, so the
-> connected path (sign-up, RLS, persistence across refresh, AI
-> interaction logging, and migration `006`'s parent links, feedback
-> and teacher assignments) has been code-reviewed and unit-tested
-> only. The exact commands to verify it once the project exists are
-> in step 7 below. The same applies to the NVIDIA key: no live NVIDIA
-> call has been made from this checkout.
+> What is NOT live-verified yet: there is no live Supabase project, so
+> the connected path (sign-up, RLS on a real project, persistence
+> across refresh, AI interaction logging, and migration `006`'s parent
+> links, feedback and teacher assignments) has been code-reviewed and
+> unit-tested only. Migrations `001`–`007` have been **rehearsed on
+> embedded Postgres** via `tests/rls-007.test.js` (PGlite with Supabase
+> stubs) — that is not live verification. See
+> [`supabase/RLS_VERIFICATION.md`](supabase/RLS_VERIFICATION.md) for
+> exactly what the rehearsal does and does not prove, and step 7 below
+> for how to verify the real project once it exists.
 
 ## 1. Create the project
 
@@ -22,8 +26,15 @@ data — that is by design, not an error.
 ## 2. Run the migrations
 
 In the project dashboard, open **SQL Editor** → **New query** and run
-each file from `supabase/migrations/` in this order (each file is
-idempotent — safe to re-run):
+each file from `supabase/migrations/` **in order, 001 through 007, on a
+fresh project**.
+
+> **These files are not all idempotent — do not assume a file is safe
+> to re-run.** Run each file once, in order. If a run errors, stop and
+> read the error (and [`supabase/RLS_VERIFICATION.md`](supabase/RLS_VERIFICATION.md))
+> before re-running anything: re-running a partially applied file can
+> fail on objects that already exist, and blindly re-running earlier
+> migrations does not repair a later one.
 
 1. `001_init.sql` — five tables (`profiles`, `students`, `tests`,
    `mistakes`, `performance_records`), row-level security on all of
@@ -95,6 +106,13 @@ idempotent — safe to re-run):
 
 Confirm in **Table Editor** that the tables exist after each run.
 
+After 007, verify the real project: run
+[`supabase/verify-007.sql`](supabase/verify-007.sql) in the SQL Editor.
+It runs in one transaction and rolls back (its seed users/students never
+persist) and prints one row per check — **every row must read PASS**.
+Any FAIL row means do not rely on connected mode until it is
+understood. Background: [`supabase/RLS_VERIFICATION.md`](supabase/RLS_VERIFICATION.md).
+
 ## 3. Check auth settings
 
 1. Open **Authentication** → **Providers** → **Email** and make sure it is enabled.
@@ -118,7 +136,7 @@ Confirm in **Table Editor** that the tables exist after each run.
    VITE_SUPABASE_ANON_KEY=YOUR-ANON-KEY
    ```
 
-   Never commit `.env` (it is already in `.gitignore`). Never put the **service-role key** anywhere in this app — it bypasses row-level security, and no part of the app needs it at all.
+   Never commit `.env` (it is already in `.gitignore`). Never put the **service-role key** anywhere in this app — above all never in a `VITE_*` variable, which is baked into the browser bundle. It bypasses row-level security, and no part of the app needs it at all.
 
 ## 5. Set the env vars in Vercel
 
@@ -127,6 +145,14 @@ Confirm in **Table Editor** that the tables exist after each run.
 2. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` with the same values, for **Production** (and Preview if you want preview deploys to connect too).
 3. Add `NVIDIA_API_KEY` for the AI backend — see step 8. It is a
    server-only secret: never `VITE_`-prefixed, never in frontend code.
+   The optional server-only hardening vars from step 8
+   (`AI_TOKEN_SECRET`, `SUPABASE_JWT_SECRET`,
+   `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN`) go in the
+   same place — Vercel **and** Netlify if both hosts are used — never
+   with a `VITE_` prefix. On Netlify, use Site configuration →
+   Environment variables instead; `netlify.toml` already carries the
+   same deploy gate, security headers and `/api/nvidia` + `/api/token`
+   rewrites as Vercel.
 4. **Redeploy** (or push a commit) so the new build picks them up — Vite bakes env vars in at build time, so changing them without a redeploy does nothing.
 
 ## 6. Promote the first teacher (admin only)
@@ -217,7 +243,11 @@ delete from public.teacher_assignments
 
 ## 7. Verify the connected path
 
-Run these once the project exists:
+First, in the SQL Editor, run
+[`supabase/verify-007.sql`](supabase/verify-007.sql) (after migrations
+001–007): every row in its final result must read **PASS** — see
+[`supabase/RLS_VERIFICATION.md`](supabase/RLS_VERIFICATION.md). Then run
+these once the project exists:
 
 ```bash
 npm run dev
@@ -245,46 +275,80 @@ npm run dev
 2. Set it as the server-side secret `NVIDIA_API_KEY` in Vercel → your Vercel project → **Settings** → **Environment Variables** (Production + Preview), then redeploy. For local development it lives in `.env.local` (never committed) and is read by `api/nvidia.js` from `process.env` — it is **never** a `VITE_*` variable, because `VITE_*` vars are baked into the browser bundle.
 3. Until the key is set, `/api/nvidia` answers 503 `AI_NOT_CONFIGURED` and the app shows "AI is not set up yet" — that is by design, not an error, and the deterministic chatbot keeps working.
 4. Local note: `api/nvidia.js` is a Vercel serverless function — it does not run under plain `vite dev`. Test AI locally with `vercel dev`, or with a mocked `fetch` (the unit tests stub fetch; the E2E spec answers `/api/nvidia` with the function's documented 503 body).
-5. **What protects the endpoint — and what does not.** `/api/nvidia`
-   is unauthenticated by design: demo mode has no real accounts and
-   issues no token, so the browser has no credential to present, and
-   anyone who finds the URL can spend NVIDIA quota with a script
-   that forges headers. The guards in `api/nvidia.js` are friction,
-   not authentication: same-host `Origin`/`Referer` +
-   `Sec-Fetch-Site` checks (stops other websites spending the quota
-   from their visitors' browsers), JSON content-type, a 16 KiB body
-   cap, a `{task, input}` field allowlist, and a per-IP rate limit
-   (60 requests / 10 minutes) that is in-memory per warm serverless
-   instance — best-effort only, since instances recycle and IPs
-   rotate. Real authentication needs connected mode end to end: the
-   browser sends its Supabase access token and the function verifies
-   the JWT server-side (project JWKS / JWT secret, expiry, audience)
-   before calling upstream, with a per-user limit in a shared store.
-   That cannot coexist with account-free demo mode, so it is not
-   faked. Until then, treat the NVIDIA key's quota as public-demo
-   budget and set provider-side limits accordingly.
-6. **Security headers** ship in `vercel.json` / `netlify.toml`
+5. **What protects the endpoint — and what does not.** By default
+   (no hardening vars set) `/api/nvidia` is unauthenticated: demo mode
+   has no real accounts and issues no user token, so the browser has
+   no user credential to present, and anyone who finds the URL can
+   spend NVIDIA quota with a script that forges headers. The built-in
+   guards are friction, not authentication: same-host
+   `Origin`/`Referer` + `Sec-Fetch-Site` checks (stops other websites
+   spending the quota from their visitors' browsers), JSON
+   content-type, a 16 KiB body cap, a request-field allowlist, and a
+   per-IP rate limit (60 requests / 10 minutes) that is in-memory per
+   warm serverless instance — best-effort only, since instances
+   recycle and IPs rotate. The optional hardening below is inert
+   until configured; unset, demo behaviour is unchanged.
+6. **Optional app-token auth — `AI_TOKEN_SECRET`.** Set it
+   (at least 16 characters; shorter counts as unset) as a
+   **server-side-only** env var on Vercel **and** Netlify, then
+   redeploy. The server then issues short-lived (10-minute)
+   HMAC-signed app tokens from `/api/token` (same origin guards,
+   rate-limited issuance) and `/api/nvidia` requires one in the
+   `X-EliteForce-Token` header; the browser client fetches and caches
+   it automatically. This works in demo mode today because it needs
+   no user account. Honest limit: it proves the request came through
+   this app recently and that issuance was rate-limited — it does
+   **not** prove user identity, since anyone can load the app and be
+   issued a token. What it stops is direct scripted calls that never
+   touch the app. Unset `AI_TOKEN_SECRET` to return to the open demo
+   behaviour.
+7. **Optional real user JWTs — `SUPABASE_JWT_SECRET`.** When set,
+   `/api/nvidia` verifies a Supabase access token
+   (`Authorization: Bearer …`; HS256 signature, expiry, audience)
+   before calling upstream. **Warning: do not set it alone before a
+   client actually sends JWTs** — demo mode has no Supabase session,
+   so enabling it first breaks demo AI with 401s. When both
+   `AI_TOKEN_SECRET` and `SUPABASE_JWT_SECRET` are set, either valid
+   credential passes. Note: this covers legacy HS256-signed Supabase
+   tokens; projects signing with asymmetric keys (ES256/RS256 via
+   JWKS) need a JWKS verifier instead — the code does not pretend
+   otherwise.
+8. **Optional distributed rate limiting — Upstash.** Set both
+   `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`
+   (server-side only) and the per-IP limit becomes a shared fixed
+   window in Upstash Redis, so all serverless instances count
+   together. It is **not active until both are set**; on any store
+   error/timeout it falls back to the in-memory limiter (fail-open to
+   local limiting, never to unlimited).
+9. **Security headers** ship in `vercel.json` / `netlify.toml`
    (identical sets, asserted by `tests/api-security.test.js`): a CSP
    with `script-src 'self'` (the built page has no inline script),
    Google Fonts, `connect-src` for same-origin `/api/nvidia` plus
    `https://*.supabase.co` / `wss://*.supabase.co` (the project ref
    is not known at config time), `frame-ancestors 'none'`, `nosniff`,
    a strict referrer policy, and camera/microphone/geolocation
-   denied. After the first deploy with these files, load the site
-   and check the browser console for CSP violations before assuming
-   they are live-safe — they have not been verified against the
-   deployed site yet.
+   denied. After a deploy with these files, load the site and check
+   the browser console for CSP violations.
+10. **Deploy gate.** Every Vercel/Netlify deploy runs engine checks +
+    unit tests + lint + typecheck before building; a failure fails
+    the deploy and the previous version stays live. The bundle
+    budget (known overage, about 198 KB gzip vs the 128 KB budget)
+    and E2E are excluded from the gate; the prepared GitHub Actions
+    workflow at `.github/workflows/ci.yml` runs everything including
+    E2E, with the budget step non-blocking — add it via the GitHub
+    web UI (Add file → Create new file → path
+    `.github/workflows/ci.yml` → paste → commit to `main`) whenever.
 
 ## 9. If something goes wrong
 
 - **"Demo mode" still shows:** the env vars are missing or wrong. Check `.env` is in the repo root, restart `npm run dev` (Vite only reads `.env` at startup), and check the URL looks like `https://<ref>.supabase.co`.
-- **Sign-up fails with a database error:** the migration in step 2 did not run, or the `handle_new_user()` trigger is missing — re-run `supabase/migrations/001_init.sql` in the SQL editor and check for errors in its output.
+- **Sign-up fails with a database error:** a migration in step 2 did not run, ran out of order, or the `handle_new_user()` trigger is missing. Check which migrations actually applied (Table Editor / SQL Editor history) and read the original error before re-running anything — the migration files are not all idempotent, so blindly re-running `001_init.sql` can fail on existing objects and does not repair a missing later migration. On a fresh project, the clean path is 001–007 in order.
 - **Rows are invisible after sign-in:** a row-level security policy is blocking the read. In the SQL editor, run `select * from public.mistakes;` as the `postgres` role to confirm the row exists, then check the policies in **Authentication** → **Policies**.
 - **"Invalid API key":** the anon key in `.env` does not match the project — re-copy it from **Project Settings** → **API**.
 - **Teacher pages show "Teacher-only page" after promotion:** the promotion SQL in step 6 ran against a different email than the one used to sign up, or the user has not signed out and back in since the promotion (the profile is loaded at sign-in).
 
 ## What this setup deliberately does not do
 
-- No student dashboard / goals / streaks / badges, no PDF reports or score predictions — out of scope for the AI transformation.
+- No goals / streaks / badges and no PDF reports. The Patterns page's next-test figure is a labelled **estimate** with stated assumptions (straight-line trend of marks lost per test) — not a measured score and not a guarantee; nothing here promises a score.
 - The audit hash chain is still computed in the browser; server-side audit anchoring is a later phase (see `docs/upgrade-audit-and-plan.md`).
 - The seeded demo data is NOT copied into Supabase automatically. Connected mode starts with empty tables — teachers add their own students and tests (Teacher pages) or insert rows in the Table Editor.
