@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { ERROR_TYPE_LABELS } from '../data/index.js';
 
 export const TYPE_STYLES = {
@@ -23,11 +24,13 @@ export const TYPE_BAR = {
  */
 export function Panel({ title, subtitle, children, className = '' }) {
   return (
-    <section className={`panel p-5 ${className}`}>
+    <section className={`panel min-w-0 p-4 sm:p-5 ${className}`}>
       {title ? (
         <header className="mb-4">
-          <h2 className="font-display text-base font-bold text-paper">{title}</h2>
-          {subtitle ? <p className="mt-1 text-sm text-mist/70">{subtitle}</p> : null}
+          <h2 className="font-display text-base font-bold break-words text-paper">{title}</h2>
+          {subtitle ? (
+            <p className="mt-1 text-sm leading-relaxed break-words text-mist/70">{subtitle}</p>
+          ) : null}
         </header>
       ) : null}
       {children}
@@ -45,13 +48,13 @@ export function Panel({ title, subtitle, children, className = '' }) {
  */
 export function StatCard({ label, value, sub, icon: Icon, accent = 'text-mist/70' }) {
   return (
-    <div className="panel card-hover p-4">
+    <div className="panel card-hover min-w-0 p-4">
       <div className="flex items-start justify-between gap-2">
-        <p className="label">{label}</p>
-        {Icon ? <Icon className={`h-4 w-4 ${accent}`} aria-hidden="true" /> : null}
+        <p className="label min-w-0 break-words">{label}</p>
+        {Icon ? <Icon className={`h-4 w-4 shrink-0 ${accent}`} aria-hidden="true" /> : null}
       </div>
-      <p className="font-display mt-2 text-2xl font-bold text-paper">{value}</p>
-      {sub ? <p className="mt-1 text-xs text-mist/70">{sub}</p> : null}
+      <p className="font-display mt-2 text-2xl font-bold break-words text-paper">{value}</p>
+      {sub ? <p className="mt-1 text-xs leading-relaxed break-words text-mist/70">{sub}</p> : null}
     </div>
   );
 }
@@ -60,15 +63,32 @@ export function StatCard({ label, value, sub, icon: Icon, accent = 'text-mist/70
 export function TypeBadge({ type }) {
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ${TYPE_STYLES[type] ?? 'bg-mist/10 text-paper ring-mist/20'}`}
+      className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ring-1 ${TYPE_STYLES[type] ?? 'bg-mist/10 text-paper ring-mist/20'}`}
     >
       {ERROR_TYPE_LABELS[type] ?? type}
     </span>
   );
 }
 
+/**
+ * Bar width as a percentage, clamped to 0–100. A non-positive or
+ * non-finite max (or a non-finite value) renders an empty bar rather
+ * than an invalid width.
+ * @param {number} value
+ * @param {number} max
+ * @returns {number}
+ */
+export function barPercent(value, max) {
+  if (!Number.isFinite(value) || !Number.isFinite(max) || max <= 0) return 0;
+  return Math.min(100, Math.max(0, (value / max) * 100));
+}
+
 /** Horizontal bar: value out of max, with a mono label on the right. */
 /**
+ * The fill starts at 0 and is set to its real width on the next
+ * frame, so the CSS width transition (.bar-fill in index.css)
+ * animates it in on mount and again whenever the value changes.
+ * prefers-reduced-motion removes that transition in index.css.
  * @param {Object} props
  * @param {string} props.label
  * @param {number} props.value
@@ -77,15 +97,23 @@ export function TypeBadge({ type }) {
  * @param {string} [props.barClass]
  */
 export function BarRow({ label, value, max, display, barClass = 'bg-teal-blue' }) {
-  const pct = max > 0 ? Math.min(100, (value / max) * 100) : 0;
+  const pct = barPercent(value, max);
+  const [shownPct, setShownPct] = useState(0);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setShownPct(pct));
+    return () => cancelAnimationFrame(frame);
+  }, [pct]);
   return (
-    <div className="mb-3">
-      <div className="mb-1 flex items-baseline justify-between gap-2">
-        <span className="text-sm text-mist/70">{label}</span>
-        <span className="font-mono text-xs text-mist/70">{display ?? value}</span>
+    <div className="mb-3 min-w-0">
+      <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+        <span className="min-w-0 text-sm break-words text-mist/70">{label}</span>
+        <span className="shrink-0 font-mono text-xs text-mist/70">{display ?? value}</span>
       </div>
-      <div className="h-2 overflow-hidden rounded-full bg-mist/10">
-        <div className={`h-full rounded-full ${barClass}`} style={{ width: `${pct}%` }} />
+      <div className="h-2 overflow-hidden rounded-full bg-mist/10" aria-hidden="true">
+        <div
+          className={`bar-fill h-full rounded-full ${barClass}`}
+          style={{ width: `${shownPct}%` }}
+        />
       </div>
     </div>
   );
@@ -100,12 +128,12 @@ export function BarRow({ label, value, max, display, barClass = 'bg-teal-blue' }
  */
 export function FilterSelect({ label, value, onChange, options }) {
   return (
-    <label className="flex flex-col gap-1 text-xs font-medium text-mist/70">
+    <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-mist/70">
       {label}
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="glass-input rounded-lg px-3 py-2 text-sm text-paper outline-none"
+        className="glass-input min-h-10 w-full min-w-0 rounded-lg px-3 py-2 text-sm text-paper outline-none"
       >
         {options.map((o) => (
           <option key={o.value} value={o.value} className="bg-prussian-deep text-paper">

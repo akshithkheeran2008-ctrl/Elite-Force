@@ -1,8 +1,11 @@
 /**
  * @file Performance trends over the recorded mistake log.
- * Every function here is pure and every number it returns is a count or a
- * sum over the log (or a delta between two such sums) — nothing is
- * estimated, predicted, or hardcoded. A delta is always
+ * Every function here is pure. The trend functions return counts or sums
+ * over the log (or deltas between two such sums) — measured, never
+ * estimated. The one exception is projectNextTest: a deterministic
+ * linear projection of marks lost, always labelled an estimate and
+ * returned together with the assumptions it rests on, in the same
+ * spirit as the simulate.js what-if labelling. A delta is always
  * later − earlier, so a negative marks-lost delta means fewer marks lost
  * (an improvement); the UI says so wherever a delta is shown.
  */
@@ -259,4 +262,233 @@ export function improvementByStudent(mistakes, tests) {
       deltaMarksLost: r.laterMarksLost - r.earlierMarksLost
     }))
     .sort((a, b) => a.deltaMarksLost - b.deltaMarksLost || a.studentId.localeCompare(b.studentId));
+}
+
+/**
+ * @typedef {Object} ProjectionTopic
+ * @property {string} subject
+ * @property {string} topic
+ * @property {number} count mistakes in this topic over the tests used
+ * @property {number} marksLost marks lost to this topic over the tests used
+ * @property {number} sharePct share of all marks lost over the tests used
+ */
+
+/**
+ * @typedef {Object} NextTestProjection
+ * @property {boolean} sufficient false when there is not enough recorded
+ *   history to project from; the estimate fields are then null and
+ *   `reason` says why — no number is invented to fill the gap
+ * @property {string | null} reason why the projection is unavailable
+ * @property {string | null} studentId the scoped student, null for the whole log
+ * @property {number} testsUsed tests in the ordered history
+ * @property {TestCell[]} perTest marks lost per test, in test order
+ * @property {number | null} projectedMarksLost estimate for the next test
+ * @property {number | null} rangeLow projected − 1 residual standard deviation (floored at 0)
+ * @property {number | null} rangeHigh projected + 1 residual standard deviation
+ * @property {number | null} residualStdDev scatter of past tests around the fitted line
+ * @property {number | null} slopeMarksLostPerTest fitted change in marks lost per test
+ *   (negative = fewer marks lost each test)
+ * @property {number | null} improvementRatePerTest −slope: marks regained per test
+ *   when positive, extra marks lost per test when negative
+ * @property {'improving' | 'worsening' | 'flat' | null} direction
+ * @property {number | null} lastTestMarksLost measured marks lost in the latest test
+ * @property {number | null} averageMarksLostPerTest measured mean over the tests used
+ * @property {ProjectionTopic[]} topTopics topics costing the most marks over
+ *   the tests used — the topics driving the projected level
+ * @property {string[]} assumptions stated wherever the estimate is shown
+ */
+
+/** Round to 1 decimal, the precision the rest of the app reports. @param {number} n */
+function round1(n) {
+  return Math.round(n * 10) / 10 + 0; // + 0 normalises -0
+}
+
+/** Round to 2 decimals (slopes are small per-test changes). @param {number} n */
+function round2(n) {
+  return Math.round(n * 100) / 100 + 0; // + 0 normalises -0
+}
+
+const PROJECTION_ASSUMPTIONS = [
+  'Estimate only: a straight-line (least-squares) trend of marks lost per test, continued one test ahead — not a measured score and not a guarantee.',
+  'Assumes the next test is similar in difficulty and maximum marks to the tests used, and that the recent rate of change continues.',
+  'Based only on recorded mistakes; a test with no logged mistakes counts as 0 marks lost, so unlogged mistakes make the estimate too low.',
+  'The range is the projection ± 1 residual standard deviation (how far past tests scattered around the trend line); with only 2 tests the line fits exactly and the range collapses to the projection.'
+];
+
+/**
+ * Least-squares line y = intercept + slope·x over test positions,
+ * with the residual standard deviation (n − 2 degrees of freedom;
+ * with exactly 2 tests the fit is exact and the scatter is 0, as
+ * stated in the assumptions).
+ * @param {TestCell[]} perTest
+ * @param {number} totalMarksLost
+ */
+function fitTrendLine(perTest, totalMarksLost) {
+  const n = perTest.length;
+  const meanX = (n - 1) / 2;
+  const meanY = totalMarksLost / n;
+  let sxy = 0;
+  let sxx = 0;
+  perTest.forEach((t, x) => {
+    sxy += (x - meanX) * (t.marksLost - meanY);
+    sxx += (x - meanX) ** 2;
+  });
+  const slope = sxy / sxx;
+  const intercept = meanY - slope * meanX;
+  const residualSumSq = perTest.reduce(
+    (sum, t, x) => sum + (t.marksLost - (intercept + slope * x)) ** 2,
+    0
+  );
+  return {
+    slope,
+    intercept,
+    meanY,
+    residualStdDev: n > 2 ? Math.sqrt(residualSumSq / (n - 2)) : 0
+  };
+}
+
+/**
+ * Topics driving the projected level: costliest topics over the
+ * tests used, ties broken alphabetically so the order is stable.
+ * @param {import('./profile.js').ClassifiedMistake[]} scoped
+ * @param {string[]} ids
+ * @param {number} totalMarksLost
+ * @returns {ProjectionTopic[]}
+ */
+function projectionTopTopics(scoped, ids, totalMarksLost) {
+  const wanted = new Set(ids);
+  /** @type {Map<string, ProjectionTopic>} */
+  const byTopic = new Map();
+  for (const m of scoped) {
+    if (!wanted.has(m.testId)) continue;
+    const key = `${m.subject}|${m.topic}`;
+    let row = byTopic.get(key);
+    if (!row) {
+      row = { subject: m.subject, topic: m.topic, count: 0, marksLost: 0, sharePct: 0 };
+      byTopic.set(key, row);
+    }
+    row.count += 1;
+    row.marksLost += m.marksLost;
+  }
+  return [...byTopic.values()]
+    .map((row) => ({ ...row, sharePct: round1((row.marksLost / totalMarksLost) * 100) }))
+    .sort(
+      (a, b) =>
+        b.marksLost - a.marksLost ||
+        a.topic.localeCompare(b.topic) ||
+        a.subject.localeCompare(b.subject)
+    )
+    .slice(0, 3);
+}
+
+/**
+ * Why a projection cannot be made, or null when it can. A single
+ * point has no trend, and zero-mistake tests may simply be unlogged
+ * rather than perfect, so both are refused rather than projected.
+ * @param {string[]} ids
+ * @param {number} totalMarksLost
+ * @param {number} testsWithMistakes
+ * @returns {string | null}
+ */
+function projectionBlocker(ids, totalMarksLost, testsWithMistakes) {
+  if (ids.length < 2) {
+    return (
+      'Not enough history to project: at least 2 tests are needed, and ' +
+      `${ids.length} ${ids.length === 1 ? 'is' : 'are'} recorded.`
+    );
+  }
+  if (totalMarksLost === 0) {
+    return 'No mistakes recorded across these tests, so there is no marks-lost trend to project.';
+  }
+  if (testsWithMistakes < 2) {
+    return 'Mistakes are recorded in only 1 test, so there is no trend to project from yet.';
+  }
+  return null;
+}
+
+/**
+ * Cap for the projection: the latest test's maximum marks, for a
+ * single student only — a whole class can legitimately lose more
+ * marks in total than one test is worth.
+ * @param {(string | { id: string, totalMarks?: number })[] | undefined} tests
+ * @param {string | undefined} studentId
+ * @returns {number | null}
+ */
+function projectionCap(tests, studentId) {
+  const latest = Array.isArray(tests) ? tests[tests.length - 1] : undefined;
+  if (!studentId || !latest || typeof latest !== 'object') return null;
+  return typeof latest.totalMarks === 'number' && latest.totalMarks > 0 ? latest.totalMarks : null;
+}
+
+/**
+ * Project marks lost in the next test from the recorded history.
+ *
+ * Method (deterministic, no randomness): total the marks lost in each
+ * test in the given order (optionally for one student only), fit an
+ * ordinary least-squares line of marks lost against test position
+ * (0, 1, 2, …), and read the line one step past the latest test. The
+ * projection is floored at 0 and, for a single student whose test
+ * objects carry totalMarks, capped at the latest test's maximum
+ * marks. The range is ± 1 residual standard deviation around the
+ * projection.
+ *
+ * Honest insufficient-data cases return sufficient: false with a
+ * reason instead of a number: fewer than 2 tests in the history, no
+ * mistakes recorded at all, or mistakes in only one test.
+ * @param {import('./profile.js').ClassifiedMistake[]} mistakes
+ * @param {(string | { id: string, totalMarks?: number })[] | undefined} [tests]
+ *   test order; defaults to the tests in the log. Pass the real roster
+ *   of tests so tests with no logged mistakes still count as 0.
+ * @param {string} [studentId] scope to one student; omit for the whole log
+ * @returns {NextTestProjection}
+ */
+export function projectNextTest(mistakes, tests, studentId) {
+  const scoped = (mistakes ?? []).filter((m) => !studentId || m.studentId === studentId);
+  const ids = orderedTestIds(scoped, tests);
+  const perTest = improvementByTest(scoped, ids).map(({ testId, count, marksLost }) => ({
+    testId,
+    count,
+    marksLost
+  }));
+  const base = {
+    studentId: studentId ?? null,
+    testsUsed: ids.length,
+    perTest,
+    projectedMarksLost: null,
+    rangeLow: null,
+    rangeHigh: null,
+    residualStdDev: null,
+    slopeMarksLostPerTest: null,
+    improvementRatePerTest: null,
+    direction: null,
+    lastTestMarksLost: perTest.length > 0 ? (perTest[perTest.length - 1]?.marksLost ?? null) : null,
+    averageMarksLostPerTest: null,
+    topTopics: [],
+    assumptions: [...PROJECTION_ASSUMPTIONS]
+  };
+  const totalMarksLost = perTest.reduce((sum, t) => sum + t.marksLost, 0);
+  const blocker = projectionBlocker(ids, totalMarksLost, perTest.filter((t) => t.count > 0).length);
+  if (blocker) return { ...base, sufficient: false, reason: blocker };
+
+  const { slope, intercept, meanY, residualStdDev } = fitTrendLine(perTest, totalMarksLost);
+  const cap = projectionCap(tests, studentId);
+  let projected = Math.max(0, intercept + slope * perTest.length);
+  if (cap !== null) projected = Math.min(projected, cap);
+
+  return {
+    ...base,
+    sufficient: true,
+    reason: null,
+    projectedMarksLost: round1(projected),
+    rangeLow: round1(Math.max(0, projected - residualStdDev)),
+    rangeHigh: round1(
+      cap !== null ? Math.min(cap, projected + residualStdDev) : projected + residualStdDev
+    ),
+    residualStdDev: round1(residualStdDev),
+    slopeMarksLostPerTest: round2(slope),
+    improvementRatePerTest: round2(-slope),
+    direction: slope < -0.05 ? 'improving' : slope > 0.05 ? 'worsening' : 'flat',
+    averageMarksLostPerTest: round1(meanY),
+    topTopics: projectionTopTopics(scoped, ids, totalMarksLost)
+  };
 }

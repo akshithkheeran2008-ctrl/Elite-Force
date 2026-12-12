@@ -74,7 +74,7 @@ export default function StudentDashboard() {
     <div className="space-y-5">
       <div>
         <h1 className="font-display text-2xl font-bold text-paper">My Dashboard</h1>
-        <p className="mt-1 text-sm text-mist/70">
+        <p className="mt-1 text-sm leading-relaxed break-words text-mist/70">
           {name} · {DEMO_LABEL}. Only your own mistakes are shown here — nothing from any other
           student.
         </p>
@@ -144,8 +144,8 @@ export default function StudentDashboard() {
         {myProfile.perTest.length === 0 ? (
           <p className="text-sm text-mist/70">No tests recorded yet.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+          <div className="table-scroll">
+            <table className="w-full min-w-[36rem] text-left text-sm">
               <thead>
                 <tr className="text-xs uppercase tracking-wide text-mist/70">
                   <th className="py-2">Test</th>
@@ -233,9 +233,9 @@ export default function StudentDashboard() {
           ) : (
             <ul className="space-y-2 text-sm text-mist/70">
               {myProfile.bySubject.map((row) => (
-                <li key={row.subject} className="flex justify-between gap-2">
-                  <span>{row.subject}</span>
-                  <span className="font-mono text-xs">
+                <li key={row.subject} className="flex flex-wrap justify-between gap-x-2 gap-y-0.5">
+                  <span className="min-w-0 break-words">{row.subject}</span>
+                  <span className="shrink-0 font-mono text-xs">
                     {row.count} mistakes · {row.marksLost} marks
                   </span>
                 </li>
@@ -251,11 +251,11 @@ export default function StudentDashboard() {
           ) : (
             <ul className="space-y-2 text-sm text-mist/70">
               {myProfile.repeatTopics.map((row) => (
-                <li key={`${row.subject}-${row.topic}`} className="flex justify-between gap-2">
-                  <span>
+                <li key={`${row.subject}-${row.topic}`} className="flex flex-wrap justify-between gap-x-2 gap-y-0.5">
+                  <span className="min-w-0 break-words">
                     {row.topic} <span className="text-mist/70">({row.subject})</span>
                   </span>
-                  <span className="font-mono text-xs">
+                  <span className="shrink-0 font-mono text-xs">
                     ×{row.count} · {row.marksLost} marks
                   </span>
                 </li>
@@ -305,11 +305,11 @@ export default function StudentDashboard() {
           ) : (
             <ul className="mt-2 space-y-1 text-sm text-mist/70">
               {[...ownMistakes].reverse().map((m) => (
-                <li key={m.id} className="flex flex-wrap justify-between gap-2">
-                  <span>
+                <li key={m.id} className="flex flex-wrap justify-between gap-x-2 gap-y-1">
+                  <span className="min-w-0 break-words">
                     {testName(m.testId)} · {m.subject} / {m.topic} · {m.detail}
                   </span>
-                  <span className="flex items-center gap-2">
+                  <span className="flex shrink-0 items-center gap-2">
                     <TypeBadge type={m.type} />
                     <span className="font-mono text-xs text-paper"><span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-ultra-pink" aria-hidden="true" />{m.marksLost} marks</span>
                   </span>

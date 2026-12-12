@@ -1,22 +1,34 @@
 import { useEffect, useState } from 'react';
-import { STUDENTS, SUBJECTS, TESTS, TOPICS } from '../data/index.js';
+import { SUBJECTS, TOPICS } from '../data/index.js';
 import { useApp } from '../context/AppContext.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
+import { scopedStudentId } from '../services/access.js';
 import { Panel, TypeBadge } from './ui.jsx';
 
-const EMPTY = {
-  studentId: 'S01',
-  subject: 'Mathematics',
-  topic: 'Algebra',
-  testId: 'T5',
-  question: 'Q1',
-  marksLost: 2,
-  timeTakenSec: 120,
-  rushed: false,
-  misread: false,
-  knewConcept: true,
-  slip: true,
-  detail: ''
-};
+/**
+ * Blank form for a roster: the first student and the latest test are
+ * preselected. In demo mode the context roster is the seeded one, so
+ * this is exactly the old S01 / T5 default; in connected mode it is
+ * the real roster loaded into context — never the seeded names.
+ * @param {{ id: string }[]} students
+ * @param {{ id: string }[]} tests
+ */
+function emptyForm(students, tests) {
+  return {
+    studentId: students[0]?.id ?? '',
+    subject: 'Mathematics',
+    topic: 'Algebra',
+    testId: tests[tests.length - 1]?.id ?? '',
+    question: 'Q1',
+    marksLost: 2,
+    timeTakenSec: 120,
+    rushed: false,
+    misread: false,
+    knewConcept: true,
+    slip: true,
+    detail: ''
+  };
+}
 
 /**
  * @typedef {Object} AddResult
@@ -43,9 +55,39 @@ export default function AddMistakeForm({ editTarget = null, onEditDone = null })
     customSubjects,
     customTopics,
     addCustomSubject,
-    addCustomTopic
+    addCustomTopic,
+    students,
+    tests,
+    connected,
+    loading
   } = useApp();
-  const [form, setForm] = useState(EMPTY);
+  // The signed-in profile, read defensively like AppContext does:
+  // standalone renders (unit tests) have no AuthProvider and behave
+  // as the unscoped teacher-style form. Students and parents are
+  // locked to their own / their child's id when one is linked.
+  /** @type {import('../services/auth.js').Profile | null} */
+  let profile = null;
+  try {
+    // eslint-disable-next-line react-hooks/rules-of-hooks
+    profile = useAuth().profile;
+  } catch {
+    profile = null;
+  }
+  const lockedStudentId = scopedStudentId(profile);
+  // While connected records load, context still holds the seeded
+  // roster — offering it would present demo names as real students,
+  // so the pickers stay empty (loading state) until the real roster
+  // arrives. An empty real roster is an honest empty state, never a
+  // silent fall-back to the seed.
+  const rosterLoading = Boolean(connected && loading);
+  const pickerStudents = rosterLoading
+    ? []
+    : lockedStudentId
+      ? students.filter((s) => s.id === lockedStudentId)
+      : students;
+  const pickerTests = rosterLoading ? [] : tests;
+  const rosterEmpty = !rosterLoading && (pickerStudents.length === 0 || pickerTests.length === 0);
+  const [form, setForm] = useState(() => emptyForm(students, tests));
   const [result, setResult] = useState(/** @type {AddResult | null} */ (null));
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -76,6 +118,27 @@ export default function AddMistakeForm({ editTarget = null, onEditDone = null })
     setFormError('');
   }, [editTarget]);
 
+  // Keep the selections inside the real roster: when connected
+  // records finish loading (or a student/test is added or removed, or
+  // a student/parent is locked to their own id), a selection that is
+  // no longer offered moves to the first student / latest test.
+  const pickerStudentIds = pickerStudents.map((s) => s.id).join(',');
+  const pickerTestIds = pickerTests.map((t) => t.id).join(',');
+  useEffect(() => {
+    if (editTarget || rosterLoading) return;
+    setForm((f) => {
+      const studentId = pickerStudents.some((s) => s.id === f.studentId)
+        ? f.studentId
+        : (pickerStudents[0]?.id ?? '');
+      const testId = pickerTests.some((t) => t.id === f.testId)
+        ? f.testId
+        : (pickerTests[pickerTests.length - 1]?.id ?? '');
+      return studentId === f.studentId && testId === f.testId ? f : { ...f, studentId, testId };
+    });
+    // pickerStudents/pickerTests are captured via their id keys above.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pickerStudentIds, pickerTestIds, editTarget, rosterLoading]);
+
   function set(key, value) {
     setForm((f) => ({ ...f, [key]: value }));
   }
@@ -93,7 +156,15 @@ export default function AddMistakeForm({ editTarget = null, onEditDone = null })
     e.preventDefault();
     setFormError('');
     setResult(null);
-    const test = TESTS.find((t) => t.id === form.testId);
+    if (rosterLoading || rosterEmpty) {
+      setFormError(
+        rosterLoading
+          ? 'Still loading students and tests — try again in a moment.'
+          : 'No students/tests yet — ask your teacher/admin to add records.'
+      );
+      return;
+    }
+    const test = pickerTests.find((t) => t.id === form.testId);
     let out;
     try {
       // Demo mode returns the result synchronously; connected mode returns
@@ -110,7 +181,7 @@ export default function AddMistakeForm({ editTarget = null, onEditDone = null })
       out
         .then((resolved) => {
           setResult({ ...resolved, edited: editing });
-          setForm(EMPTY);
+          setForm(emptyForm(pickerStudents, pickerTests));
           if (editing && onEditDone) onEditDone();
         })
         .catch((err) => {
@@ -121,12 +192,12 @@ export default function AddMistakeForm({ editTarget = null, onEditDone = null })
       return;
     }
     setResult({ ...out, edited: editing });
-    setForm(EMPTY);
+    setForm(emptyForm(pickerStudents, pickerTests));
     if (editing && onEditDone) onEditDone();
   }
 
   function cancelEdit() {
-    setForm(EMPTY);
+    setForm(emptyForm(pickerStudents, pickerTests));
     setResult(null);
     setFormError('');
     if (onEditDone) onEditDone();
@@ -191,6 +262,20 @@ export default function AddMistakeForm({ editTarget = null, onEditDone = null })
           : "Classify it with the engine, update the student's profile, and write it to the audit trail — all in one step."
       }
     >
+      {rosterLoading ? (
+        <p className="mb-3 rounded-lg bg-mist/10 px-3 py-2 text-sm text-mist/70">
+          Loading students and tests…
+        </p>
+      ) : rosterEmpty ? (
+        <p className="mb-3 rounded-lg bg-mist/10 px-3 py-2 text-sm text-mist/70">
+          No students/tests yet — ask your teacher/admin to add records
+          {pickerStudents.length === 0 && pickerTests.length > 0
+            ? ' (no students on the roster yet).'
+            : pickerTests.length === 0 && pickerStudents.length > 0
+              ? ' (no tests recorded yet).'
+              : '.'}
+        </p>
+      ) : null}
       <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <label className="flex flex-col gap-1 text-xs font-medium text-mist/70">
           Student
@@ -198,12 +283,19 @@ export default function AddMistakeForm({ editTarget = null, onEditDone = null })
             className={input}
             value={form.studentId}
             onChange={(e) => set('studentId', e.target.value)}
+            disabled={rosterLoading || pickerStudents.length === 0 || Boolean(lockedStudentId)}
           >
-            {STUDENTS.map((s) => (
-              <option key={s.id} value={s.id} className="bg-prussian-deep text-paper">
-                {s.name}
+            {pickerStudents.length === 0 ? (
+              <option value="" className="bg-prussian-deep text-paper">
+                {rosterLoading ? 'Loading…' : 'No students yet'}
               </option>
-            ))}
+            ) : (
+              pickerStudents.map((s) => (
+                <option key={s.id} value={s.id} className="bg-prussian-deep text-paper">
+                  {s.name}
+                </option>
+              ))
+            )}
           </select>
         </label>
         <div className="flex flex-col gap-1">
@@ -337,12 +429,19 @@ export default function AddMistakeForm({ editTarget = null, onEditDone = null })
             className={input}
             value={form.testId}
             onChange={(e) => set('testId', e.target.value)}
+            disabled={rosterLoading || pickerTests.length === 0}
           >
-            {TESTS.map((t) => (
-              <option key={t.id} value={t.id} className="bg-prussian-deep text-paper">
-                {t.name}
+            {pickerTests.length === 0 ? (
+              <option value="" className="bg-prussian-deep text-paper">
+                {rosterLoading ? 'Loading…' : 'No tests yet'}
               </option>
-            ))}
+            ) : (
+              pickerTests.map((t) => (
+                <option key={t.id} value={t.id} className="bg-prussian-deep text-paper">
+                  {t.name}
+                </option>
+              ))
+            )}
           </select>
         </label>
         <label className="flex flex-col gap-1 text-xs font-medium text-mist/70">
@@ -423,7 +522,11 @@ export default function AddMistakeForm({ editTarget = null, onEditDone = null })
           </label>
         </fieldset>
         <div className="flex gap-2 sm:col-span-2 lg:col-span-3">
-          <button type="submit" className="btn btn-cyan" disabled={saving}>
+          <button
+            type="submit"
+            className="btn btn-cyan"
+            disabled={saving || rosterLoading || rosterEmpty}
+          >
             {saving ? 'Saving…' : editTarget ? 'Save changes' : 'Log mistake & classify'}
           </button>
           {editTarget ? (

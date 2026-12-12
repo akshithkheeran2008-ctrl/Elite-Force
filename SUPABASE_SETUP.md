@@ -66,9 +66,32 @@ idempotent — safe to re-run):
    (`students.created_by = auth.uid()`); reads are the teacher who
    wrote it, the student it is about, and a parent linked to that
    student. `teacher_assignments` rows belong to the teacher named in
-   the row: a teacher reads/inserts/deletes only their own rows (an
-   admin assigning on a teacher's behalf uses the SQL Editor /
-   service role, which bypasses RLS).
+   the row (migration `007` below makes them admin-written only).
+
+7. `007_security_hardening.sql` — **required, not optional.** An audit
+   of 001–006 found that the "teacher" policies checked ownership
+   columns but never `profiles.role`, so any signed-in student/parent
+   could write mistakes/performance rows for other students, create
+   student rows (including pre-claiming another student's email), and
+   — worst — insert a `teacher_assignments` row assigning themselves
+   to any student, which defeated the feedback and parent-link
+   policies that trust that table. It also found `profiles.student_id`
+   and `profiles.email` writable by their owner (pointing
+   `student_id` at another student exposes that student's feedback),
+   and that 004's `revoke update (role)` never took effect (a
+   column-level revoke does not subtract from Supabase's table-level
+   grant). 007 fixes all of this: teacher-role checks via helper
+   functions, `teacher_assignments` admin-written only (the app only
+   reads it), identity columns frozen by policy **and** real
+   column-level grants, every policy `TO authenticated`, all anon
+   table privileges revoked, and `TRUNCATE`/`REFERENCES`/`TRIGGER`
+   revoked from `authenticated` (RLS does not govern `TRUNCATE`).
+   Behaviour change: a teacher can write mistakes / assignments /
+   feedback only for students they created or an admin assigned to
+   them — the same strictness 006 already applied to feedback.
+   `FORCE ROW LEVEL SECURITY` is deliberately not used: it would
+   subject the SQL Editor's `postgres` role to the policies and break
+   every admin workflow in step 6.
 
 Confirm in **Table Editor** that the tables exist after each run.
 
@@ -77,7 +100,7 @@ Confirm in **Table Editor** that the tables exist after each run.
 1. Open **Authentication** → **Providers** → **Email** and make sure it is enabled.
 2. Decide on confirm-email:
    - **Confirm email ON** (default): after sign-up the user gets a confirmation email and must click it before they can sign in. The app shows "check your email to confirm it" in that case.
-   - **Confirm email OFF**: sign-up signs the user straight in. Turn it off in **Authentication** → **Providers** → **Email** → "Confirm email" if you want the fastest demo flow.
+   - **Confirm email OFF**: sign-up signs the user straight in. Turn it off in **Authentication** → **Providers** → **Email** → "Confirm email" if you want the fastest demo flow. **Security note:** migration 004 links a new profile to a teacher-created student row by matching the sign-up email. With confirm-email OFF, anyone who registers a student's email address first claims that student's row and feedback. Keep confirm-email ON for any real class data.
 3. No other provider is needed.
 
 ## 4. Copy the Supabase env vars
@@ -171,9 +194,11 @@ dashboard — never another child's data.
 
 A teacher with no assignments and no created students cannot write
 feedback until an admin assigns them (migration `006`'s feedback
-insert policy requires an assignment). Assign with the SQL Editor
-(a teacher can also insert their own rows from the app — see the
-`teacher_assignments` policy):
+insert policy requires an assignment). Assign with the SQL Editor. Since migration `007` this is the
+**only** way: `teacher_assignments` has no insert policy for the app,
+because letting a signed-in user insert their own assignment rows let
+any student assign themselves to any student and read/write as their
+teacher. A teacher may still read and delete their own rows.
 
 ```sql
 insert into public.teacher_assignments (teacher_id, student_id)
@@ -206,7 +231,13 @@ npm run dev
 6. Log a mistake from the Dashboard form. It should appear in the counts.
 7. **Refresh the page.** The mistake must still be there — that is the persistence check. In **Table Editor → mistakes** you should see the row with the engine's classification in the `type` column.
 8. Sign out, create a second account as a **student**, and link it to a student row first: put the student's sign-up email in that row's `students.email` column (Table Editor), then have the student sign up / sign in — the trigger in migration 004 links the new profile to the row (`profiles.student_id`). Confirm that student sees only their own rows.
-9. **Parent + feedback (migration 006):** promote a third account to `parent` with the SQL in step 6, link it to one student with the `parent_links` SQL, and assign that student to the teacher with the `teacher_assignments` SQL. Sign in as the teacher and write feedback for the assigned student from the Teacher Dashboard composer — it must appear in **Table Editor → feedback**. Sign in as the parent: the note must be visible on the Parent Dashboard, and no other student's data. Sign in as the student: the same note must be visible on My Dashboard. Then try writing feedback for a student who is _not_ assigned to the teacher — the insert must fail (that is the policy working, not a bug).
+9. **Negative checks (migration 007):** signed in as the student
+   account, confirm in the browser console / REST calls that you
+   cannot: insert a mistake for another `student_id`, insert a
+   `teacher_assignments` row for yourself, PATCH your profile's
+   `role`, `email` or `student_id`, or read another student's
+   feedback. Each must fail with an RLS/permission error.
+10. **Parent + feedback (migration 006):** promote a third account to `parent` with the SQL in step 6, link it to one student with the `parent_links` SQL, and assign that student to the teacher with the `teacher_assignments` SQL. Sign in as the teacher and write feedback for the assigned student from the Teacher Dashboard composer — it must appear in **Table Editor → feedback**. Sign in as the parent: the note must be visible on the Parent Dashboard, and no other student's data. Sign in as the student: the same note must be visible on My Dashboard. Then try writing feedback for a student who is _not_ assigned to the teacher — the insert must fail (that is the policy working, not a bug).
 
 ## 8. AI (NVIDIA key)
 
@@ -214,6 +245,35 @@ npm run dev
 2. Set it as the server-side secret `NVIDIA_API_KEY` in Vercel → your Vercel project → **Settings** → **Environment Variables** (Production + Preview), then redeploy. For local development it lives in `.env.local` (never committed) and is read by `api/nvidia.js` from `process.env` — it is **never** a `VITE_*` variable, because `VITE_*` vars are baked into the browser bundle.
 3. Until the key is set, `/api/nvidia` answers 503 `AI_NOT_CONFIGURED` and the app shows "AI is not set up yet" — that is by design, not an error, and the deterministic chatbot keeps working.
 4. Local note: `api/nvidia.js` is a Vercel serverless function — it does not run under plain `vite dev`. Test AI locally with `vercel dev`, or with a mocked `fetch` (the unit tests stub fetch; the E2E spec answers `/api/nvidia` with the function's documented 503 body).
+5. **What protects the endpoint — and what does not.** `/api/nvidia`
+   is unauthenticated by design: demo mode has no real accounts and
+   issues no token, so the browser has no credential to present, and
+   anyone who finds the URL can spend NVIDIA quota with a script
+   that forges headers. The guards in `api/nvidia.js` are friction,
+   not authentication: same-host `Origin`/`Referer` +
+   `Sec-Fetch-Site` checks (stops other websites spending the quota
+   from their visitors' browsers), JSON content-type, a 16 KiB body
+   cap, a `{task, input}` field allowlist, and a per-IP rate limit
+   (60 requests / 10 minutes) that is in-memory per warm serverless
+   instance — best-effort only, since instances recycle and IPs
+   rotate. Real authentication needs connected mode end to end: the
+   browser sends its Supabase access token and the function verifies
+   the JWT server-side (project JWKS / JWT secret, expiry, audience)
+   before calling upstream, with a per-user limit in a shared store.
+   That cannot coexist with account-free demo mode, so it is not
+   faked. Until then, treat the NVIDIA key's quota as public-demo
+   budget and set provider-side limits accordingly.
+6. **Security headers** ship in `vercel.json` / `netlify.toml`
+   (identical sets, asserted by `tests/api-security.test.js`): a CSP
+   with `script-src 'self'` (the built page has no inline script),
+   Google Fonts, `connect-src` for same-origin `/api/nvidia` plus
+   `https://*.supabase.co` / `wss://*.supabase.co` (the project ref
+   is not known at config time), `frame-ancestors 'none'`, `nosniff`,
+   a strict referrer policy, and camera/microphone/geolocation
+   denied. After the first deploy with these files, load the site
+   and check the browser console for CSP violations before assuming
+   they are live-safe — they have not been verified against the
+   deployed site yet.
 
 ## 9. If something goes wrong
 

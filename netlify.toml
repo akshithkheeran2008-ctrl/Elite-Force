@@ -1,0 +1,53 @@
+# Elite Force — Netlify deploy config.
+#
+# Mirrors the Vercel setup (vercel.json): same security headers, and
+# the browser's same-origin POST /api/nvidia is rewritten to the
+# Netlify function that wraps the shared core in api/nvidia.js.
+# Routing needs nothing else: the app is hash-routed, so no SPA
+# fallback rewrite is added (one would mask real asset 404s).
+#
+# CSP notes (keep in sync with vercel.json — tests/api-security.test.js
+# asserts the two header sets are identical):
+# * script-src 'self' only: dist/index.html loads hashed module
+#   scripts and no inline script (Vite modulepreload polyfill is off
+#   in vite.config.js), so no 'unsafe-inline' / 'unsafe-eval' is
+#   needed for scripts.
+# * Styles: the Tailwind bundle and the Google Fonts stylesheet are
+#   external (style-src-elem), but React style props set inline style
+#   attributes, hence style-src-attr 'unsafe-inline'. style-src keeps
+#   'unsafe-inline' as the fallback for browsers without
+#   style-src-elem/-attr support.
+# * connect-src: same-origin /api/nvidia plus Supabase. The project
+#   ref is not known at config time (src/services/supabase.js accepts
+#   any https://<ref>.supabase.co), so the wildcard subdomain is the
+#   narrowest static form; wss covers Supabase Realtime if enabled.
+# * No geolocation/camera/microphone use anywhere in src/, so those
+#   Permissions-Policy features are denied outright.
+# * frame-ancestors 'none' + X-Frame-Options DENY: nothing may embed
+#   the app (clickjacking), and the app embeds nothing itself.
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+  functions = "netlify/functions"
+
+# The AI client always calls same-origin /api/nvidia
+# (src/services/aiClient.js); on Netlify that path is this function.
+[[redirects]]
+  from = "/api/nvidia"
+  to = "/.netlify/functions/nvidia"
+  status = 200
+  force = true
+
+[[headers]]
+  for = "/*"
+
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com 'unsafe-inline'; style-src-elem 'self' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "geolocation=(), camera=(), microphone=(), payment=(), usb=(), interest-cohort=()"
+    Cross-Origin-Opener-Policy = "same-origin"
+    Cross-Origin-Resource-Policy = "same-origin"
+    Strict-Transport-Security = "max-age=31536000; includeSubDomains"

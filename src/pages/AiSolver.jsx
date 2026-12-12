@@ -1,7 +1,11 @@
 /**
  * @file src/pages/AiSolver.jsx
  * AI Question Solver: ask a question in plain words, pick a subject
- * and a difficulty, and get a step-by-step AI answer. Follow-up
+ * and a difficulty, and get a step-by-step AI answer, personalised
+ * with the selected student's recorded weak topics/error types for
+ * that subject when such history exists (scoped students only ever
+ * get their own; teachers get the student already picked in the UI).
+ * Follow-up
  * questions stay in the same thread — each one sends the question
  * plus the earlier Q&A as context. The thread is saved to
  * `ai_interactions` when connected; in demo mode it is session-only
@@ -9,10 +13,15 @@
  */
 import { useMemo, useState } from 'react';
 import { HelpCircle } from 'lucide-react';
-import { SUBJECTS, STUDENTS, studentName } from '../data/index.js';
+import { SUBJECTS, studentName } from '../data/index.js';
 import { useApp } from '../context/AppContext.jsx';
 import { callAi, isAiErrorNotConfigured } from '../services/aiClient.js';
-import { AI_DIFFICULTIES, buildQuestionSolvePrompt } from '../services/aiPrompts.js';
+import {
+  AI_DIFFICULTIES,
+  buildGroundingSummary,
+  buildQuestionSolvePrompt,
+  NO_HISTORY_TEXT
+} from '../services/aiPrompts.js';
 import { saveAiInteraction } from '../services/aiStore.js';
 import { getSession } from '../services/auth.js';
 import { getSupabaseClient } from '../services/supabase.js';
@@ -23,7 +32,8 @@ import AiAnswer from '../components/ai/AiAnswer.jsx';
 /** @typedef {{ role: 'user' | 'ai', text: string }} ThreadEntry */
 
 export default function AiSolverPage() {
-  const { setSelectedStudent, customSubjects } = useApp();
+  const { students, mistakes, tests, setSelectedStudent, customSubjects } = useApp();
+  const nameOf = (id) => students.find((st) => st.id === id)?.name ?? studentName(id);
   // Students and parents only ever solve as their own (or their
   // child's) student: the picker is hidden for them and the selection
   // is forced to the scoped id. Teachers keep the full picker.
@@ -37,6 +47,20 @@ export default function AiSolverPage() {
   const [error, setError] = useState('');
   const [notConfigured, setNotConfigured] = useState(false);
   const [lastText, setLastText] = useState('');
+
+  // Recorded-history context for the student already selected in the
+  // UI (forced to the scoped id for students/parents), scoped to the
+  // chosen subject. No recorded history -> no context is sent at all.
+  const studentContext = useMemo(() => {
+    if (!selectedStudent) return '';
+    const summary = buildGroundingSummary({
+      mistakes,
+      studentId: selectedStudent,
+      tests,
+      subject
+    });
+    return summary === NO_HISTORY_TEXT ? '' : summary;
+  }, [mistakes, selectedStudent, tests, subject]);
 
   const subjects = useMemo(
     () => [...SUBJECTS, ...customSubjects.filter((s) => !SUBJECTS.includes(s))],
@@ -57,7 +81,12 @@ export default function AiSolverPage() {
           '\n\nNew question:\n' +
           q
         : q;
-    const { prompt } = buildQuestionSolvePrompt({ question: context, subject, difficulty });
+    const { prompt } = buildQuestionSolvePrompt({
+      question: context,
+      subject,
+      difficulty,
+      studentContext: studentContext || undefined
+    });
     setStatus('loading');
     setError('');
     setNotConfigured(false);
@@ -127,13 +156,13 @@ export default function AiSolverPage() {
             <StudentSelect
               value={selectedStudent}
               onChange={setSelectedStudent}
-              students={STUDENTS}
+              students={students}
             />
           </div>
         )}
       </div>
 
-      <Panel title="Ask a question" subtitle={`For ${studentName(selectedStudent)}`}>
+      <Panel title="Ask a question" subtitle={`For ${nameOf(selectedStudent)}`}>
         <div className="grid gap-3 sm:grid-cols-2">
           <FilterSelect
             label="Subject"

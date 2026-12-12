@@ -16,14 +16,17 @@ export const TOTAL_POSSIBLE_MARKS = 1200;
  * @param {number} [fixRate]
  */
 export function simulateFix(mistakes, studentId, errorType, fixRate = FIX_RATE) {
+  // Clamp to a real share: >1 would project a score above the maximum,
+  // <0 would worsen it, and a non-finite rate falls back to the default.
+  const rate = Number.isFinite(fixRate) ? Math.min(1, Math.max(0, fixRate)) : FIX_RATE;
   const profile = errorProfile(mistakes, studentId);
   const typeRow = profile.byType[errorType] ?? { count: 0, marksLost: 0 };
-  const recoverable = Math.round(typeRow.marksLost * fixRate * 10) / 10;
+  const recoverable = Math.round(typeRow.marksLost * rate * 10) / 10;
   const currentScore = TOTAL_POSSIBLE_MARKS - profile.totalMarksLost;
   return {
     studentId,
     errorType,
-    fixRate,
+    fixRate: rate,
     mistakesOfType: typeRow.count,
     marksLostOfType: typeRow.marksLost,
     currentMarksLost: profile.totalMarksLost,

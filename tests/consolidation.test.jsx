@@ -164,7 +164,9 @@ describe('consolidation — teacher routes wired into App', () => {
     // Compare: the new student is in the student picker (context
     // roster, not the seeded list).
     await goTo('#/compare');
-    await waitForText('Compare');
+    // Compare is lazy-loaded; 'Compare' alone matches the sidebar link
+    // immediately, so wait for page-only content.
+    await waitForText('9 students');
     expect(container.textContent).toContain('New Kid (');
     expect(container.textContent).toContain('9 students');
   });
@@ -214,7 +216,9 @@ describe('consolidation — teacher routes wired into App', () => {
     expect(container.textContent).not.toContain('New Kid (');
 
     await goTo('#/compare');
-    await waitForText('Compare');
+    // Lazy page: wait for page-only content before the negative check,
+    // so it cannot pass vacuously while the chunk loads.
+    await waitForText('8 students');
     expect(container.textContent).not.toContain('New Kid (');
   });
 });

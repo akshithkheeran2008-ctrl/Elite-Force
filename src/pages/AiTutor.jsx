@@ -1,21 +1,21 @@
 /**
  * @file src/pages/AiTutor.jsx
  * Personal AI Tutor: a chat-style Q&A grounded ONLY in the selected
- * student's recorded history. The history summary is built from real
- * context data (mistake count, marks lost, top types/topics, the 3
- * most recent mistakes). With no recorded history the summary says
+ * student's recorded history. The grounding summary is computed
+ * deterministically from real context data (totals, weak topics and
+ * error types by marks lost, weakest subjects, score trend, recent
+ * mistakes from the latest test). With no recorded history it says
  * "no recorded history", the UI says so, and the tutor is told to
  * teach from first principles instead of inventing a past. Concepts
  * to revise come from the student's real top topics.
  */
 import { useMemo, useState } from 'react';
 import { MessagesSquare } from 'lucide-react';
-import { STUDENTS, studentName } from '../data/index.js';
+import { studentName } from '../data/index.js';
 import { useApp } from '../context/AppContext.jsx';
 import { errorProfile } from '../services/index.js';
 import { callAi, isAiErrorNotConfigured } from '../services/aiClient.js';
-import { buildTutorPrompt } from '../services/aiPrompts.js';
-import { buildTutorHistorySummary } from '../components/ai/aiHelpers.js';
+import { buildGroundingSummary, buildTutorPrompt } from '../services/aiPrompts.js';
 import { Panel, StudentSelect } from '../components/ui.jsx';
 import { NoLinkedStudent, ViewingLine, useScopedStudent } from './roleDashboardShared.jsx';
 import AiAnswer from '../components/ai/AiAnswer.jsx';
@@ -23,7 +23,8 @@ import AiAnswer from '../components/ai/AiAnswer.jsx';
 /** @typedef {{ role: 'user' | 'ai', text: string }} ThreadEntry */
 
 export default function AiTutorPage() {
-  const { mistakes, setSelectedStudent } = useApp();
+  const { students, mistakes, tests, setSelectedStudent } = useApp();
+  const nameOf = (id) => students.find((st) => st.id === id)?.name ?? studentName(id);
   // Students and parents only ever tutor as their own (or their
   // child's) student: the picker is hidden for them and the selection
   // is forced to the scoped id. Teachers keep the full picker.
@@ -42,12 +43,12 @@ export default function AiTutorPage() {
   );
   const historySummary = useMemo(
     () =>
-      buildTutorHistorySummary({
+      buildGroundingSummary({
         mistakes,
-        profile,
-        studentName: studentName(selectedStudent)
+        studentId: selectedStudent,
+        tests
       }),
-    [mistakes, profile, selectedStudent]
+    [mistakes, selectedStudent, tests]
   );
   const hasHistory = profile.totalMistakes > 0;
   const reviseTopics = useMemo(() => profile.byTopic.slice(0, 3), [profile]);
@@ -64,7 +65,7 @@ export default function AiTutorPage() {
     const { prompt } = buildTutorPrompt({
       question: context,
       historySummary,
-      studentName: studentName(selectedStudent)
+      studentName: nameOf(selectedStudent)
     });
     setStatus('loading');
     setError('');
@@ -98,7 +99,7 @@ export default function AiTutorPage() {
         <div>
           <h1 className="font-display text-2xl font-bold text-paper">Personal AI Tutor</h1>
           <p className="mt-1 text-sm text-mist/70">
-            Grounded in {studentName(selectedStudent)}&apos;s own recorded mistakes —{' '}
+            Grounded in {nameOf(selectedStudent)}&apos;s own recorded mistakes —{' '}
             {profile.totalMistakes} mistakes, {profile.totalMarksLost} marks lost. The tutor only
             knows what is actually recorded.
           </p>
@@ -110,7 +111,7 @@ export default function AiTutorPage() {
             <StudentSelect
               value={selectedStudent}
               onChange={setSelectedStudent}
-              students={STUDENTS}
+              students={students}
             />
           </div>
         )}
@@ -120,7 +121,7 @@ export default function AiTutorPage() {
         <div role="alert" className="rounded-lg bg-neon-orange/10 p-3 ring-1 ring-neon-orange/40">
           <p className="text-sm font-semibold text-neon-orange">No recorded history</p>
           <p className="mt-1 text-sm text-mist/70">
-            {studentName(selectedStudent)} has no recorded mistakes yet, so the tutor has nothing
+            {nameOf(selectedStudent)} has no recorded mistakes yet, so the tutor has nothing
             to ground its answers in. It will teach from first principles and will not invent a
             history.
           </p>

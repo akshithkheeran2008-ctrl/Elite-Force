@@ -18,20 +18,39 @@ import { CLASS_ROUTE, TEACHER_ROUTES } from './teacherRoutes.js';
 import AuthPanel from './components/AuthPanel.jsx';
 import Chatbot from './components/Chatbot.jsx';
 import LoginGate from './components/LoginGate.jsx';
-import ErrorProfilePage from './pages/ErrorProfile.jsx';
-import PatternsPage from './pages/Patterns.jsx';
-import FixPlanPage from './pages/FixPlan.jsx';
-import ComparePage from './pages/Compare.jsx';
-import SimulationPage from './pages/Simulation.jsx';
-import AuditTrailPage from './pages/AuditTrail.jsx';
+// The student dashboard is the default landing page (and the fallback
+// for an unknown role), so it stays eager: landing never flashes the
+// Suspense fallback. Every other page below is lazy-loaded so it stays
+// out of the entry bundle and loads on first visit; the nav preloads a
+// page's chunk on hover/focus (see navLink) so the click feels instant.
 import StudentDashboard from './pages/StudentDashboard.jsx';
-import TeacherDashboard from './pages/TeacherDashboard.jsx';
-import ParentDashboard from './pages/ParentDashboard.jsx';
 
-// AI pages are lazy-loaded so they stay out of the entry bundle.
-const AiSolverPage = lazy(() => import('./pages/AiSolver.jsx'));
-const AiTutorPage = lazy(() => import('./pages/AiTutor.jsx'));
-const AiStudyPlannerPage = lazy(() => import('./pages/AiStudyPlanner.jsx'));
+const loadErrorProfile = () => import('./pages/ErrorProfile.jsx');
+const loadPatterns = () => import('./pages/Patterns.jsx');
+const loadFixPlan = () => import('./pages/FixPlan.jsx');
+const loadCompare = () => import('./pages/Compare.jsx');
+const loadSimulation = () => import('./pages/Simulation.jsx');
+const loadAuditTrail = () => import('./pages/AuditTrail.jsx');
+const loadTeacherDashboard = () => import('./pages/TeacherDashboard.jsx');
+const loadParentDashboard = () => import('./pages/ParentDashboard.jsx');
+const loadAiSolver = () => import('./pages/AiSolver.jsx');
+const loadAiTutor = () => import('./pages/AiTutor.jsx');
+const loadAiStudyPlanner = () => import('./pages/AiStudyPlanner.jsx');
+
+const ErrorProfilePage = lazy(loadErrorProfile);
+const PatternsPage = lazy(loadPatterns);
+const FixPlanPage = lazy(loadFixPlan);
+const ComparePage = lazy(loadCompare);
+const SimulationPage = lazy(loadSimulation);
+const AuditTrailPage = lazy(loadAuditTrail);
+// Only one role dashboard is ever shown, so the teacher/parent ones are
+// lazy too; a teacher/parent landing shows the existing "Loading page…"
+// fallback for the moment their chunk takes to arrive.
+const TeacherDashboard = lazy(loadTeacherDashboard);
+const ParentDashboard = lazy(loadParentDashboard);
+const AiSolverPage = lazy(loadAiSolver);
+const AiTutorPage = lazy(loadAiTutor);
+const AiStudyPlannerPage = lazy(loadAiStudyPlanner);
 
 /**
  * The '#/dashboard' entry point is role-aware: students see their own
@@ -49,15 +68,15 @@ function RoleDashboard() {
 
 const CORE_ROUTES = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, tint: 'text-lilac', el: <RoleDashboard /> },
-  { id: 'profile', label: 'Error Profile', icon: Target, tint: 'text-neon-green', el: <ErrorProfilePage /> },
-  { id: 'patterns', label: 'Patterns & Trends', icon: BarChart3, tint: 'text-ultra-pink', el: <PatternsPage /> },
-  { id: 'fix-plan', label: 'Fix Plan', icon: ListChecks, tint: 'text-neon-orange', el: <FixPlanPage /> },
-  { id: 'compare', label: 'Compare', icon: Scale, tint: 'text-teal-blue', el: <ComparePage /> },
-  { id: 'simulation', label: 'Simulation', icon: FlaskConical, tint: 'text-lemon', el: <SimulationPage /> },
-  { id: 'audit', label: 'Audit Trail', icon: ShieldCheck, tint: 'text-gold', el: <AuditTrailPage /> },
-  { id: 'ai-solver', label: 'AI Solver', icon: HelpCircle, tint: 'text-lilac', el: <AiSolverPage /> },
-  { id: 'ai-tutor', label: 'AI Tutor', icon: MessagesSquare, tint: 'text-neon-green', el: <AiTutorPage /> },
-  { id: 'ai-planner', label: 'Study Planner', icon: CalendarDays, tint: 'text-ultra-pink', el: <AiStudyPlannerPage /> }
+  { id: 'profile', label: 'Error Profile', icon: Target, tint: 'text-neon-green', el: <ErrorProfilePage />, preload: loadErrorProfile },
+  { id: 'patterns', label: 'Patterns & Trends', icon: BarChart3, tint: 'text-ultra-pink', el: <PatternsPage />, preload: loadPatterns },
+  { id: 'fix-plan', label: 'Fix Plan', icon: ListChecks, tint: 'text-neon-orange', el: <FixPlanPage />, preload: loadFixPlan },
+  { id: 'compare', label: 'Compare', icon: Scale, tint: 'text-teal-blue', el: <ComparePage />, preload: loadCompare },
+  { id: 'simulation', label: 'Simulation', icon: FlaskConical, tint: 'text-lemon', el: <SimulationPage />, preload: loadSimulation },
+  { id: 'audit', label: 'Audit Trail', icon: ShieldCheck, tint: 'text-gold', el: <AuditTrailPage />, preload: loadAuditTrail },
+  { id: 'ai-solver', label: 'AI Solver', icon: HelpCircle, tint: 'text-lilac', el: <AiSolverPage />, preload: loadAiSolver },
+  { id: 'ai-tutor', label: 'AI Tutor', icon: MessagesSquare, tint: 'text-neon-green', el: <AiTutorPage />, preload: loadAiTutor },
+  { id: 'ai-planner', label: 'Study Planner', icon: CalendarDays, tint: 'text-ultra-pink', el: <AiStudyPlannerPage />, preload: loadAiStudyPlanner }
 ];
 
 // Parents do not get Compare, Simulation or the Audit Trail: those
@@ -84,16 +103,22 @@ const TEACHER_ROUTE_IDS = new Set(TEACHER_NAV_ROUTES.map((r) => r.id));
 /**
  * One sidebar link. Kept as a helper so the core and teacher groups
  * render identically.
- * @param {{ id: string, label: string, icon: import('react').ComponentType<{ className?: string }>, tint: string }} route
+ * @param {{ id: string, label: string, icon: import('react').ComponentType<{ className?: string }>, tint: string, preload?: () => Promise<unknown> }} route
  * @param {string} currentId
  */
 function navLink(route, currentId) {
   const Icon = route.icon;
   const active = route.id === currentId;
+  // Warm the lazy chunk on hover/focus intent, so navigating to a
+  // not-yet-loaded page does not flash the Suspense fallback. The
+  // import is cached by the browser/bundler; repeat calls are no-ops.
+  const preload = route.preload ? () => void route.preload?.() : undefined;
   return (
     <a
       key={route.id}
       href={`#/${route.id}`}
+      onMouseEnter={preload}
+      onFocus={preload}
       aria-current={active ? 'page' : undefined}
       className={`relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
         active ? 'nav-active' : 'text-mist/70 hover:bg-mist/10 hover:text-paper'

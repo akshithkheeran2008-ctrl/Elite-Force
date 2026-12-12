@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { FlaskConical, TrendingUp } from 'lucide-react';
-import { ERROR_TYPES, ERROR_TYPE_LABELS, STUDENTS, studentName, testName } from '../data/index.js';
+import { ERROR_TYPES, ERROR_TYPE_LABELS, studentName, testName } from '../data/index.js';
 import { useApp } from '../context/AppContext.jsx';
 import { simulateAllTypes, simulateFix, TOTAL_POSSIBLE_MARKS } from '../services/index.js';
 import { FilterSelect, Panel, StatCard, StudentSelect } from '../components/ui.jsx';
@@ -12,7 +12,8 @@ const FIX_RATES = [
 ];
 
 export default function SimulationPage() {
-  const { mistakes, selectedStudent, setSelectedStudent } = useApp();
+  const { students, mistakes, selectedStudent, setSelectedStudent } = useApp();
+  const nameOf = (id) => students.find((st) => st.id === id)?.name ?? studentName(id);
   const [errorType, setErrorType] = useState('conceptual');
   const [fixRate, setFixRate] = useState('0.7');
   const sim = useMemo(
@@ -34,7 +35,7 @@ export default function SimulationPage() {
         <div>
           <h1 className="font-display text-2xl font-bold text-paper">Simulation</h1>
           <p className="mt-1 text-sm text-mist/70">
-            What if {studentName(selectedStudent)} fixes one error type? A what-if model, not a
+            What if {nameOf(selectedStudent)} fixes one error type? A what-if model, not a
             prediction — fixing a type recovers the chosen share of the marks it cost. Projected
             scores below are estimates, never measured scores.
           </p>
@@ -44,7 +45,7 @@ export default function SimulationPage() {
             <StudentSelect
               value={selectedStudent}
               onChange={setSelectedStudent}
-              students={STUDENTS}
+              students={students}
             />
           </div>
           <div className="w-48">
@@ -113,7 +114,7 @@ export default function SimulationPage() {
           <li>Assumes no new mistakes are made.</li>
           <li>
             Based only on recorded mistakes ({mistakes.length} in the log for the class; the
-            projection above uses {studentName(selectedStudent)}
+            projection above uses {nameOf(selectedStudent)}
             &apos;s recorded mistakes only).
           </li>
           <li>
@@ -155,7 +156,7 @@ export default function SimulationPage() {
 
       <Panel
         title="Fix each error type — side by side"
-        subtitle={`At ${Math.round(Number(fixRate) * 100)}% fix rate, for ${studentName(selectedStudent)}.`}
+        subtitle={`At ${Math.round(Number(fixRate) * 100)}% fix rate, for ${nameOf(selectedStudent)}.`}
       >
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
@@ -185,7 +186,7 @@ export default function SimulationPage() {
         </div>
         {bestFix && bestFix.recoverable > 0 ? (
           <p className="mt-3 text-sm text-mist/70">
-            For {studentName(selectedStudent)}, fixing{' '}
+            For {nameOf(selectedStudent)}, fixing{' '}
             {ERROR_TYPE_LABELS[bestFix.errorType].toLowerCase()} errors is worth the most:{' '}
             {bestFix.recoverable} marks back at {Math.round(bestFix.fixRate * 100)}%, taking the
             score from {bestFix.currentScore} to {bestFix.projectedScore} out of{' '}
@@ -193,7 +194,7 @@ export default function SimulationPage() {
           </p>
         ) : (
           <p className="mt-3 text-sm text-mist/70">
-            {studentName(selectedStudent)} has no recoverable marks at this fix rate in the recorded
+            {nameOf(selectedStudent)} has no recoverable marks at this fix rate in the recorded
             log.
           </p>
         )}

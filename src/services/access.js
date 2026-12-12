@@ -63,8 +63,11 @@ function studentIds(students) {
  * The student ids this profile may see.
  * - student: [own id] if it exists in `students`, else [].
  * - parent: [linked child id] if it exists in `students`, else [].
- * - teacher: `assignedIds` when an array is given, otherwise ALL
- *   student ids (demo mode passes null = whole demo class).
+ * - teacher: `assignedIds` when an array is given (intersected with
+ *   the roster, de-duplicated), all student ids when null/undefined
+ *   (demo mode passes null = whole demo class), and [] for any other
+ *   malformed value — a broken assignment list fails closed, never
+ *   open to the whole class.
  * - nobody / unknown role: [].
  * @param {RoleProfile | null | undefined} profile
  * @param {Array<{ id: string } | string> | null | undefined} students
@@ -79,8 +82,10 @@ export function visibleStudentIds(profile, students, assignedIds) {
     return own && allIds.includes(own) ? [own] : [];
   }
   if (profile.role === 'teacher') {
-    if (Array.isArray(assignedIds)) return [...assignedIds];
-    return allIds;
+    if (assignedIds === null || assignedIds === undefined) return allIds;
+    if (!Array.isArray(assignedIds)) return [];
+    const assigned = new Set(assignedIds);
+    return allIds.filter((id) => assigned.has(id));
   }
   return [];
 }
@@ -108,5 +113,7 @@ export function canViewStudent(profile, studentId, students, assignedIds) {
  */
 export function filterMistakesForRole(mistakes, profile, students, assignedIds) {
   const visible = new Set(visibleStudentIds(profile, students, assignedIds));
-  return (Array.isArray(mistakes) ? mistakes : []).filter((m) => visible.has(m.studentId));
+  return (Array.isArray(mistakes) ? mistakes : []).filter(
+    (m) => m && typeof m === 'object' && visible.has(m.studentId)
+  );
 }

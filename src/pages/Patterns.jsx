@@ -1,15 +1,14 @@
 import { useMemo } from 'react';
 import { Flag, Repeat, TrendingUp } from 'lucide-react';
-import { ERROR_TYPES, ERROR_TYPE_LABELS, TESTS, studentName, testName } from '../data/index.js';
+import { ERROR_TYPES, ERROR_TYPE_LABELS, studentName, testName } from '../data/index.js';
 import { useApp } from '../context/AppContext.jsx';
 import { errorProfile, trendByTest } from '../services/profile.js';
-import { improvementByTest, subjectTrends } from '../services/trends.js';
+import { improvementByTest, projectNextTest, subjectTrends } from '../services/trends.js';
 import { BarRow, Panel, StatCard, TypeBadge } from '../components/ui.jsx';
 import { filterMistakesForRole, scopedStudentId } from '../services/access.js';
 import { useAuthSafe } from './roleDashboardShared.jsx';
 
 /** A flagged pattern: one student's top error type is >=50% of their mistakes. */
-const TEST_IDS = TESTS.map((t) => t.id);
 function flaggedPatterns(profiles) {
   return profiles
     .filter((p) => p.topTypeSharePct >= 50 && p.byType[p.topType].count >= 8)
@@ -30,6 +29,9 @@ export default function PatternsPage() {
     trend: trendAll,
     profiles: profilesAll,
     students,
+    tests,
+    connected,
+    loading,
     assignedStudentIds
   } = useApp();
   const { profile: authProfile } = useAuthSafe();
@@ -44,10 +46,7 @@ export default function PatternsPage() {
       ),
     [allMistakes, authProfile, students, assignedStudentIds]
   );
-  const scopedProfile = useMemo(
-    () => errorProfile(scopedMistakes, 'ALL'),
-    [scopedMistakes]
-  );
+  const scopedProfile = useMemo(() => errorProfile(scopedMistakes, 'ALL'), [scopedMistakes]);
   const scopedTrend = useMemo(() => trendByTest(scopedMistakes), [scopedMistakes]);
   const scopedProfiles = useMemo(() => {
     const id = scopedStudentId(authProfile);
@@ -60,8 +59,31 @@ export default function PatternsPage() {
   const flagged = useMemo(() => flaggedPatterns(profiles), [profiles]);
   const maxTestMarks = Math.max(...trend.map((t) => t.marksLost), 1);
   const totalByType = Object.values(classProfile.byType).reduce((s, r) => s + r.count, 0);
-  const byTest = useMemo(() => improvementByTest(mistakes, TEST_IDS), [mistakes]);
-  const subjTrends = useMemo(() => subjectTrends(mistakes, TEST_IDS), [mistakes]);
+  // The real roster from context (seeded in demo, loaded records when
+  // connected) drives every per-test number below — never the seeded
+  // TESTS list directly.
+  const testIds = useMemo(() => tests.map((t) => t.id), [tests]);
+  const byTest = useMemo(() => improvementByTest(mistakes, testIds), [mistakes, testIds]);
+  const subjTrends = useMemo(() => subjectTrends(mistakes, testIds), [mistakes, testIds]);
+  // Deterministic next-test projection (estimate) over the same scoped
+  // mistakes the rest of this page shows: the student's own history in
+  // the scoped view, the whole class for teachers.
+  const projection = useMemo(
+    () =>
+      projectNextTest(
+        mistakes,
+        tests,
+        isScopedView ? (scopedStudentId(authProfile) ?? undefined) : undefined
+      ),
+    [mistakes, tests, isScopedView, authProfile]
+  );
+  const rosterLoading = Boolean(connected && loading);
+  // Non-null whenever projection.sufficient; 0 keeps the type checker
+  // (and the flat-trend wording) happy in the insufficient branch.
+  const improvementRate = projection.improvementRatePerTest ?? 0;
+  /** Real roster names first; seeded lookup only as a demo fall-back. */
+  const nameOfStudent = (id) => students.find((s) => s.id === id)?.name ?? studentName(id);
+  const nameOfTest = (id) => tests.find((t) => t.id === id)?.name ?? testName(id);
   const maxCellMarks = Math.max(...subjTrends.flatMap((s) => s.perTest.map((p) => p.marksLost)), 1);
   const topTopic = classProfile.byTopic[0];
   /** @param {number | null} n */
@@ -75,7 +97,7 @@ export default function PatternsPage() {
         <h1 className="font-display text-2xl font-bold text-paper">Patterns &amp; Trends</h1>
         <p className="mt-1 text-sm text-mist/70">
           {isScopedView
-            ? `Your patterns only — ${studentName(scopedStudentId(authProfile) ?? '')}: which errors repeat, which topics keep costing marks, and whether things are improving test by test. Measured from ${mistakes.length} recorded mistakes.`
+            ? `Your patterns only — ${nameOfStudent(scopedStudentId(authProfile) ?? '')}: which errors repeat, which topics keep costing marks, and whether things are improving test by test. Measured from ${mistakes.length} recorded mistakes.`
             : `Class-wide patterns: which errors repeat, which topics keep costing marks, and whether things are improving test by test. Measured from ${mistakes.length} recorded mistakes.`}
         </p>
       </div>
@@ -115,7 +137,7 @@ export default function PatternsPage() {
             {flagged.map((f) => (
               <div key={f.studentId} className="rounded-xl border border-mist/20 bg-mist/10 p-4">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="font-semibold text-paper">{studentName(f.studentId)}</p>
+                  <p className="font-semibold text-paper">{nameOfStudent(f.studentId)}</p>
                   <TypeBadge type={f.type} />
                 </div>
                 <p className="mt-2 text-sm text-mist/70">
@@ -163,7 +185,7 @@ export default function PatternsPage() {
           {byTest.map((t) => (
             <BarRow
               key={t.testId}
-              label={testName(t.testId)}
+              label={nameOfTest(t.testId)}
               value={t.marksLost}
               max={maxTestMarks}
               display={`${t.count} mistakes · ${t.marksLost} marks · ${signedOrFirst(t.deltaMarksLost)}`}
@@ -171,6 +193,82 @@ export default function PatternsPage() {
           ))}
         </Panel>
       </div>
+
+      <Panel
+        title="Projected next test (estimate)"
+        subtitle={
+          isScopedView
+            ? 'A straight-line trend of your marks lost per test, continued one test ahead. An estimate, not a measured score.'
+            : 'A straight-line trend of class marks lost per test, continued one test ahead. An estimate, not a measured score.'
+        }
+      >
+        {rosterLoading ? (
+          <p className="text-sm text-mist/70">Loading students and tests…</p>
+        ) : !projection.sufficient ? (
+          <p className="text-sm text-mist/70">
+            No projection yet. {projection.reason} Record mistakes across at least 2 tests and this
+            card will show an estimate with its assumptions.
+          </p>
+        ) : (
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
+              <p className="text-sm text-mist/70">
+                Projected marks lost next test (estimate):{' '}
+                <span className="font-mono text-lg font-semibold text-paper">
+                  {projection.projectedMarksLost}
+                </span>{' '}
+                <span className="font-mono text-paper">
+                  (range {projection.rangeLow}–{projection.rangeHigh})
+                </span>
+              </p>
+              <p className="text-sm text-mist/70">
+                Trend:{' '}
+                <span className="font-mono text-paper">
+                  {improvementRate > 0
+                    ? `${improvementRate} fewer marks lost per test`
+                    : improvementRate < 0
+                      ? `${Math.abs(improvementRate)} more marks lost per test`
+                      : 'flat — no change per test'}
+                </span>{' '}
+                ({projection.direction})
+              </p>
+              <p className="text-sm text-mist/70">
+                Latest test measured:{' '}
+                <span className="font-mono text-paper">{projection.lastTestMarksLost}</span> marks
+                lost · average{' '}
+                <span className="font-mono text-paper">{projection.averageMarksLostPerTest}</span>{' '}
+                per test over {projection.testsUsed} tests
+              </p>
+            </div>
+            {projection.topTopics.length > 0 ? (
+              <p className="text-sm text-mist/70">
+                Topics driving this level:{' '}
+                {projection.topTopics.map((t, i) => (
+                  <span key={`${t.subject}-${t.topic}`}>
+                    {i > 0 ? ' · ' : ''}
+                    <span className="font-medium text-paper">
+                      {t.topic} ({t.subject})
+                    </span>{' '}
+                    <span className="font-mono text-paper">{t.marksLost}</span> marks, {t.sharePct}%
+                    of marks lost
+                  </span>
+                ))}
+                .
+              </p>
+            ) : null}
+            <div>
+              <p className="text-xs font-medium uppercase tracking-wide text-mist/70">
+                Assumptions behind the estimate
+              </p>
+              <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-mist/70">
+                {projection.assumptions.map((a) => (
+                  <li key={a}>{a}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        )}
+      </Panel>
 
       <Panel
         title="Subject-wise trends by test"
@@ -191,7 +289,7 @@ export default function PatternsPage() {
                 {s.perTest.map((p) => (
                   <BarRow
                     key={p.testId}
-                    label={testName(p.testId)}
+                    label={nameOfTest(p.testId)}
                     value={p.marksLost}
                     max={maxCellMarks}
                     display={`${p.count} mistakes · ${p.marksLost} marks`}
@@ -218,7 +316,9 @@ export default function PatternsPage() {
                 <th className="py-2">Subject</th>
                 <th className="py-2">Mistakes</th>
                 <th className="py-2">Marks lost</th>
-                <th className="py-2">{isScopedView ? 'Share of my marks' : 'Share of class marks'}</th>
+                <th className="py-2">
+                  {isScopedView ? 'Share of my marks' : 'Share of class marks'}
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -227,7 +327,13 @@ export default function PatternsPage() {
                   <td className="py-2 font-medium text-paper">{row.topic}</td>
                   <td className="py-2 text-mist/70">{row.subject}</td>
                   <td className="py-2 font-mono text-mist/70">{row.count}</td>
-                  <td className="py-2 font-mono text-paper"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-ultra-pink" aria-hidden="true" />{row.marksLost}</td>
+                  <td className="py-2 font-mono text-paper">
+                    <span
+                      className="mr-1.5 inline-block h-2 w-2 rounded-full bg-ultra-pink"
+                      aria-hidden="true"
+                    />
+                    {row.marksLost}
+                  </td>
                   <td className="py-2">
                     <span className="font-mono text-xs text-mist/70">
                       {Math.round(

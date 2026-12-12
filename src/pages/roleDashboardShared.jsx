@@ -65,12 +65,12 @@ export function FeedbackList({ feedback, emptyText }) {
   return (
     <ul className="space-y-3">
       {rows.map((f) => (
-        <li key={f.id} className="rounded-xl border border-mist/20 bg-mist/10 p-3">
+        <li key={f.id} className="min-w-0 rounded-xl border border-mist/20 bg-mist/10 p-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <p className="text-sm font-semibold text-paper">{f.teacherName ?? 'Teacher'}</p>
+            <p className="min-w-0 text-sm font-semibold break-words text-paper">{f.teacherName ?? 'Teacher'}</p>
             <p className="font-mono text-xs text-mist/70">{feedbackDate(f.createdAt)}</p>
           </div>
-          <p className="mt-1 text-sm text-mist/70">{f.body}</p>
+          <p className="mt-1 text-sm leading-relaxed break-words text-mist/70">{f.body}</p>
         </li>
       ))}
     </ul>
@@ -98,11 +98,11 @@ export function FixPlanSteps({ plan }) {
         plan&apos;s 70% fix rate.
       </p>
       {plan.steps.map((step) => (
-        <div key={step.rank} className="rounded-xl border border-mist/20 bg-mist/10 p-4">
+        <div key={step.rank} className="min-w-0 rounded-xl border border-mist/20 bg-mist/10 p-3 sm:p-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
+            <div className="min-w-0">
               <p className="label">Step {step.rank}</p>
-              <h3 className="font-display mt-1 text-base font-bold text-paper">{step.focus}</h3>
+              <h3 className="font-display mt-1 text-base font-bold break-words text-paper">{step.focus}</h3>
               <p className="mt-1 text-sm text-mist/70">
                 {step.mistakes} mistakes · {step.marksLost} marks lost ·{' '}
                 <span className="text-paper"><span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-paper" aria-hidden="true" />~{step.estimatedRecovery} marks recoverable</span>
@@ -111,13 +111,13 @@ export function FixPlanSteps({ plan }) {
             <TypeBadge type={step.errorType} />
           </div>
           <div className="mt-3 grid gap-3 md:grid-cols-2">
-            <div className="rounded-xl bg-mist/10 p-3">
+            <div className="min-w-0 rounded-xl bg-mist/10 p-3">
               <p className="label mb-1">What to do</p>
-              <p className="text-sm text-mist/70">{step.action}</p>
+              <p className="text-sm leading-relaxed break-words text-mist/70">{step.action}</p>
             </div>
-            <div className="rounded-xl bg-mist/10 p-3">
+            <div className="min-w-0 rounded-xl bg-mist/10 p-3">
               <p className="label mb-1">The drill</p>
-              <p className="text-sm text-mist/70">{step.drill}</p>
+              <p className="text-sm leading-relaxed break-words text-mist/70">{step.drill}</p>
             </div>
           </div>
           <p className="mt-3 font-mono text-xs text-mist/70">
@@ -139,12 +139,12 @@ export function NoLinkedStudent({ who }) {
   return (
     <div className="space-y-5">
       <Panel title={who === 'child' ? 'Parent Dashboard' : 'My Dashboard'}>
-        <p className="text-sm text-mist/70">
+        <p className="text-sm leading-relaxed text-mist/70">
           {who === 'child'
             ? 'No child is linked to this account yet.'
             : 'No student is linked to this account yet.'}
         </p>
-        <p className="mt-2 text-sm text-mist/70">
+        <p className="mt-2 text-sm leading-relaxed text-mist/70">
           Ask your teacher or school admin to link{' '}
           {who === 'child' ? 'your child' : 'your student record'} to this account. Until then
           there is nothing to show here — no other student&apos;s data is displayed.
@@ -190,7 +190,7 @@ export function useScopedStudent() {
  */
 export function ViewingLine({ studentId }) {
   return (
-    <p className="text-sm text-mist/70">
+    <p className="text-sm break-words text-mist/70">
       Viewing: <span className="font-semibold text-paper">{studentName(studentId)}</span>
     </p>
   );

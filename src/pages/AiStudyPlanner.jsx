@@ -3,7 +3,11 @@
  * AI Study Planner: pick an exam date (must be in the future),
  * hours per day (0.5-12), subjects, and weak topics — prefilled from
  * the selected student's real weakest topics (byTopic top 3) and
- * editable. "Generate plan" calls the AI; the day-by-day schedule
+ * editable. The prompt also carries the recorded grounding summary
+ * (error-type breakdown, marks lost per weak topic, trend) so the
+ * plan prioritises by marks actually lost; user-edited topics with
+ * no recorded match are sent without invented marks. "Generate
+ * plan" calls the AI; the day-by-day schedule
  * renders as a checkable list (tolerant of imperfect formatting).
  * "Re-plan" regenerates using the completed-task state. Plans
  * persist: demo mode in memory (studyPlans.js), connected mode in
@@ -11,11 +15,15 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { CalendarDays } from 'lucide-react';
-import { STUDENTS, SUBJECTS, studentName } from '../data/index.js';
+import { SUBJECTS, studentName } from '../data/index.js';
 import { useApp } from '../context/AppContext.jsx';
 import { errorProfile } from '../services/index.js';
 import { callAi, isAiErrorNotConfigured } from '../services/aiClient.js';
-import { buildStudyPlanPrompt } from '../services/aiPrompts.js';
+import {
+  buildGroundingSummary,
+  buildStudyPlanPrompt,
+  NO_HISTORY_TEXT
+} from '../services/aiPrompts.js';
 import { getSession } from '../services/auth.js';
 import { getSupabaseClient } from '../services/supabase.js';
 import {
@@ -34,7 +42,8 @@ import AiAnswer from '../components/ai/AiAnswer.jsx';
 /** @typedef {{ title: string, lines: string[] }} PlanDay */
 
 export default function AiStudyPlannerPage() {
-  const { mistakes, setSelectedStudent, customSubjects } = useApp();
+  const { students, mistakes, tests, setSelectedStudent, customSubjects } = useApp();
+  const nameOf = (id) => students.find((st) => st.id === id)?.name ?? studentName(id);
   // Students and parents only ever plan for their own (or their
   // child's) student: the picker is hidden for them and the selection
   // is forced to the scoped id. Teachers keep the full picker.
@@ -65,6 +74,15 @@ export default function AiStudyPlannerPage() {
   useEffect(() => {
     setWeakTopicsText(profile.byTopic.slice(0, 3).map((t) => t.topic).join(', '));
   }, [profile]);
+
+  const groundingSummary = useMemo(() => {
+    const summary = buildGroundingSummary({
+      mistakes,
+      studentId: selectedStudent,
+      tests
+    });
+    return summary === NO_HISTORY_TEXT ? '' : summary;
+  }, [mistakes, selectedStudent, tests]);
 
   const allSubjects = useMemo(
     () => [...SUBJECTS, ...customSubjects.filter((s) => !SUBJECTS.includes(s))],
@@ -98,13 +116,25 @@ export default function AiStudyPlannerPage() {
     setValidationErrors(check.errors);
     if (!check.ok) return;
     const completedList = [...completed];
-    const { prompt } = buildStudyPlanPrompt({ examDate, hoursPerDay, subjects, weakTopics });
-    const fullPrompt =
-      isReplan && completedList.length > 0
-        ? prompt +
-          '\n\nAlready completed by the student (do not repeat these tasks, build on them):\n' +
-          completedList.map((c) => `- ${c}`).join('\n')
-        : prompt;
+    // Annotate each editable weak topic with its recorded count/marks
+    // when it matches a real topic; unmatched (user-added) topics go
+    // as plain names — marks are never invented for them.
+    const annotatedWeakTopics = weakTopics.map((topic) => {
+      const match = profile.byTopic.find(
+        (t) => t.topic.toLowerCase() === topic.toLowerCase()
+      );
+      return match
+        ? { topic, count: match.count, marksLost: match.marksLost }
+        : topic;
+    });
+    const { prompt: fullPrompt } = buildStudyPlanPrompt({
+      examDate,
+      hoursPerDay,
+      subjects,
+      weakTopics: annotatedWeakTopics,
+      groundingSummary: groundingSummary || undefined,
+      completedTasks: isReplan ? completedList : undefined
+    });
     setStatus('loading');
     setError('');
     setNotConfigured(false);
@@ -165,7 +195,7 @@ export default function AiStudyPlannerPage() {
           <h1 className="font-display text-2xl font-bold text-paper">AI Study Planner</h1>
           <p className="mt-1 text-sm text-mist/70">
             A day-by-day revision plan up to your exam, built around{' '}
-            {studentName(selectedStudent)}&apos;s weakest topics.
+            {nameOf(selectedStudent)}&apos;s weakest topics.
           </p>
         </div>
         {scoped.isScoped ? (
@@ -175,7 +205,7 @@ export default function AiStudyPlannerPage() {
             <StudentSelect
               value={selectedStudent}
               onChange={setSelectedStudent}
-              students={STUDENTS}
+              students={students}
             />
           </div>
         )}

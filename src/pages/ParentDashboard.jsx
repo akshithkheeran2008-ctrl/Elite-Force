@@ -75,7 +75,7 @@ export default function ParentDashboard() {
     <div className="space-y-5">
       <div>
         <h1 className="font-display text-2xl font-bold text-paper">Parent Dashboard</h1>
-        <p className="mt-1 text-sm text-mist/70">
+        <p className="mt-1 text-sm leading-relaxed break-words text-mist/70">
           {name}&apos;s progress · {DEMO_LABEL}. Only your linked child&apos;s data is shown here.
         </p>
       </div>
@@ -140,8 +140,8 @@ export default function ParentDashboard() {
         {childProfile.perTest.length === 0 ? (
           <p className="text-sm text-mist/70">No tests recorded yet.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+          <div className="table-scroll">
+            <table className="w-full min-w-[36rem] text-left text-sm">
               <thead>
                 <tr className="text-xs uppercase tracking-wide text-mist/70">
                   <th className="py-2">Test</th>
@@ -219,11 +219,11 @@ export default function ParentDashboard() {
           ) : (
             <ul className="space-y-2 text-sm text-mist/70">
               {childProfile.repeatTopics.map((row) => (
-                <li key={`${row.subject}-${row.topic}`} className="flex justify-between gap-2">
-                  <span>
+                <li key={`${row.subject}-${row.topic}`} className="flex flex-wrap justify-between gap-x-2 gap-y-0.5">
+                  <span className="min-w-0 break-words">
                     {row.topic} <span className="text-mist/70">({row.subject})</span>
                   </span>
-                  <span className="font-mono text-xs">
+                  <span className="shrink-0 font-mono text-xs">
                     ×{row.count} · {row.marksLost} marks
                   </span>
                 </li>

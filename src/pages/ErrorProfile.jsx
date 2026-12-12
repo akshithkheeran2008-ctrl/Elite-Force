@@ -1,18 +1,21 @@
 import { useMemo, useState } from 'react';
 import { AlertTriangle, Repeat, Target, TrendingDown } from 'lucide-react';
-import { ERROR_TYPES, ERROR_TYPE_LABELS, STUDENTS, studentName } from '../data/index.js';
+import { ERROR_TYPES, ERROR_TYPE_LABELS, studentName } from '../data/index.js';
 import { useApp } from '../context/AppContext.jsx';
 import { errorProfile } from '../services/index.js';
 import { NoLinkedStudent, ViewingLine, useScopedStudent } from './roleDashboardShared.jsx';
 import { callAi, isAiErrorNotConfigured } from '../services/aiClient.js';
-import { buildMistakeAnalysisPrompt } from '../services/aiPrompts.js';
-import { buildMistakeProfileSummary } from '../components/ai/aiHelpers.js';
+import {
+  buildGroundingSummary,
+  buildMistakeAnalysisPrompt
+} from '../services/aiPrompts.js';
 import AiAnswer from '../components/ai/AiAnswer.jsx';
 import AddMistakeForm from '../components/AddMistakeForm.jsx';
 import { BarRow, FilterSelect, Panel, StatCard, StudentSelect, TypeBadge } from '../components/ui.jsx';
 
 export default function ErrorProfilePage() {
-  const { mistakes, setSelectedStudent, isOwnMistake, deleteMistake } = useApp();
+  const { students, mistakes, tests, setSelectedStudent, isOwnMistake, deleteMistake } = useApp();
+  const nameOf = (id) => students.find((st) => st.id === id)?.name ?? studentName(id);
   // Students and parents only ever see their own (or their child's)
   // student: the picker is hidden for them and the selection is forced
   // to the scoped id. Teachers keep the full picker.
@@ -75,7 +78,14 @@ export default function ErrorProfilePage() {
         question: selectedMistake.question,
         detail: selectedMistake.detail
       },
-      profileSummary: buildMistakeProfileSummary(profile)
+      // Grounding from this student's real history, including the
+      // repeat-topic / similar-past-mistake counts for this mistake.
+      groundingSummary: buildGroundingSummary({
+        mistakes: mine,
+        studentId: selectedStudent,
+        tests,
+        focus: selectedMistake
+      })
     });
     setAiStatus('loading');
     setAiError('');
@@ -112,7 +122,7 @@ export default function ErrorProfilePage() {
             <StudentSelect
               value={selectedStudent}
               onChange={setSelectedStudent}
-              students={STUDENTS}
+              students={students}
             />
           </div>
         )}
@@ -122,7 +132,7 @@ export default function ErrorProfilePage() {
         <StatCard
           label="Mistakes"
           value={profile.totalMistakes}
-          sub={`${studentName(selectedStudent)} · 5 tests`}
+          sub={`${nameOf(selectedStudent)} · 5 tests`}
           icon={Target}
           accent="text-lilac"
         />
@@ -243,7 +253,7 @@ export default function ErrorProfilePage() {
       {editing ? <AddMistakeForm editTarget={editing} onEditDone={() => setEditing(null)} /> : null}
 
       <Panel
-        title={`${studentName(selectedStudent)} — every mistake`}
+        title={`${nameOf(selectedStudent)} — every mistake`}
         subtitle="Newest test first."
       >
         {listError ? <p className="mb-3 text-sm text-paper"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-ultra-pink" aria-hidden="true" />{listError}</p> : null}
@@ -371,7 +381,7 @@ export default function ErrorProfilePage() {
                 </p>
                 <p className="mt-1 text-mist/70">{selectedMistake.detail}</p>
                 <p className="mt-1 text-mist/70">
-                  {studentName(selectedStudent)}: {profile.totalMistakes} mistakes,{' '}
+                  {nameOf(selectedStudent)}: {profile.totalMistakes} mistakes,{' '}
                   {profile.totalMarksLost} marks lost overall.
                 </p>
               </div>
