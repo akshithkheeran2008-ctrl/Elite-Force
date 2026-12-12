@@ -74,7 +74,7 @@ export default function StudentDashboard() {
     <div className="space-y-5">
       <div>
         <h1 className="font-display text-2xl font-bold text-paper">My Dashboard</h1>
-        <p className="mt-1 text-sm leading-relaxed break-words text-mist/70">
+        <p className="mt-1 text-sm leading-relaxed break-words text-mist/85">
           {name} · {DEMO_LABEL}. Only your own mistakes are shown here — nothing from any other
           student.
         </p>
@@ -142,12 +142,12 @@ export default function StudentDashboard() {
         subtitle="Score is derived from the mistake log: test total minus marks lost — it is not a stored score."
       >
         {myProfile.perTest.length === 0 ? (
-          <p className="text-sm text-mist/70">No tests recorded yet.</p>
+          <p className="text-sm text-mist/85">No tests recorded yet.</p>
         ) : (
           <div className="table-scroll">
             <table className="w-full min-w-[36rem] text-left text-sm">
               <thead>
-                <tr className="text-xs uppercase tracking-wide text-mist/70">
+                <tr className="text-xs uppercase tracking-wide text-mist/85">
                   <th className="py-2">Test</th>
                   <th className="py-2">Date</th>
                   <th className="py-2">Mistakes</th>
@@ -162,8 +162,8 @@ export default function StudentDashboard() {
                   return (
                     <tr key={row.testId} className="border-t border-mist/20">
                       <td className="py-2 font-medium text-paper">{testName(row.testId)}</td>
-                      <td className="py-2 text-mist/70">{test?.date ?? '—'}</td>
-                      <td className="py-2 font-mono text-mist/70">{row.count}</td>
+                      <td className="py-2 text-mist/85">{test?.date ?? '—'}</td>
+                      <td className="py-2 font-mono text-mist/85">{row.count}</td>
                       <td className="py-2 font-mono text-paper"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-ultra-pink" aria-hidden="true" />{row.marksLost}</td>
                       <td className="py-2 font-mono text-paper">
                         <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-paper" aria-hidden="true" />
@@ -185,33 +185,33 @@ export default function StudentDashboard() {
         >
           {periodComparison && latestTest && previousTest ? (
             <div className="space-y-3">
-              <p className="text-sm text-mist/70">
+              <p className="text-sm text-mist/85">
                 Marks lost: <span className="font-mono">{periodComparison.earlier.marksLost}</span>{' '}
                 → <span className="font-mono">{periodComparison.later.marksLost}</span>{' '}
-                <span className="font-mono text-mist/70">
+                <span className="font-mono text-mist/85">
                   ({signed(periodComparison.deltaMarksLost)})
                 </span>
               </p>
-              <p className="text-sm text-mist/70">
+              <p className="text-sm text-mist/85">
                 Mistakes: <span className="font-mono">{periodComparison.earlier.count}</span> →{' '}
                 <span className="font-mono">{periodComparison.later.count}</span>{' '}
-                <span className="font-mono text-mist/70">
+                <span className="font-mono text-mist/85">
                   ({signed(periodComparison.deltaCount)})
                 </span>
               </p>
-              <p className="text-xs text-mist/70">
+              <p className="text-xs text-mist/85">
                 {testName(previousTest.testId)} → {testName(latestTest.testId)}
               </p>
             </div>
           ) : (
-            <p className="text-sm text-mist/70">
+            <p className="text-sm text-mist/85">
               At least two recorded tests are needed to show progress.
             </p>
           )}
         </Panel>
         <Panel title="Marks lost per subject" subtitle="Where my marks are leaking.">
           {subjTrends.length === 0 ? (
-            <p className="text-sm text-mist/70">No mistakes recorded yet.</p>
+            <p className="text-sm text-mist/85">No mistakes recorded yet.</p>
           ) : (
             subjTrends.map((s) => (
               <BarRow
@@ -229,9 +229,9 @@ export default function StudentDashboard() {
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Weak subjects" subtitle="Ranked by marks lost.">
           {myProfile.bySubject.length === 0 ? (
-            <p className="text-sm text-mist/70">No mistakes recorded yet.</p>
+            <p className="text-sm text-mist/85">No mistakes recorded yet.</p>
           ) : (
-            <ul className="space-y-2 text-sm text-mist/70">
+            <ul className="space-y-2 text-sm text-mist/85">
               {myProfile.bySubject.map((row) => (
                 <li key={row.subject} className="flex flex-wrap justify-between gap-x-2 gap-y-0.5">
                   <span className="min-w-0 break-words">{row.subject}</span>
@@ -245,15 +245,15 @@ export default function StudentDashboard() {
         </Panel>
         <Panel title="Repeated mistakes" subtitle="Topics wrong 3+ times — a pattern, not bad luck.">
           {myProfile.repeatTopics.length === 0 ? (
-            <p className="text-sm text-mist/70">
+            <p className="text-sm text-mist/85">
               No topic repeated 3+ times yet — keep it that way.
             </p>
           ) : (
-            <ul className="space-y-2 text-sm text-mist/70">
+            <ul className="space-y-2 text-sm text-mist/85">
               {myProfile.repeatTopics.map((row) => (
                 <li key={`${row.subject}-${row.topic}`} className="flex flex-wrap justify-between gap-x-2 gap-y-0.5">
                   <span className="min-w-0 break-words">
-                    {row.topic} <span className="text-mist/70">({row.subject})</span>
+                    {row.topic} <span className="text-mist/85">({row.subject})</span>
                   </span>
                   <span className="shrink-0 font-mono text-xs">
                     ×{row.count} · {row.marksLost} marks
@@ -301,9 +301,9 @@ export default function StudentDashboard() {
         <div className="mt-4">
           <h3 className="text-sm font-semibold text-paper">Every mistake, newest test first</h3>
           {ownMistakes.length === 0 ? (
-            <p className="mt-2 text-sm text-mist/70">No mistakes recorded yet.</p>
+            <p className="mt-2 text-sm text-mist/85">No mistakes recorded yet.</p>
           ) : (
-            <ul className="mt-2 space-y-1 text-sm text-mist/70">
+            <ul className="mt-2 space-y-1 text-sm text-mist/85">
               {[...ownMistakes].reverse().map((m) => (
                 <li key={m.id} className="flex flex-wrap justify-between gap-x-2 gap-y-1">
                   <span className="min-w-0 break-words">

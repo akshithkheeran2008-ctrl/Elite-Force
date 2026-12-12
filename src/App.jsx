@@ -18,6 +18,7 @@ import { CLASS_ROUTE, TEACHER_ROUTES } from './teacherRoutes.js';
 import AuthPanel from './components/AuthPanel.jsx';
 import Chatbot from './components/Chatbot.jsx';
 import LoginGate from './components/LoginGate.jsx';
+import { SkipLink } from './components/ui.jsx';
 // The student dashboard is the default landing page (and the fallback
 // for an unknown role), so it stays eager: landing never flashes the
 // Suspense fallback. Every other page below is lazy-loaded so it stays
@@ -67,16 +68,85 @@ function RoleDashboard() {
 }
 
 const CORE_ROUTES = [
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, tint: 'text-lilac', el: <RoleDashboard /> },
-  { id: 'profile', label: 'Error Profile', icon: Target, tint: 'text-neon-green', el: <ErrorProfilePage />, preload: loadErrorProfile },
-  { id: 'patterns', label: 'Patterns & Trends', icon: BarChart3, tint: 'text-ultra-pink', el: <PatternsPage />, preload: loadPatterns },
-  { id: 'fix-plan', label: 'Fix Plan', icon: ListChecks, tint: 'text-neon-orange', el: <FixPlanPage />, preload: loadFixPlan },
-  { id: 'compare', label: 'Compare', icon: Scale, tint: 'text-teal-blue', el: <ComparePage />, preload: loadCompare },
-  { id: 'simulation', label: 'Simulation', icon: FlaskConical, tint: 'text-lemon', el: <SimulationPage />, preload: loadSimulation },
-  { id: 'audit', label: 'Audit Trail', icon: ShieldCheck, tint: 'text-gold', el: <AuditTrailPage />, preload: loadAuditTrail },
-  { id: 'ai-solver', label: 'AI Solver', icon: HelpCircle, tint: 'text-lilac', el: <AiSolverPage />, preload: loadAiSolver },
-  { id: 'ai-tutor', label: 'AI Tutor', icon: MessagesSquare, tint: 'text-neon-green', el: <AiTutorPage />, preload: loadAiTutor },
-  { id: 'ai-planner', label: 'Study Planner', icon: CalendarDays, tint: 'text-ultra-pink', el: <AiStudyPlannerPage />, preload: loadAiStudyPlanner }
+  {
+    id: 'dashboard',
+    label: 'Dashboard',
+    icon: LayoutDashboard,
+    tint: 'text-lilac',
+    el: <RoleDashboard />
+  },
+  {
+    id: 'profile',
+    label: 'Error Profile',
+    icon: Target,
+    tint: 'text-neon-green',
+    el: <ErrorProfilePage />,
+    preload: loadErrorProfile
+  },
+  {
+    id: 'patterns',
+    label: 'Patterns & Trends',
+    icon: BarChart3,
+    tint: 'text-ultra-pink',
+    el: <PatternsPage />,
+    preload: loadPatterns
+  },
+  {
+    id: 'fix-plan',
+    label: 'Fix Plan',
+    icon: ListChecks,
+    tint: 'text-neon-orange',
+    el: <FixPlanPage />,
+    preload: loadFixPlan
+  },
+  {
+    id: 'compare',
+    label: 'Compare',
+    icon: Scale,
+    tint: 'text-teal-blue',
+    el: <ComparePage />,
+    preload: loadCompare
+  },
+  {
+    id: 'simulation',
+    label: 'Simulation',
+    icon: FlaskConical,
+    tint: 'text-lemon',
+    el: <SimulationPage />,
+    preload: loadSimulation
+  },
+  {
+    id: 'audit',
+    label: 'Audit Trail',
+    icon: ShieldCheck,
+    tint: 'text-gold',
+    el: <AuditTrailPage />,
+    preload: loadAuditTrail
+  },
+  {
+    id: 'ai-solver',
+    label: 'AI Solver',
+    icon: HelpCircle,
+    tint: 'text-lilac',
+    el: <AiSolverPage />,
+    preload: loadAiSolver
+  },
+  {
+    id: 'ai-tutor',
+    label: 'AI Tutor',
+    icon: MessagesSquare,
+    tint: 'text-neon-green',
+    el: <AiTutorPage />,
+    preload: loadAiTutor
+  },
+  {
+    id: 'ai-planner',
+    label: 'Study Planner',
+    icon: CalendarDays,
+    tint: 'text-ultra-pink',
+    el: <AiStudyPlannerPage />,
+    preload: loadAiStudyPlanner
+  }
 ];
 
 // Parents do not get Compare, Simulation or the Audit Trail: those
@@ -121,13 +191,10 @@ function navLink(route, currentId) {
       onFocus={preload}
       aria-current={active ? 'page' : undefined}
       className={`relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
-        active ? 'nav-active' : 'text-mist/70 hover:bg-mist/10 hover:text-paper'
+        active ? 'nav-active' : 'text-mist/85 hover:bg-mist/10 hover:text-paper'
       }`}
     >
-      <Icon
-        className={`h-4 w-4 ${active ? 'text-neon-orange' : route.tint}`}
-        aria-hidden="true"
-      />
+      <Icon className={`h-4 w-4 ${active ? 'text-neon-orange' : route.tint}`} aria-hidden="true" />
       {route.label}
     </a>
   );
@@ -147,8 +214,8 @@ function TeacherDemoNote({ routeId }) {
   if (connected || role !== 'teacher' || !user || !TEACHER_ROUTE_IDS.has(routeId)) return null;
   return (
     <p className="mb-4 rounded-lg bg-mist/10 px-3 py-2 text-sm text-paper ring-1 ring-mist/20">
-      Demo mode — teacher view of seeded class. You are signed in as the demo teacher; in
-      connected mode, sign in with a teacher account to see your own students.
+      Demo mode — teacher view of seeded class. You are signed in as the demo teacher; in connected
+      mode, sign in with a teacher account to see your own students.
     </p>
   );
 }
@@ -174,6 +241,7 @@ function Shell({ current }) {
 
   return (
     <div className="app-bg min-h-screen">
+      <SkipLink />
       <div className="mx-auto flex max-w-7xl flex-col gap-5 px-4 py-5 lg:flex-row">
         <aside className="w-full shrink-0 lg:sticky lg:top-5 lg:h-fit lg:w-64">
           <div className="panel p-4">
@@ -185,12 +253,12 @@ function Shell({ current }) {
                 <p className="font-display text-lg font-bold leading-tight text-paper">
                   Elite Force
                 </p>
-                <p className="text-xs text-mist/70">Learning from failure</p>
+                <p className="text-xs text-mist/85">Learning from failure</p>
               </div>
             </div>
-            <p className="mt-3 text-xs leading-relaxed text-mist/70">
-              Mistake analytics for Class 10. Classify every lost mark, find the repeating
-              error, fix the top one first.
+            <p className="mt-3 text-xs leading-relaxed text-mist/85">
+              Mistake analytics for Class 10. Classify every lost mark, find the repeating error,
+              fix the top one first.
             </p>
             <nav className="mt-4 space-y-1" aria-label="Pages">
               {coreRoutes.map((r) => navLink(r, current.id))}
@@ -203,23 +271,23 @@ function Shell({ current }) {
             </nav>
             <div className="mt-4 rounded-lg bg-mist/10 p-3">
               <p className="label mb-1">Demo data</p>
-              <p className="text-xs leading-relaxed text-mist/70">
-                Simulated only — 8 students, 165 mistakes, deterministic seed. No real students
-                or marks.
+              <p className="text-xs leading-relaxed text-mist/85">
+                Simulated only — 8 students, 165 mistakes, deterministic seed. No real students or
+                marks.
               </p>
             </div>
             <AuthPanel />
           </div>
         </aside>
-        <main className="min-w-0 flex-1">
+        <main id="main-content" tabIndex={-1} className="min-w-0 flex-1">
           <TeacherDemoNote routeId={current.id} />
-          <Suspense fallback={<p className="p-5 text-sm text-mist/70">Loading page…</p>}>
+          <Suspense fallback={<p className="p-5 text-sm text-mist/85">Loading page…</p>}>
             {current.el}
           </Suspense>
         </main>
       </div>
       <footer className="mx-auto max-w-7xl px-4 pb-6">
-        <p className="text-center font-mono text-xs text-mist/70">
+        <p className="text-center font-mono text-xs text-mist/85">
           ELITE FORCE · MISTAKE ANALYTICS · SIMULATED DEMO DATA · SHA-256 AUDIT CHAIN
         </p>
       </footer>

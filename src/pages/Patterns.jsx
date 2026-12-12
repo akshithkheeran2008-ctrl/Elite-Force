@@ -95,7 +95,7 @@ export default function PatternsPage() {
     <div className="space-y-5">
       <div>
         <h1 className="font-display text-2xl font-bold text-paper">Patterns &amp; Trends</h1>
-        <p className="mt-1 text-sm text-mist/70">
+        <p className="mt-1 text-sm text-mist/85">
           {isScopedView
             ? `Your patterns only — ${nameOfStudent(scopedStudentId(authProfile) ?? '')}: which errors repeat, which topics keep costing marks, and whether things are improving test by test. Measured from ${mistakes.length} recorded mistakes.`
             : `Class-wide patterns: which errors repeat, which topics keep costing marks, and whether things are improving test by test. Measured from ${mistakes.length} recorded mistakes.`}
@@ -131,7 +131,7 @@ export default function PatternsPage() {
         subtitle="Computed live: a student is flagged when one error type is at least half of all their mistakes."
       >
         {flagged.length === 0 ? (
-          <p className="text-sm text-mist/70">No student currently meets the flag threshold.</p>
+          <p className="text-sm text-mist/85">No student currently meets the flag threshold.</p>
         ) : (
           <div className="grid gap-3 md:grid-cols-2">
             {flagged.map((f) => (
@@ -140,7 +140,7 @@ export default function PatternsPage() {
                   <p className="font-semibold text-paper">{nameOfStudent(f.studentId)}</p>
                   <TypeBadge type={f.type} />
                 </div>
-                <p className="mt-2 text-sm text-mist/70">
+                <p className="mt-2 text-sm text-mist/85">
                   {f.count} {ERROR_TYPE_LABELS[f.type].toLowerCase()} mistakes — {f.sharePct}% of
                   their mistakes, {f.marksLost} marks lost. Concentrated in {f.topic}.
                 </p>
@@ -203,16 +203,16 @@ export default function PatternsPage() {
         }
       >
         {rosterLoading ? (
-          <p className="text-sm text-mist/70">Loading students and tests…</p>
+          <p className="text-sm text-mist/85">Loading students and tests…</p>
         ) : !projection.sufficient ? (
-          <p className="text-sm text-mist/70">
+          <p className="text-sm text-mist/85">
             No projection yet. {projection.reason} Record mistakes across at least 2 tests and this
             card will show an estimate with its assumptions.
           </p>
         ) : (
           <div className="space-y-3">
             <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
-              <p className="text-sm text-mist/70">
+              <p className="text-sm text-mist/85">
                 Projected marks lost next test (estimate):{' '}
                 <span className="font-mono text-lg font-semibold text-paper">
                   {projection.projectedMarksLost}
@@ -221,7 +221,7 @@ export default function PatternsPage() {
                   (range {projection.rangeLow}–{projection.rangeHigh})
                 </span>
               </p>
-              <p className="text-sm text-mist/70">
+              <p className="text-sm text-mist/85">
                 Trend:{' '}
                 <span className="font-mono text-paper">
                   {improvementRate > 0
@@ -232,7 +232,7 @@ export default function PatternsPage() {
                 </span>{' '}
                 ({projection.direction})
               </p>
-              <p className="text-sm text-mist/70">
+              <p className="text-sm text-mist/85">
                 Latest test measured:{' '}
                 <span className="font-mono text-paper">{projection.lastTestMarksLost}</span> marks
                 lost · average{' '}
@@ -241,7 +241,7 @@ export default function PatternsPage() {
               </p>
             </div>
             {projection.topTopics.length > 0 ? (
-              <p className="text-sm text-mist/70">
+              <p className="text-sm text-mist/85">
                 Topics driving this level:{' '}
                 {projection.topTopics.map((t, i) => (
                   <span key={`${t.subject}-${t.topic}`}>
@@ -257,10 +257,10 @@ export default function PatternsPage() {
               </p>
             ) : null}
             <div>
-              <p className="text-xs font-medium uppercase tracking-wide text-mist/70">
+              <p className="text-xs font-medium uppercase tracking-wide text-mist/85">
                 Assumptions behind the estimate
               </p>
-              <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-mist/70">
+              <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-mist/85">
                 {projection.assumptions.map((a) => (
                   <li key={a}>{a}</li>
                 ))}
@@ -275,14 +275,14 @@ export default function PatternsPage() {
         subtitle="For each subject, marks lost in each test — measured from recorded mistakes."
       >
         {subjTrends.length === 0 ? (
-          <p className="text-sm text-mist/70">No mistakes recorded yet.</p>
+          <p className="text-sm text-mist/85">No mistakes recorded yet.</p>
         ) : (
           <div className="grid gap-6 lg:grid-cols-2">
             {subjTrends.map((s) => (
               <div key={s.subject}>
                 <div className="mb-2 flex items-baseline justify-between gap-2">
                   <span className="text-sm font-semibold text-paper">{s.subject}</span>
-                  <span className="font-mono text-xs text-mist/70">
+                  <span className="font-mono text-xs text-mist/85">
                     {s.totalCount} mistakes · {s.totalMarksLost} marks in total
                   </span>
                 </div>
@@ -299,7 +299,7 @@ export default function PatternsPage() {
             ))}
           </div>
         )}
-        <p className="mt-3 text-xs text-mist/70">
+        <p className="mt-3 text-xs text-mist/85">
           Measured from {mistakes.length} recorded mistakes.
         </p>
       </Panel>
@@ -311,7 +311,7 @@ export default function PatternsPage() {
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="text-xs uppercase tracking-wide text-mist/70">
+              <tr className="text-xs uppercase tracking-wide text-mist/85">
                 <th className="py-2">Topic</th>
                 <th className="py-2">Subject</th>
                 <th className="py-2">Mistakes</th>
@@ -325,8 +325,8 @@ export default function PatternsPage() {
               {classProfile.byTopic.slice(0, 10).map((row) => (
                 <tr key={`${row.subject}-${row.topic}`} className="border-t border-mist/20">
                   <td className="py-2 font-medium text-paper">{row.topic}</td>
-                  <td className="py-2 text-mist/70">{row.subject}</td>
-                  <td className="py-2 font-mono text-mist/70">{row.count}</td>
+                  <td className="py-2 text-mist/85">{row.subject}</td>
+                  <td className="py-2 font-mono text-mist/85">{row.count}</td>
                   <td className="py-2 font-mono text-paper">
                     <span
                       className="mr-1.5 inline-block h-2 w-2 rounded-full bg-ultra-pink"
@@ -335,7 +335,7 @@ export default function PatternsPage() {
                     {row.marksLost}
                   </td>
                   <td className="py-2">
-                    <span className="font-mono text-xs text-mist/70">
+                    <span className="font-mono text-xs text-mist/85">
                       {Math.round(
                         (row.marksLost / Math.max(classProfile.totalMarksLost, 1)) * 1000
                       ) / 10}
@@ -347,7 +347,7 @@ export default function PatternsPage() {
             </tbody>
           </table>
         </div>
-        <p className="mt-3 text-xs text-mist/70">
+        <p className="mt-3 text-xs text-mist/85">
           {mistakes.length} mistakes analysed. Measured from recorded mistakes. The costliest topic
           is{' '}
           {topTopic

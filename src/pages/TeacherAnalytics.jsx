@@ -38,7 +38,7 @@ export default function TeacherAnalyticsPage() {
     <div className="space-y-5">
       <div>
         <h1 className="font-display text-2xl font-bold text-paper">Class Analytics</h1>
-        <p className="mt-1 text-sm text-mist/70">
+        <p className="mt-1 text-sm text-mist/85">
           Every number below is counted from the mistake log — no estimates, no AI verdicts.
         </p>
       </div>
@@ -64,7 +64,7 @@ export default function TeacherAnalyticsPage() {
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Marks lost by subject" subtitle="Counted from the log.">
           {agg.bySubject.length === 0 ? (
-            <p className="text-sm text-mist/70">No mistakes logged yet.</p>
+            <p className="text-sm text-mist/85">No mistakes logged yet.</p>
           ) : (
             agg.bySubject.map((r) => (
               <BarRow
@@ -82,14 +82,14 @@ export default function TeacherAnalyticsPage() {
           {agg.byType.map((r) => (
             <div key={r.type} className="mb-3">
               <div className="mb-1 flex items-baseline justify-between gap-2">
-                <span className="flex items-center gap-2 text-sm text-mist/70">
+                <span className="flex items-center gap-2 text-sm text-mist/85">
                   {r.label} <TypeBadge type={r.type} />
                 </span>
-                <span className="font-mono text-xs text-mist/70">
+                <span className="font-mono text-xs text-mist/85">
                   {r.count} mistakes · {r.marksLost} marks ({r.sharePct}%)
                 </span>
               </div>
-              <div className="h-2 overflow-hidden rounded-full bg-mist/10">
+              <div className="h-2 overflow-hidden rounded-full bg-prussian-deep">
                 <div
                   className={`h-full rounded-full ${
                     r.type === 'conceptual'
@@ -111,7 +111,7 @@ export default function TeacherAnalyticsPage() {
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Costliest topics" subtitle="Top 5 by marks lost.">
           {agg.byTopic.length === 0 ? (
-            <p className="text-sm text-mist/70">No mistakes logged yet.</p>
+            <p className="text-sm text-mist/85">No mistakes logged yet.</p>
           ) : (
             agg.byTopic
               .slice(0, 5)
@@ -129,7 +129,7 @@ export default function TeacherAnalyticsPage() {
 
         <Panel title="Trend across tests" subtitle="Marks lost per test, earliest first.">
           {agg.trend.length === 0 ? (
-            <p className="text-sm text-mist/70">No mistakes logged yet.</p>
+            <p className="text-sm text-mist/85">No mistakes logged yet.</p>
           ) : (
             agg.trend.map((t) => (
               <BarRow
@@ -149,7 +149,7 @@ export default function TeacherAnalyticsPage() {
         subtitle="The biggest gaps in the log, biggest first — error type, topics and subject."
       >
         {agg.gaps.length === 0 ? (
-          <p className="text-sm text-mist/70">No gaps found — no marks lost in the log.</p>
+          <p className="text-sm text-mist/85">No gaps found — no marks lost in the log.</p>
         ) : (
           <ul className="space-y-3">
             {agg.gaps.map((g) => (
@@ -157,7 +157,7 @@ export default function TeacherAnalyticsPage() {
                 <p className="text-sm font-medium text-paper">
                   {g.label} — {g.count} mistakes, {g.marksLost} marks lost
                 </p>
-                <p className="mt-1 text-xs text-mist/70">
+                <p className="mt-1 text-xs text-mist/85">
                   {g.kind === 'type' ? 'Error type' : g.kind === 'topic' ? 'Topic' : 'Subject'}
                 </p>
               </li>
@@ -171,9 +171,9 @@ export default function TeacherAnalyticsPage() {
         subtitle="Fixed rules over the tables above, with the numbers attached so you can check them. Not AI: nothing here is generated, predicted or guessed."
       >
         {agg.recommendations.length === 0 ? (
-          <p className="text-sm text-mist/70">No recommendations — no marks lost in the log.</p>
+          <p className="text-sm text-mist/85">No recommendations — no marks lost in the log.</p>
         ) : (
-          <ol className="list-decimal space-y-2 pl-5 text-sm text-mist/70">
+          <ol className="list-decimal space-y-2 pl-5 text-sm text-mist/85">
             {agg.recommendations.map((r) => (
               <li key={r}>{r}</li>
             ))}

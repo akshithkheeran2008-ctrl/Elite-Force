@@ -251,7 +251,7 @@ export default function AddMistakeForm({ editTarget = null, onEditDone = null })
   }
 
   const input = 'glass-input w-full rounded-lg px-3 py-2 text-sm text-paper outline-none';
-  const check = 'flex items-center gap-2 text-sm text-mist/70';
+  const check = 'flex items-center gap-2 text-sm text-mist/85';
 
   return (
     <Panel
@@ -263,11 +263,11 @@ export default function AddMistakeForm({ editTarget = null, onEditDone = null })
       }
     >
       {rosterLoading ? (
-        <p className="mb-3 rounded-lg bg-mist/10 px-3 py-2 text-sm text-mist/70">
+        <p className="mb-3 rounded-lg bg-mist/10 px-3 py-2 text-sm text-mist/85">
           Loading students and tests…
         </p>
       ) : rosterEmpty ? (
-        <p className="mb-3 rounded-lg bg-mist/10 px-3 py-2 text-sm text-mist/70">
+        <p className="mb-3 rounded-lg bg-mist/10 px-3 py-2 text-sm text-mist/85">
           No students/tests yet — ask your teacher/admin to add records
           {pickerStudents.length === 0 && pickerTests.length > 0
             ? ' (no students on the roster yet).'
@@ -277,7 +277,7 @@ export default function AddMistakeForm({ editTarget = null, onEditDone = null })
         </p>
       ) : null}
       <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <label className="flex flex-col gap-1 text-xs font-medium text-mist/70">
+        <label className="flex flex-col gap-1 text-xs font-medium text-mist/85">
           Student
           <select
             className={input}
@@ -299,7 +299,7 @@ export default function AddMistakeForm({ editTarget = null, onEditDone = null })
           </select>
         </label>
         <div className="flex flex-col gap-1">
-          <label className="flex flex-col gap-1 text-xs font-medium text-mist/70">
+          <label className="flex flex-col gap-1 text-xs font-medium text-mist/85">
             Subject
             <select
               className={input}
@@ -350,7 +350,7 @@ export default function AddMistakeForm({ editTarget = null, onEditDone = null })
           ) : (
             <button
               type="button"
-              className="self-start text-xs font-medium text-neon-orange hover:brightness-125"
+              className="self-start text-xs font-medium text-neon-orange-soft hover:brightness-125"
               onClick={() => setShowSubjectInput(true)}
             >
               + New subject
@@ -358,7 +358,7 @@ export default function AddMistakeForm({ editTarget = null, onEditDone = null })
           )}
         </div>
         <div className="flex flex-col gap-1">
-          <label className="flex flex-col gap-1 text-xs font-medium text-mist/70">
+          <label className="flex flex-col gap-1 text-xs font-medium text-mist/85">
             Topic
             <select
               className={input}
@@ -416,14 +416,14 @@ export default function AddMistakeForm({ editTarget = null, onEditDone = null })
           ) : (
             <button
               type="button"
-              className="self-start text-xs font-medium text-neon-orange hover:brightness-125"
+              className="self-start text-xs font-medium text-neon-orange-soft hover:brightness-125"
               onClick={() => setShowTopicInput(true)}
             >
               + New topic
             </button>
           )}
         </div>
-        <label className="flex flex-col gap-1 text-xs font-medium text-mist/70">
+        <label className="flex flex-col gap-1 text-xs font-medium text-mist/85">
           Test
           <select
             className={input}
@@ -444,7 +444,7 @@ export default function AddMistakeForm({ editTarget = null, onEditDone = null })
             )}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-xs font-medium text-mist/70">
+        <label className="flex flex-col gap-1 text-xs font-medium text-mist/85">
           Question
           <input
             className={input}
@@ -453,7 +453,7 @@ export default function AddMistakeForm({ editTarget = null, onEditDone = null })
             required
           />
         </label>
-        <label className="flex flex-col gap-1 text-xs font-medium text-mist/70">
+        <label className="flex flex-col gap-1 text-xs font-medium text-mist/85">
           Marks lost
           <input
             className={input}
@@ -465,7 +465,7 @@ export default function AddMistakeForm({ editTarget = null, onEditDone = null })
             required
           />
         </label>
-        <label className="flex flex-col gap-1 text-xs font-medium text-mist/70">
+        <label className="flex flex-col gap-1 text-xs font-medium text-mist/85">
           Time taken (seconds)
           <input
             className={input}
@@ -477,7 +477,7 @@ export default function AddMistakeForm({ editTarget = null, onEditDone = null })
             required
           />
         </label>
-        <label className="flex flex-col gap-1 text-xs font-medium text-mist/70 sm:col-span-2">
+        <label className="flex flex-col gap-1 text-xs font-medium text-mist/85 sm:col-span-2">
           What happened? (optional note)
           <input
             className={input}
@@ -538,10 +538,10 @@ export default function AddMistakeForm({ editTarget = null, onEditDone = null })
       </form>
       {formError ? <p className="mt-4 text-sm text-ultra-pink-soft">{formError}</p> : null}
       {result ? (
-        <p className="mt-4 flex flex-wrap items-center gap-2 rounded-lg bg-mist/10 px-3 py-2 text-sm text-mist/70">
+        <p className="mt-4 flex flex-wrap items-center gap-2 rounded-lg bg-mist/10 px-3 py-2 text-sm text-mist/85">
           {result.edited ? 'Updated' : 'Logged as'} {result.mistake.id} — classified{' '}
           <TypeBadge type={result.mistake.type} />
-          <span className="text-mist/70">{result.verdict.reasons[0]}</span>
+          <span className="text-mist/85">{result.verdict.reasons[0]}</span>
         </p>
       ) : null}
     </Panel>

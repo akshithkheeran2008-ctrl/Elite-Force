@@ -15,7 +15,7 @@ import { Panel, StatCard } from '../components/ui.jsx';
 import { listOwnStudents } from '../services/teacher.js';
 
 const INPUT = 'glass-input w-full rounded-lg px-3 py-2 text-sm text-paper outline-none';
-const LABEL = 'flex flex-col gap-1 text-xs font-medium text-mist/70';
+const LABEL = 'flex flex-col gap-1 text-xs font-medium text-mist/85';
 
 export default function TeacherStudentsPage() {
   // The roster lives in AppContext: a student added here is visible on
@@ -84,7 +84,7 @@ export default function TeacherStudentsPage() {
     <div className="space-y-5">
       <div>
         <h1 className="font-display text-2xl font-bold text-paper">My Students</h1>
-        <p className="mt-1 text-sm text-mist/70">
+        <p className="mt-1 text-sm text-mist/85">
           {connected
             ? 'Your students, saved to Supabase. Only you can see and manage them.'
             : 'Demo mode — the seeded class. Students you add here are visible on every page in this session, until you refresh.'}
@@ -132,12 +132,12 @@ export default function TeacherStudentsPage() {
         subtitle="Remove asks first — a removed student's logged mistakes go too."
       >
         {roster.length === 0 ? (
-          <p className="text-sm text-mist/70">No students yet. Add one above.</p>
+          <p className="text-sm text-mist/85">No students yet. Add one above.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead>
-                <tr className="text-xs uppercase tracking-wide text-mist/70">
+                <tr className="text-xs uppercase tracking-wide text-mist/85">
                   <th className="py-2">Student</th>
                   <th className="py-2">Grade</th>
                   <th className="py-2">Mistakes</th>
@@ -153,9 +153,9 @@ export default function TeacherStudentsPage() {
                   return (
                     <tr key={s.id} className="border-t border-mist/20">
                       <td className="py-2 font-medium text-paper">{s.name}</td>
-                      <td className="py-2 text-mist/70">{s.grade}</td>
-                      <td className="py-2 font-mono text-mist/70">{count}</td>
-                      <td className="py-2 font-mono text-mist/70">{lost}</td>
+                      <td className="py-2 text-mist/85">{s.grade}</td>
+                      <td className="py-2 font-mono text-mist/85">{count}</td>
+                      <td className="py-2 font-mono text-mist/85">{lost}</td>
                       <td className="py-2">
                         {confirmId === s.id ? (
                           <span className="flex flex-wrap items-center gap-2">

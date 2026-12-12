@@ -193,7 +193,7 @@ export default function AiStudyPlannerPage() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold text-paper">AI Study Planner</h1>
-          <p className="mt-1 text-sm text-mist/70">
+          <p className="mt-1 text-sm text-mist/85">
             A day-by-day revision plan up to your exam, built around{' '}
             {nameOf(selectedStudent)}&apos;s weakest topics.
           </p>
@@ -223,7 +223,7 @@ export default function AiStudyPlannerPage() {
           </div>
         ) : null}
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="flex flex-col gap-1 text-xs font-medium text-mist/70">
+          <label className="flex flex-col gap-1 text-xs font-medium text-mist/85">
             Exam date
             <input
               type="date"
@@ -233,7 +233,7 @@ export default function AiStudyPlannerPage() {
               className="glass-input rounded-lg px-3 py-2 text-sm text-paper outline-none"
             />
           </label>
-          <label className="flex flex-col gap-1 text-xs font-medium text-mist/70">
+          <label className="flex flex-col gap-1 text-xs font-medium text-mist/85">
             Available hours per day (0.5–12)
             <input
               type="number"
@@ -247,10 +247,10 @@ export default function AiStudyPlannerPage() {
           </label>
         </div>
         <fieldset className="mt-3">
-          <legend className="text-xs font-medium text-mist/70">Subjects</legend>
+          <legend className="text-xs font-medium text-mist/85">Subjects</legend>
           <div className="mt-1 flex flex-wrap gap-3">
             {allSubjects.map((s) => (
-              <label key={s} className="flex items-center gap-1.5 text-sm text-mist/70">
+              <label key={s} className="flex items-center gap-1.5 text-sm text-mist/85">
                 <input
                   type="checkbox"
                   checked={subjects.includes(s)}
@@ -261,7 +261,7 @@ export default function AiStudyPlannerPage() {
             ))}
           </div>
         </fieldset>
-        <label className="mt-3 flex flex-col gap-1 text-xs font-medium text-mist/70">
+        <label className="mt-3 flex flex-col gap-1 text-xs font-medium text-mist/85">
           Weak topics (comma-separated)
           <input
             type="text"
@@ -306,7 +306,7 @@ export default function AiStudyPlannerPage() {
                   {day.lines.map((line) => {
                     const key = `${day.title}::${line}`;
                     return (
-                      <li key={key} className="flex items-start gap-2 text-sm text-mist/70">
+                      <li key={key} className="flex items-start gap-2 text-sm text-mist/85">
                         <input
                           type="checkbox"
                           checked={completed.has(key)}
@@ -314,7 +314,7 @@ export default function AiStudyPlannerPage() {
                           aria-label={`Mark complete: ${line}`}
                           className="mt-0.5"
                         />
-                        <span className={completed.has(key) ? 'line-through text-mist/70' : ''}>
+                        <span className={completed.has(key) ? 'line-through text-mist/85' : ''}>
                           {line}
                         </span>
                       </li>
@@ -324,7 +324,7 @@ export default function AiStudyPlannerPage() {
               </div>
             ))}
           </div>
-          <p className="mt-3 text-xs text-mist/70">
+          <p className="mt-3 text-xs text-mist/85">
             {completed.size} task{completed.size === 1 ? '' : 's'} completed.
           </p>
         </Panel>
@@ -344,10 +344,10 @@ export default function AiStudyPlannerPage() {
 
       {savedPlans.length > 0 ? (
         <Panel title="Saved plans" subtitle="Plans saved in this session (demo) or your account (connected).">
-          <ul className="space-y-1 text-sm text-mist/70">
+          <ul className="space-y-1 text-sm text-mist/85">
             {savedPlans.map((p) => (
               <li key={p.id} className="flex items-center gap-2">
-                <CalendarDays className="h-3.5 w-3.5 text-mist/70" aria-hidden="true" />
+                <CalendarDays className="h-3.5 w-3.5 text-mist/85" aria-hidden="true" />
                 Exam {p.examDate} · {p.hoursPerDay} hours/day
                 {p.createdAt ? ` · saved ${p.createdAt.slice(0, 10)}` : ''}
               </li>

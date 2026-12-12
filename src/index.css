@@ -7,16 +7,24 @@
    - prussian-lift #0A4066 . raised card surfaces
    - prussian-deep #001F3A . deep background, strong cards, inputs
    - paper #F4F7FA ......... primary text
-   - mist #CBD6E2 .......... secondary text, borders
-   - Neon orange #FF5F1F ... primary buttons, focus rings, accents
+   - mist #CBD6E2 .......... secondary text (at 85% — see below), borders
+   - Neon orange #FF6527 ... primary buttons, accents (lightened a
+     step from #FF5F1F so Prussian button text passes AA: 4.57:1;
+     the focus outline keeps #FF5F1F, which passes 3:1 on both the
+     dark surfaces and the white chatbot panel — #FF6527 would not)
    - neon-orange-hover #FF7A3D  primary button hover (slightly brighter)
+   - neon-orange-soft #FFA684  softened orange for small text on dark
+     (solid orange as small text on prussian-lift is only 3.69:1)
    - Teal blue #00A8B5 ..... information accents
    - teal-blue-soft #7AD9E0  softened teal for small text / badges on dark
+   - teal-blue-deep #00A1AE  teal darkened a step for borders/rings on
+     the white chatbot panel (solid teal on white is 2.89:1, under 3:1)
    - Light purple #C9A7EB .. analytics (token name: lilac)
    - lilac-soft #DDC8F5 .... softened lilac for small text / badges on dark
    - Neon green #39FF14 .... healthy / success states
    - Ultramarine pink #FF2E88  critical / highlights
-   - ultra-pink-soft #FF62A6  softened pink for small text / badges on dark
+   - ultra-pink-soft #FF82B8  softened pink for small text / badges on
+     dark (lightened from #FF62A6, which failed on prussian-lift)
    - Lemon yellow #FFF44F ... highlights
    - Golden yellow #FFD700 .. highlights (token name: gold)
    Surfaces are FLAT solids — no gradients, no backdrop filters, no
@@ -24,29 +32,34 @@
    The one exception is .app-bg, which carries a single subtle radial
    glow (teal blue at 0.12 opacity, large soft falloff) so the page is
    not flat black-blue; text readability is unaffected.
-   Measured contrasts (WCAG, relative luminance — computed):
-   - paper #F4F7FA on prussian #003153: 12.49:1
-   - mist #CBD6E2 on prussian #003153: 9.11:1
-   - prussian #003153 on neon orange #FF5F1F: 4.42:1 (primary button
-     text — KNOWN, just under 4.5:1 for normal text; disclosed, not
-     changed. White text on this orange would be only 3.04:1, so it
-     is never used on orange)
+   Measured contrasts (WCAG 2.x AA, relative luminance — computed,
+   translucent colours composited over their actual backdrop):
+   - paper #F4F7FA on prussian #003153: 12.49:1; on lift: 10.08:1
+   - mist at 85% on lift: 5.78:1; on mist/10-over-lift cards: 4.75:1;
+     on the app-bg glow worst case: 5.92:1 (mist at 70% failed on
+     lift at 4.44:1 and on mist/10 cards at 3.76:1 — hence 85%)
+   - prussian #003153 on neon orange #FF6527: 4.57:1 (primary button
+     text; white text on this orange would be ~2.9:1, never used)
    - prussian #003153 on neon-orange-hover #FF7A3D: 5.18:1
    - prussian #003153 on neon green #39FF14: 9.90:1
-   - prussian #003153 on ultra pink #FF2E88: 3.83:1 (below 4.5:1 —
-     FLAGGED. White text on this pink would be worse at 3.50:1, so
-     Prussian text is kept as the better of the two; no palette value
-     can fix this without changing the exact pink hex)
-   - prussian #003153 on teal blue #00A8B5: 4.65:1
+   - prussian-deep #001F3A on ultra pink #FF2E88: 4.77:1 (btn-block
+     text — prussian was 3.83:1 and white 3.50:1; deepening the text
+     one palette step is a far smaller shift than lightening the
+     identity pink the ~20% toward white prussian text would need)
+   - prussian #003153 on teal blue #00A8B5: 4.65:1 (chatbot user bubble)
    - prussian #003153 on lilac #C9A7EB: 6.53:1
    - prussian #003153 on gold #FFD700: 9.57:1
    - prussian #003153 on lemon #FFF44F: 11.70:1
-   - ultra-pink-soft #FF62A6 on prussian #003153: 4.83:1
-   - teal-blue-soft #7AD9E0 on prussian #003153: 8.20:1
-   - lilac-soft #DDC8F5 on prussian #003153: 8.73:1
-   - flame-soft #FF9E7A on prussian #003153: 6.66:1
-   Badge/label text always uses the -soft variants, never the solid
-   accent, where the solid accent is below 4.5:1 as small text.
+   - ultra-pink-soft #FF82B8 on lift: 4.71:1; on its badge tint: 4.55:1
+   - teal-blue-soft #7AD9E0 on lift: 6.62:1; badge tint: 5.37:1
+   - lilac-soft #DDC8F5 on lift: 7.05:1; badge tint: 5.47:1
+   - neon-orange-soft #FFA684 on lift: 5.70:1; badge tint: 5.16:1
+   Badge/label/small accent text always uses the -soft variants, never
+   the solid accent, where the solid accent is below 4.5:1 as small
+   text. Solid accents remain for icons, bars and dots (graphical,
+   3:1) — bar fills sit on a prussian-deep track so every fill
+   clears 3:1 against its track (pink 4.77, orange 5.68, teal 5.78,
+   lilac 8.12); on the old mist/10 track pink/orange were 2.48/2.86.
    HARD RULE: numbers render in neutral paper #F4F7FA only —
    no rule in this file colours a numeric value (stat value, score,
    marks) in orange, teal, lilac or any accent. Colour is for labels,
@@ -60,15 +73,17 @@
   --color-prussian: #003153;
   --color-prussian-lift: #0a4066;
   --color-prussian-deep: #001f3a;
-  --color-neon-orange: #ff5f1f;
+  --color-neon-orange: #ff6527;
+  --color-neon-orange-soft: #ffa684;
   --color-neon-orange-hover: #ff7a3d;
   --color-teal-blue: #00a8b5;
+  --color-teal-blue-deep: #00a1ae;
   --color-teal-blue-soft: #7ad9e0;
   --color-lilac: #c9a7eb;
   --color-lilac-soft: #ddc8f5;
   --color-neon-green: #39ff14;
   --color-ultra-pink: #ff2e88;
-  --color-ultra-pink-soft: #ff62a6;
+  --color-ultra-pink-soft: #ff82b8;
   --color-lemon: #fff44f;
   --color-gold: #ffd700;
   --color-paper: #f4f7fa;
@@ -77,9 +92,9 @@
   --color-ink: #003153;
   --color-ink-lift: #0a4066;
   --color-ink-deep: #001f3a;
-  --color-flame: #ff5f1f;
+  --color-flame: #ff6527;
   --color-flame-hover: #ff7a3d;
-  --color-flame-soft: #ff9e7a;
+  --color-flame-soft: #ffa684;
   --color-aqua: #00a8b5;
   --color-aqua-soft: #7ad9e0;
   --color-royal: #c9a7eb;
@@ -87,19 +102,19 @@
   --color-kelly: #39ff14;
   --color-sea: #39ff14;
   --color-crimson: #ff2e88;
-  --color-crimson-soft: #ff62a6;
+  --color-crimson-soft: #ff82b8;
   --color-midnight: #003153;
   --color-violet: #c9a7eb;
   --color-fuchsia: #ff2e88;
   --color-teal: #00a8b5;
   --color-emerald: #39ff14;
   --color-rose: #ff2e88;
-  --color-pinterest: #ff5f1f;
+  --color-pinterest: #ff6527;
   --color-pinterest-hover: #ff7a3d;
   --color-cloud: #cbd6e2;
   --color-offwhite: #f4f7fa;
   --color-error-conceptual: #ff2e88;
-  --color-error-careless: #ff5f1f;
+  --color-error-careless: #ff6527;
   --color-error-time: #00a8b5;
   --color-error-misreading: #c9a7eb;
 }
@@ -204,7 +219,7 @@
 @media (hover: hover) {
   .card-hover:hover {
     transform: translateY(-2px);
-    border-color: rgba(255, 95, 31, 0.55);
+    border-color: rgba(255, 101, 39, 0.55);
     box-shadow:
       0 1px 2px rgba(0, 0, 0, 0.25),
       0 12px 28px -12px rgba(0, 0, 0, 0.4);
@@ -225,15 +240,15 @@
   z-index: 10;
 }
 .panel-corners::before {
-  border-top: 2px solid rgba(255, 95, 31, 0.75);
-  border-left: 2px solid rgba(255, 95, 31, 0.75);
+  border-top: 2px solid rgba(255, 101, 39, 0.75);
+  border-left: 2px solid rgba(255, 101, 39, 0.75);
   border-top-left-radius: 8px;
   top: -1px;
   left: -1px;
 }
 .panel-corners::after {
-  border-bottom: 2px solid rgba(255, 95, 31, 0.75);
-  border-right: 2px solid rgba(255, 95, 31, 0.75);
+  border-bottom: 2px solid rgba(255, 101, 39, 0.75);
+  border-right: 2px solid rgba(255, 101, 39, 0.75);
   border-bottom-right-radius: 8px;
   bottom: -1px;
   right: -1px;
@@ -282,11 +297,12 @@ table td:last-child {
   transition: width 0.6s ease;
 }
 
-/* Tactical Labels */
+/* Tactical Labels — mist at 85% (5.78:1 on lift, 4.75:1 on
+   mist/10 cards; 65% failed both). */
 .label {
   text-transform: uppercase;
   letter-spacing: 0.2em;
-  color: rgba(203, 214, 226, 0.65);
+  color: rgba(203, 214, 226, 0.85);
   font-family: 'JetBrains Mono', monospace;
   font-size: 10px;
   font-weight: 600;
@@ -295,15 +311,16 @@ table td:last-child {
 /* Buttons — vibrant palette. Class names (btn-cyan etc.) are kept
    so the call sites do not churn; the colours they render are the
    vibrant palette. .btn-cyan is the primary: solid neon orange
-   #FF5F1F with Prussian #003153 text (4.42:1 — known, just under
-   4.5:1; white text on this orange would be only 3.04:1, so it is
-   never used), hover neon-orange-hover #FF7A3D (5.18:1).
+   #FF6527 with Prussian #003153 text (4.57:1; white text on this
+   orange would be ~2.9:1, so it is never used), hover
+   neon-orange-hover #FF7A3D (5.18:1).
    .btn-allow is solid neon green #39FF14 with Prussian text (9.90:1).
-   .btn-block is solid ultra pink #FF2E88 with Prussian text (3.83:1
-   — below 4.5:1, flagged in the header; white text would be worse
-   at 3.50:1, so Prussian is kept as the better of the two).
+   .btn-block is solid ultra pink #FF2E88 with prussian-deep #001F3A
+   text (4.77:1 — prussian was 3.83:1, white 3.50:1; see header).
    .btn-outline is the secondary: transparent with a mist border
-   and paper text. Focus rings are neon orange. */
+   (50% mist, 3.02:1 against prussian-lift so the button boundary
+   itself clears the 3:1 non-text minimum) and paper text.
+   Focus rings are neon orange (see :focus-visible note). */
 .btn {
   padding: 9px 14px;
   border-radius: 12px;
@@ -320,7 +337,7 @@ table td:last-child {
     box-shadow 0.15s ease;
 }
 .btn-cyan {
-  background: #ff5f1f;
+  background: #ff6527;
   color: #003153;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
 }
@@ -341,7 +358,7 @@ table td:last-child {
 }
 .btn-block {
   background: #ff2e88;
-  color: #003153;
+  color: #001f3a;
 }
 .btn-block:hover {
   filter: brightness(1.08);
@@ -349,7 +366,7 @@ table td:last-child {
 .btn-outline {
   background: transparent;
   color: #f4f7fa;
-  border-color: rgba(203, 214, 226, 0.4);
+  border-color: rgba(203, 214, 226, 0.5);
 }
 .btn-outline:hover {
   background: rgba(203, 214, 226, 0.08);
@@ -359,14 +376,16 @@ table td:last-child {
 
 /* Sidebar — dark Prussian panel. The sidebar shell itself is the
    .app-bg page background; nav items sit on it. Active navigation
-   item — neon-orange-tinted prussian-lift pill with neon orange
-   text and a solid neon orange left edge (3px bar). */
+   item — neon-orange-tinted prussian-lift pill with neon-orange-soft
+   text (5.20:1 on the tint; solid orange text was 3.29:1) and a
+   solid neon orange left edge (3px bar). The nav icon stays solid
+   neon orange (graphical, 3.36:1 on the tint). */
 .nav-active {
   position: relative;
-  background: rgba(255, 95, 31, 0.14);
-  border: 1px solid rgba(255, 95, 31, 0.4);
+  background: rgba(255, 101, 39, 0.14);
+  border: 1px solid rgba(255, 101, 39, 0.4);
   box-shadow: none;
-  color: #ff5f1f;
+  color: #ffa684;
 }
 .nav-active::before {
   content: '';
@@ -376,19 +395,27 @@ table td:last-child {
   bottom: 20%;
   width: 3px;
   border-radius: 999px;
-  background: #ff5f1f;
+  background: #ff6527;
   box-shadow: none;
 }
 
-/* Dark input — search, selects and command palette fields. */
+/* Dark input — search, selects and command palette fields. The
+   border is mist at 60% so the field boundary clears 3:1 against
+   both the prussian-lift panel around it (3.16:1) and its own
+   prussian-deep fill (4.87:1); at 20% it was 1.06:1 / 1.64:1. */
 .glass-input {
   background: #001f3a;
-  border: 1px solid rgba(203, 214, 226, 0.2);
+  border: 1px solid rgba(203, 214, 226, 0.6);
+}
+/* Explicit placeholder colour (mist at 70% on prussian-deep,
+   6.16:1) instead of relying on the UA/preflight default. */
+.glass-input::placeholder {
+  color: rgba(203, 214, 226, 0.7);
 }
 .glass-input:focus-within,
 .glass-input:focus {
-  border-color: #ff5f1f;
-  box-shadow: 0 0 0 3px rgba(255, 95, 31, 0.2);
+  border-color: #ff6527;
+  box-shadow: 0 0 0 3px rgba(255, 101, 39, 0.2);
 }
 
 /* Status badges — no glow. Badges read flat on dark. */
@@ -451,7 +478,7 @@ span[class*='ring-1'] {
   background: #001f3a;
 }
 ::-webkit-scrollbar-thumb {
-  background: #ff5f1f;
+  background: #ff6527;
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
@@ -459,11 +486,16 @@ span[class*='ring-1'] {
 }
 
 /* Accessibility: Focus indicators for keyboard navigation.
-   Focus rings are neon orange. */
+   The outline keeps the original neon orange #FF5F1F: it clears the
+   3:1 non-text minimum on prussian (4.42:1), prussian-lift (3.56:1),
+   prussian-deep (5.50:1) AND the white chatbot panel (3.04:1),
+   whereas the lightened button orange #FF6527 would fall to 2.94:1
+   on white. The translucent halo is decorative; the outline is the
+   indicator. */
 :focus-visible {
   outline: 2px solid #ff5f1f !important;
   outline-offset: 2px !important;
-  box-shadow: 0 0 0 3px rgba(255, 95, 31, 0.2) !important;
+  box-shadow: 0 0 0 3px rgba(255, 101, 39, 0.2) !important;
 }
 
 /* Accessibility: Support prefers-reduced-motion */
@@ -495,10 +527,10 @@ span[class*='ring-1'] {
 
 /* CSP-safe replacements for inline styles */
 .logo-glow-sm {
-  filter: drop-shadow(0 0 10px rgba(255, 95, 31, 0.25));
+  filter: drop-shadow(0 0 10px rgba(255, 101, 39, 0.25));
 }
 .logo-glow-lg {
-  filter: drop-shadow(0 0 25px rgba(255, 95, 31, 0.3));
+  filter: drop-shadow(0 0 25px rgba(255, 101, 39, 0.3));
 }
 .bar-h-4 {
   height: 4%;

@@ -12,8 +12,10 @@ import { isValidEmail, sanitizeText, validatePassword } from '../services/auth.j
 import LocalAuthForms from './LocalAuthForms.jsx';
 import { Panel } from './ui.jsx';
 
-const INPUT = 'glass-input w-full rounded-lg px-3 py-2 text-sm text-paper outline-none';
-const LABEL = 'flex flex-col gap-1 text-xs font-medium text-mist/70';
+// min-h-10: inputs are primary tap targets — py-2 alone rendered
+// 38px tall at 360px wide, under the 40px minimum.
+const INPUT = 'glass-input min-h-10 w-full rounded-lg px-3 py-2 text-sm text-paper outline-none';
+const LABEL = 'flex flex-col gap-1 text-xs font-medium text-mist/85';
 
 /**
  * The sign-in / sign-up form. Disabled wholesale in demo mode.
@@ -53,7 +55,7 @@ function AuthForm({
   return (
     <form onSubmit={onSubmit} className="space-y-3">
       {!configured ? (
-        <p className="text-xs leading-relaxed text-mist/70">
+        <p className="text-xs leading-relaxed text-mist/85">
           Sign-in needs a Supabase project — see SUPABASE_SETUP.md. Until then the app runs on demo
           data.
         </p>
@@ -92,11 +94,11 @@ function AuthForm({
               placeholder="e.g. Ms Rao"
             />
           </label>
-          <p className="text-xs text-mist/70">
-            New accounts are created as students. Teacher and parent access are granted by a
-            school admin — they cannot be chosen at sign-up.
+          <p className="text-xs text-mist/85">
+            New accounts are created as students. Teacher and parent access are granted by a school
+            admin — they cannot be chosen at sign-up.
           </p>
-          <p className="text-xs text-mist/70">Password must be at least 8 characters long.</p>
+          <p className="text-xs text-mist/85">Password must be at least 8 characters long.</p>
         </>
       ) : null}
       <button type="submit" className="btn btn-cyan w-full" disabled={disabled}>
@@ -193,20 +195,20 @@ export default function AuthPanel() {
       </p>
 
       {loading ? (
-        <p className="text-sm text-mist/70">Checking your session…</p>
+        <p className="text-sm text-mist/85">Checking your session…</p>
       ) : user ? (
         <div className="space-y-3">
-          <p className="text-sm text-mist/70">
+          <p className="text-sm text-mist/85">
             Signed in as <span className="font-medium text-paper">{user.email}</span>
             {role ? (
               <>
                 {' '}
-                · <span className="capitalize text-mist/70">{role}</span>
+                · <span className="capitalize text-mist/85">{role}</span>
               </>
             ) : null}
           </p>
           {profile?.display_name ? (
-            <p className="text-xs text-mist/70">{profile.display_name}</p>
+            <p className="text-xs text-mist/85">{profile.display_name}</p>
           ) : null}
           <button type="button" className="btn btn-outline" onClick={handleSignOut} disabled={busy}>
             {busy ? 'Signing out…' : 'Sign out'}

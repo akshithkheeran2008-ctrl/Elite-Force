@@ -12,6 +12,7 @@
 import { Trophy } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import AuthPanel from './AuthPanel.jsx';
+import { SkipLink } from './ui.jsx';
 
 /**
  * @param {Object} props
@@ -23,7 +24,7 @@ export default function LoginGate({ children }) {
   if (loading) {
     return (
       <div className="app-bg flex min-h-screen items-center justify-center px-4">
-        <p className="text-sm text-mist/70">Checking your session…</p>
+        <p className="text-sm text-mist/85">Checking your session…</p>
       </div>
     );
   }
@@ -32,23 +33,24 @@ export default function LoginGate({ children }) {
 
   return (
     <div className="app-bg flex min-h-screen items-center justify-center px-4 py-10">
-      <div className="w-full max-w-md">
+      <SkipLink />
+      <main id="main-content" tabIndex={-1} className="w-full max-w-md">
         <div className="mb-5 flex flex-col items-center text-center">
           <span className="logo-glow-sm flex h-14 w-14 items-center justify-center rounded-2xl bg-neon-orange/10 ring-1 ring-neon-orange/40">
             <Trophy className="h-7 w-7 text-neon-orange" aria-hidden="true" />
           </span>
           <h1 className="mt-3 font-display text-2xl font-bold text-paper">Elite Force</h1>
-          <p className="text-sm text-mist/70">Learning from failure — sign in to continue.</p>
-          <p className="mt-2 max-w-sm text-xs leading-relaxed text-mist/70">
+          <p className="text-sm text-mist/85">Learning from failure — sign in to continue.</p>
+          <p className="mt-2 max-w-sm text-xs leading-relaxed text-mist/85">
             Mistake analytics for Class 10. Classify every lost mark, find the repeating error, fix
             the top one first.
           </p>
         </div>
         <AuthPanel />
-        <p className="mt-4 text-center font-mono text-xs text-mist/70">
+        <p className="mt-4 text-center font-mono text-xs text-mist/85">
           ELITE FORCE · MISTAKE ANALYTICS · SHA-256 AUDIT CHAIN
         </p>
-      </div>
+      </main>
     </div>
   );
 }

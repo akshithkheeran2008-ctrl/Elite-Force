@@ -40,7 +40,7 @@ function AiText({ text }) {
           {s.heading ? (
             <h3 className="mb-1 text-sm font-bold text-paper">{s.heading}</h3>
           ) : null}
-          <p className="whitespace-pre-wrap text-sm leading-relaxed text-mist/70">
+          <p className="whitespace-pre-wrap text-sm leading-relaxed text-mist/85">
             {s.body.trim()}
           </p>
         </div>
@@ -71,7 +71,7 @@ export default function AiAnswer({
   return (
     <div>
       <div className="mb-3 flex items-center justify-between gap-2">
-        <span className="inline-flex items-center rounded-full bg-lilac/10 px-2.5 py-0.5 text-xs font-semibold text-lilac ring-1 ring-lilac/40">
+        <span className="inline-flex items-center rounded-full bg-lilac/10 px-2.5 py-0.5 text-xs font-semibold text-lilac-soft ring-1 ring-lilac/40">
           AI-generated
         </span>
         {status === 'success' || status === 'error' ? (
@@ -83,14 +83,14 @@ export default function AiAnswer({
         ) : null}
       </div>
 
-      {status === 'idle' ? <p className="text-sm text-mist/70">{emptyHint}</p> : null}
+      {status === 'idle' ? <p className="text-sm text-mist/85">{emptyHint}</p> : null}
 
       {status === 'loading' ? (
         <div aria-label="AI answer loading" className="space-y-3">
           <div className="h-4 w-3/4 animate-pulse rounded bg-mist/10" />
           <div className="h-4 w-full animate-pulse rounded bg-mist/10" />
           <div className="h-4 w-2/3 animate-pulse rounded bg-mist/10" />
-          <p className="text-xs text-mist/70">Asking the AI…</p>
+          <p className="text-xs text-mist/85">Asking the AI…</p>
         </div>
       ) : null}
 
@@ -99,7 +99,7 @@ export default function AiAnswer({
           <p className="text-sm font-semibold text-ultra-pink-soft">
             {notConfigured ? 'AI is not set up yet' : 'The AI could not answer'}
           </p>
-          <p className="mt-1 text-sm text-mist/70">
+          <p className="mt-1 text-sm text-mist/85">
             {notConfigured
               ? 'No AI answer is available — the backend has no AI key configured. Ask a teacher to set it up. Nothing below is an AI answer.'
               : error || 'Something went wrong. Try regenerating.'}

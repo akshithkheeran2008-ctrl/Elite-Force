@@ -18,7 +18,7 @@ export default function ComparePage() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold text-paper">Compare</h1>
-          <p className="mt-1 text-sm text-mist/70">
+          <p className="mt-1 text-sm text-mist/85">
             One student against the class average. Rank 1 means fewest marks lost — the best.
           </p>
         </div>
@@ -69,16 +69,16 @@ export default function ComparePage() {
         {cmp.byType.map((row) => (
           <div key={row.type} className="mb-4">
             <div className="mb-1 flex items-baseline justify-between gap-2">
-              <span className="flex items-center gap-2 text-sm text-mist/70">
+              <span className="flex items-center gap-2 text-sm text-mist/85">
                 {ERROR_TYPE_LABELS[row.type]} <TypeBadge type={row.type} />
               </span>
-              <span className="font-mono text-xs text-mist/70">
+              <span className="font-mono text-xs text-mist/85">
                 you {row.student} ({row.studentMarksLost} marks) · class avg {row.classAvg} (
                 {row.classAvgMarksLost} marks)
               </span>
             </div>
             <div className="space-y-1">
-              <div className="h-2 overflow-hidden rounded-full bg-mist/10">
+              <div className="h-2 overflow-hidden rounded-full bg-prussian-deep">
                 <div
                   className={`h-full rounded-full ${
                     row.type === 'conceptual'
@@ -92,7 +92,7 @@ export default function ComparePage() {
                   style={{ width: `${(row.student / maxType) * 100}%` }}
                 />
               </div>
-              <div className="h-2 overflow-hidden rounded-full bg-mist/10">
+              <div className="h-2 overflow-hidden rounded-full bg-prussian-deep">
                 <div
                   className="h-full rounded-full bg-mist/50"
                   style={{ width: `${(row.classAvg / maxType) * 100}%` }}
@@ -107,7 +107,7 @@ export default function ComparePage() {
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="text-xs uppercase tracking-wide text-mist/70">
+              <tr className="text-xs uppercase tracking-wide text-mist/85">
                 <th className="py-2">Subject</th>
                 <th className="py-2">Your marks lost</th>
                 <th className="py-2">Class average</th>
@@ -118,15 +118,15 @@ export default function ComparePage() {
               {cmp.bySubject.map((row) => (
                 <tr key={row.subject} className="border-t border-mist/20">
                   <td className="py-2 font-medium text-paper">{row.subject}</td>
-                  <td className="py-2 font-mono text-mist/70">{row.studentMarksLost}</td>
-                  <td className="py-2 font-mono text-mist/70">{row.classAvgMarksLost}</td>
+                  <td className="py-2 font-mono text-mist/85">{row.studentMarksLost}</td>
+                  <td className="py-2 font-mono text-mist/85">{row.classAvgMarksLost}</td>
                   <td className="py-2 text-sm">
                     {row.studentMarksLost > row.classAvgMarksLost ? (
                       <span className="text-ultra-pink-soft">Above average — fix first</span>
                     ) : row.studentMarksLost < row.classAvgMarksLost ? (
                       <span className="text-paper">Below average</span>
                     ) : (
-                      <span className="text-mist/70">At average</span>
+                      <span className="text-mist/85">At average</span>
                     )}
                   </td>
                 </tr>
@@ -140,7 +140,7 @@ export default function ComparePage() {
         title="Reading this page"
         subtitle={`Averages are the mean across all ${students.length} students, recomputed from the log.`}
       >
-        <p className="text-sm text-mist/70">
+        <p className="text-sm text-mist/85">
           {studentName(selectedStudent)} lost {cmp.totalMarksLost} marks against a class average of{' '}
           {cmp.classAvgMarksLost}, ranking {cmp.rank} of {cmp.totalStudents}. The bars above show
           where the gap comes from: any error type where the coloured bar runs past the grey one is a
