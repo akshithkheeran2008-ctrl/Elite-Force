@@ -99,8 +99,8 @@ export default function ErrorProfilePage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold text-paper">Error Profile</h1>
-          <p className="mt-1 text-sm text-mist/70">
+          <h1 className="font-display text-3xl font-bold tracking-tight text-paper">Error Profile</h1>
+          <p className="mt-1 text-sm text-mist">
             One student's whole failure pattern: what they get wrong, where, and how often it
             repeats.
           </p>
@@ -124,28 +124,28 @@ export default function ErrorProfilePage() {
           value={profile.totalMistakes}
           sub={`${studentName(selectedStudent)} · 5 tests`}
           icon={Target}
-          accent="text-lilac"
+          accent="text-bright"
         />
         <StatCard
           label="Marks lost"
           value={profile.totalMarksLost}
           sub={`${profile.avgMarksLostPerMistake} per mistake on average`}
           icon={TrendingDown}
-          accent="text-neon-green"
+          accent="text-mint"
         />
         <StatCard
           label="Top error type"
           value={ERROR_TYPE_LABELS[profile.topType]}
           sub={`${profile.topTypeMarksLost} marks · ${profile.topTypeSharePct}% of mistakes`}
           icon={AlertTriangle}
-          accent="text-ultra-pink"
+          accent="text-emerald"
         />
         <StatCard
           label="Repeat topics"
           value={profile.repeatTopics.length}
           sub="Topics wrong 3+ times"
           icon={Repeat}
-          accent="text-neon-orange"
+          accent="text-bright"
         />
       </div>
 
@@ -163,12 +163,12 @@ export default function ErrorProfilePage() {
               display={`${profile.byType[t].count} mistakes · ${profile.byType[t].marksLost} marks · ${profile.byType[t].sharePct}%`}
               barClass={
                 t === 'conceptual'
-                  ? 'bg-ultra-pink'
+                  ? 'bg-error-conceptual'
                   : t === 'careless'
-                    ? 'bg-neon-orange'
+                    ? 'bg-error-careless'
                     : t === 'time-pressure'
-                      ? 'bg-teal-blue'
-                      : 'bg-lilac'
+                      ? 'bg-error-time'
+                      : 'bg-error-misreading'
               }
             />
           ))}
@@ -193,7 +193,7 @@ export default function ErrorProfilePage() {
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="text-xs uppercase tracking-wide text-mist/70">
+              <tr className="text-xs uppercase tracking-wide text-mist">
                 <th className="py-2">Topic</th>
                 <th className="py-2">Subject</th>
                 <th className="py-2">Mistakes</th>
@@ -203,18 +203,18 @@ export default function ErrorProfilePage() {
             </thead>
             <tbody>
               {profile.byTopic.map((row) => (
-                <tr key={`${row.subject}-${row.topic}`} className="border-t border-mist/20">
+                <tr key={`${row.subject}-${row.topic}`} className="border-t border-bright/15 hover:bg-bright/5">
                   <td className="py-2 font-medium text-paper">{row.topic}</td>
-                  <td className="py-2 text-mist/70">{row.subject}</td>
-                  <td className="py-2 font-mono text-mist/70">{row.count}</td>
-                  <td className="py-2 font-mono text-paper"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-ultra-pink" aria-hidden="true" />{row.marksLost}</td>
+                  <td className="py-2 text-mist">{row.subject}</td>
+                  <td className="py-2 font-mono text-paper">{row.count}</td>
+                  <td className="py-2 font-mono text-paper"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-error-conceptual" aria-hidden="true" />{row.marksLost}</td>
                   <td className="py-2">
                     {row.count >= 3 ? (
-                      <span className="rounded-full bg-mist/10 px-2.5 py-0.5 text-xs font-semibold text-paper ring-1 ring-mist/20">
+                      <span className="rounded-full bg-bright/10 px-2.5 py-0.5 text-xs font-semibold text-paper ring-1 ring-bright/20">
                         Repeat ×{row.count}
                       </span>
                     ) : (
-                      <span className="text-mist/70">—</span>
+                      <span className="text-mist">—</span>
                     )}
                   </td>
                 </tr>
@@ -234,7 +234,7 @@ export default function ErrorProfilePage() {
             display={`${t.count} mistakes · ${t.marksLost} marks`}
           />
         ))}
-        <p className="mt-2 text-xs text-mist/70">
+        <p className="mt-2 text-xs text-mist">
           Top topic overall: {profile.byTopic[0]?.topic} — {profile.byTopic[0]?.count} mistakes,{' '}
           {profile.byTopic[0]?.marksLost} marks lost (max topic bar: {maxTopicMarks} marks).
         </p>
@@ -246,11 +246,11 @@ export default function ErrorProfilePage() {
         title={`${studentName(selectedStudent)} — every mistake`}
         subtitle="Newest test first."
       >
-        {listError ? <p className="mb-3 text-sm text-paper"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-ultra-pink" aria-hidden="true" />{listError}</p> : null}
+        {listError ? <p className="mb-3 text-sm text-paper"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-error-conceptual" aria-hidden="true" />{listError}</p> : null}
         <div className="max-h-80 overflow-auto">
           <table className="w-full text-left text-sm">
             <thead className="sticky top-0 glass-strong">
-              <tr className="text-xs uppercase tracking-wide text-mist/70">
+              <tr className="text-xs uppercase tracking-wide text-mist">
                 <th className="py-2">Test</th>
                 <th className="py-2">Subject / Topic</th>
                 <th className="py-2">Type</th>
@@ -262,19 +262,19 @@ export default function ErrorProfilePage() {
             </thead>
             <tbody>
               {[...mine].reverse().map((m) => (
-                <tr key={m.id} className="border-t border-mist/20">
-                  <td className="py-2 font-mono text-xs text-mist/70">{m.testId}</td>
-                  <td className="py-2 text-mist/70">
+                <tr key={m.id} className="border-t border-bright/15 hover:bg-bright/5">
+                  <td className="py-2 font-mono text-xs text-paper">{m.testId}</td>
+                  <td className="py-2 text-mist">
                     {m.subject} / {m.topic}
                   </td>
                   <td className="py-2">
                     <TypeBadge type={m.type} />
                   </td>
-                  <td className="py-2 font-mono text-paper"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-ultra-pink" aria-hidden="true" />{m.marksLost}</td>
-                  <td className="py-2 font-mono text-xs text-mist/70">
+                  <td className="py-2 font-mono text-paper"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-error-conceptual" aria-hidden="true" />{m.marksLost}</td>
+                  <td className="py-2 font-mono text-xs text-paper">
                     {m.timeTakenSec}s / {m.timeAllocatedSec}s
                   </td>
-                  <td className="py-2 text-mist/70">{m.detail}</td>
+                  <td className="py-2 text-mist">{m.detail}</td>
                   <td className="py-2">
                     {isOwnMistake(m.id) ? (
                       <span className="flex gap-2">
@@ -362,15 +362,15 @@ export default function ErrorProfilePage() {
           onRegenerate={selectedMistake ? analyseMistake : null}
           deterministic={
             selectedMistake ? (
-              <div className="text-sm text-mist/70">
+              <div className="text-sm text-mist">
                 <p>
                   <span className="font-semibold text-paper">Engine verdict: </span>
                   {ERROR_TYPE_LABELS[selectedMistake.type] ?? selectedMistake.type} —{' '}
                   {selectedMistake.marksLost} marks lost in {selectedMistake.testId},{' '}
                   {selectedMistake.subject} / {selectedMistake.topic}.
                 </p>
-                <p className="mt-1 text-mist/70">{selectedMistake.detail}</p>
-                <p className="mt-1 text-mist/70">
+                <p className="mt-1 text-mist">{selectedMistake.detail}</p>
+                <p className="mt-1 text-mist">
                   {studentName(selectedStudent)}: {profile.totalMistakes} mistakes,{' '}
                   {profile.totalMarksLost} marks lost overall.
                 </p>

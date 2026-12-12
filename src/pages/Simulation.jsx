@@ -32,8 +32,8 @@ export default function SimulationPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold text-paper">Simulation</h1>
-          <p className="mt-1 text-sm text-mist/70">
+          <h1 className="font-display text-3xl font-bold tracking-tight text-paper">Simulation</h1>
+          <p className="mt-1 text-sm text-mist">
             What if {studentName(selectedStudent)} fixes one error type? A what-if model, not a
             prediction — fixing a type recovers the chosen share of the marks it cost. Projected
             scores below are estimates, never measured scores.
@@ -72,28 +72,28 @@ export default function SimulationPage() {
           value={sim.currentMarksLost}
           sub={`Score ${sim.currentScore} / 1200 (${sim.currentScorePct}%)`}
           icon={FlaskConical}
-          accent="text-lilac"
+          accent="text-bright"
         />
         <StatCard
           label={`${ERROR_TYPE_LABELS[errorType]} marks`}
           value={sim.marksLostOfType}
           sub={`${sim.mistakesOfType} mistakes of this type`}
           icon={FlaskConical}
-          accent="text-neon-green"
+          accent="text-mint"
         />
         <StatCard
           label="Marks recovered"
           value={sim.recoverable}
           sub={`At ${Math.round(sim.fixRate * 100)}% fix rate`}
           icon={TrendingUp}
-          accent="text-ultra-pink"
+          accent="text-emerald"
         />
         <StatCard
           label="Projected score (estimate)"
           value={sim.projectedScore}
           sub={`${sim.projectedScorePct}% · ${sim.projectedMarksLost} marks lost after the fix — estimate`}
           icon={TrendingUp}
-          accent="text-neon-orange"
+          accent="text-bright"
         />
       </div>
 
@@ -101,7 +101,7 @@ export default function SimulationPage() {
         title="Assumptions behind the estimate"
         subtitle="Read this before trusting any projected score."
       >
-        <ul className="list-disc space-y-1 pl-5 text-sm text-mist/70">
+        <ul className="list-disc space-y-1 pl-5 text-sm text-mist">
           <li>
             Fix rate {Math.round(sim.fixRate * 100)}%: fixing an error type recovers that share of
             the marks it cost — a fix never recovers everything.
@@ -130,25 +130,25 @@ export default function SimulationPage() {
         {sim.perTest.map((t) => (
           <div key={t.testId} className="mb-3">
             <div className="mb-1 flex items-baseline justify-between gap-2">
-              <span className="text-sm text-mist/70">{testName(t.testId)}</span>
-              <span className="font-mono text-xs text-mist/70">
+              <span className="text-sm text-mist">{testName(t.testId)}</span>
+              <span className="font-mono text-xs text-paper">
                 {t.marksLost} → {t.projectedMarksLost} marks lost
               </span>
             </div>
-            <div className="relative h-2 overflow-hidden rounded-full bg-mist/10">
+            <div className="relative h-2 overflow-hidden rounded-full bg-bright/10">
               <div
-                className="absolute inset-y-0 left-0 rounded-full bg-ultra-pink/60"
+                className="absolute inset-y-0 left-0 rounded-full bg-error-conceptual/60"
                 style={{ width: `${(t.marksLost / maxLost) * 100}%` }}
               />
               <div
-                className="absolute inset-y-0 left-0 rounded-full bg-paper"
+                className="absolute inset-y-0 left-0 rounded-full bg-mint"
                 style={{ width: `${(t.projectedMarksLost / maxLost) * 100}%` }}
               />
             </div>
           </div>
         ))}
-        <p className="text-xs text-mist/70">
-          Pink = now, light = after fixing {ERROR_TYPE_LABELS[errorType].toLowerCase()}. Projected
+        <p className="text-xs text-mist">
+          Rose = now, mint = after fixing {ERROR_TYPE_LABELS[errorType].toLowerCase()}. Projected
           marks lost are estimates under the assumptions above.
         </p>
       </Panel>
@@ -160,7 +160,7 @@ export default function SimulationPage() {
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="text-xs uppercase tracking-wide text-mist/70">
+              <tr className="text-xs uppercase tracking-wide text-mist">
                 <th className="py-2">Error type</th>
                 <th className="py-2">Mistakes</th>
                 <th className="py-2">Marks lost</th>
@@ -170,13 +170,13 @@ export default function SimulationPage() {
             </thead>
             <tbody>
               {all.map((row) => (
-                <tr key={row.errorType} className="border-t border-mist/20">
+                <tr key={row.errorType} className="border-t border-bright/15 hover:bg-bright/5">
                   <td className="py-2 font-medium text-paper">
                     {ERROR_TYPE_LABELS[row.errorType]}
                   </td>
-                  <td className="py-2 font-mono text-mist/70">{row.mistakesOfType}</td>
-                  <td className="py-2 font-mono text-mist/70">{row.marksLostOfType}</td>
-                  <td className="py-2 font-mono text-paper"><span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-paper" aria-hidden="true" />{row.recoverable}</td>
+                  <td className="py-2 font-mono text-paper">{row.mistakesOfType}</td>
+                  <td className="py-2 font-mono text-paper">{row.marksLostOfType}</td>
+                  <td className="py-2 font-mono text-paper"><span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-bright" aria-hidden="true" />{row.recoverable}</td>
                   <td className="py-2 font-mono text-paper">{row.projectedScore}</td>
                 </tr>
               ))}
@@ -184,7 +184,7 @@ export default function SimulationPage() {
           </table>
         </div>
         {bestFix && bestFix.recoverable > 0 ? (
-          <p className="mt-3 text-sm text-mist/70">
+          <p className="mt-3 text-sm text-mist">
             For {studentName(selectedStudent)}, fixing{' '}
             {ERROR_TYPE_LABELS[bestFix.errorType].toLowerCase()} errors is worth the most:{' '}
             {bestFix.recoverable} marks back at {Math.round(bestFix.fixRate * 100)}%, taking the
@@ -192,7 +192,7 @@ export default function SimulationPage() {
             {TOTAL_POSSIBLE_MARKS} — an estimate, not a measured score.
           </p>
         ) : (
-          <p className="mt-3 text-sm text-mist/70">
+          <p className="mt-3 text-sm text-mist">
             {studentName(selectedStudent)} has no recoverable marks at this fix rate in the recorded
             log.
           </p>

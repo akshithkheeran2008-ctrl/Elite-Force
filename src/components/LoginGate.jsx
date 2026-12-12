@@ -23,7 +23,7 @@ export default function LoginGate({ children }) {
   if (loading) {
     return (
       <div className="app-bg flex min-h-screen items-center justify-center px-4">
-        <p className="text-sm text-mist/70">Checking your session…</p>
+        <p className="text-sm text-mist">Checking your session…</p>
       </div>
     );
   }
@@ -34,18 +34,18 @@ export default function LoginGate({ children }) {
     <div className="app-bg flex min-h-screen items-center justify-center px-4 py-10">
       <div className="w-full max-w-md">
         <div className="mb-5 flex flex-col items-center text-center">
-          <span className="logo-glow-sm flex h-14 w-14 items-center justify-center rounded-2xl bg-neon-orange/10 ring-1 ring-neon-orange/40">
-            <Trophy className="h-7 w-7 text-neon-orange" aria-hidden="true" />
+          <span className="logo-glow-sm flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald/15 ring-1 ring-bright/40">
+            <Trophy className="h-7 w-7 text-bright" aria-hidden="true" />
           </span>
-          <h1 className="mt-3 font-display text-2xl font-bold text-paper">Elite Force</h1>
-          <p className="text-sm text-mist/70">Learning from failure — sign in to continue.</p>
-          <p className="mt-2 max-w-sm text-xs leading-relaxed text-mist/70">
+          <h1 className="mt-4 font-display text-3xl font-bold tracking-tight text-paper">Elite Force</h1>
+          <p className="text-sm text-mist">Learning from failure — sign in to continue.</p>
+          <p className="mt-2 max-w-sm text-xs leading-relaxed text-mist">
             Mistake analytics for Class 10. Classify every lost mark, find the repeating error, fix
             the top one first.
           </p>
         </div>
         <AuthPanel />
-        <p className="mt-4 text-center font-mono text-xs text-mist/70">
+        <p className="mt-4 text-center font-mono text-xs text-paper">
           ELITE FORCE · MISTAKE ANALYTICS · SHA-256 AUDIT CHAIN
         </p>
       </div>

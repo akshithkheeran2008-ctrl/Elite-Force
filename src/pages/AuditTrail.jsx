@@ -34,8 +34,8 @@ export default function AuditTrailPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="font-display text-2xl font-bold text-paper">Audit Trail</h1>
-        <p className="mt-1 text-sm text-mist/70">
+        <h1 className="font-display text-3xl font-bold tracking-tight text-paper">Audit Trail</h1>
+        <p className="mt-1 text-sm text-mist">
           Every engine run and every logged mistake, hash-chained in the AURA format. Each entry
           hashes its own contents plus the previous entry&apos;s hash — edit any entry and every
           hash after it breaks.
@@ -48,21 +48,21 @@ export default function AuditTrailPage() {
           value={result.intact ? 'INTACT' : 'BROKEN'}
           sub={result.intact ? 'Every hash recomputes and every link matches.' : result.reason}
           icon={result.intact ? ShieldCheck : ShieldAlert}
-          accent={result.intact ? 'text-neon-green' : 'text-ultra-pink-soft'}
+          accent={result.intact ? 'text-bright' : 'text-error-conceptual-soft'}
         />
         <StatCard
           label="Entries"
           value={auditLog.length}
           sub={`${result.checked} entries checked`}
           icon={ShieldCheck}
-          accent="text-lilac"
+          accent="text-bright"
         />
         <StatCard
           label="Latest hash"
           value={auditLog.length > 0 ? shortHash(auditLog[auditLog.length - 1].hash) : '—'}
           sub="SHA-256, truncated for display"
           icon={ShieldCheck}
-          accent="text-neon-green"
+          accent="text-mint"
         />
       </div>
 
@@ -83,13 +83,13 @@ export default function AuditTrailPage() {
             Demonstrate tamper detection
           </button>
         </div>
-        <p className="mt-3 text-sm text-mist/70" role="status">
+        <p className="mt-3 text-sm text-mist" role="status">
           {result.intact
             ? `✓ Chain intact — ${result.checked} entries verified.`
             : `✖ Chain broken — ${result.reason}`}
         </p>
-        {tamperNote ? <p className="mt-1 text-sm text-paper"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-neon-orange" aria-hidden="true" />{tamperNote}</p> : null}
-        <p className="mt-1 text-xs text-mist/70">
+        {tamperNote ? <p className="mt-1 text-sm text-paper"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-error-careless" aria-hidden="true" />{tamperNote}</p> : null}
+        <p className="mt-1 text-xs text-mist">
           Live status (recomputed on every render):{' '}
           {verified.intact ? 'intact' : `broken — ${verified.reason}`}
         </p>
@@ -102,7 +102,7 @@ export default function AuditTrailPage() {
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="text-xs uppercase tracking-wide text-mist/70">
+              <tr className="text-xs uppercase tracking-wide text-mist">
                 <th className="py-2">#</th>
                 <th className="py-2">Timestamp</th>
                 <th className="py-2">Actor</th>
@@ -113,19 +113,19 @@ export default function AuditTrailPage() {
             </thead>
             <tbody>
               {auditLog.map((e) => (
-                <tr key={e.seq} className="border-t border-mist/20 align-top">
-                  <td className="py-2 font-mono text-mist/70">{e.seq}</td>
-                  <td className="py-2 font-mono text-xs text-mist/70">{e.timestamp}</td>
-                  <td className="py-2 text-mist/70">{e.actor}</td>
+                <tr key={e.seq} className="border-t border-bright/15 align-top hover:bg-bright/5">
+                  <td className="py-2 font-mono text-paper">{e.seq}</td>
+                  <td className="py-2 font-mono text-xs text-paper">{e.timestamp}</td>
+                  <td className="py-2 text-mist">{e.actor}</td>
                   <td className="py-2">
-                    <span className="rounded-full bg-mist/10 px-2.5 py-0.5 text-xs font-semibold text-paper ring-1 ring-mist/20">
+                    <span className="rounded-full bg-bright/10 px-2.5 py-0.5 text-xs font-semibold text-paper ring-1 ring-bright/20">
                       {e.action}
                     </span>
                   </td>
-                  <td className="py-2 text-mist/70">{e.details}</td>
-                  <td className="py-2 font-mono text-xs text-mist/70" title={e.hash}>
+                  <td className="py-2 text-mist">{e.details}</td>
+                  <td className="py-2 font-mono text-xs text-paper" title={e.hash}>
                     {shortHash(e.hash)}
-                    <span className="block text-mist/70">
+                    <span className="block text-mist">
                       prev: {e.prevHash === 'GENESIS' ? 'GENESIS' : shortHash(e.prevHash)}
                     </span>
                   </td>
