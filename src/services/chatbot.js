@@ -1,9 +1,15 @@
 /**
- * Elite Force Assistant — deterministic chatbot brain.
+ * Elite Force Assistant — hybrid chatbot brain.
  *
- * Answers are computed from the live engine analysis (simulated data), never
- * hardcoded verdicts. No external AI service or API key is used, so the
- * chatbot works offline and every number can be traced to the engine.
+ * Deliberate contrast with the AI Solver (subject-only): the chatbot
+ * answers ANY question. Questions about student/class data are
+ * computed from the live engine analysis (simulated data), never
+ * hardcoded verdicts, so every number can be traced to the engine.
+ * Clearly-general questions (cooking, science concepts, general
+ * knowledge, writing help) are routed to the real AI by the
+ * component via services/aiClient.js — see routeChatQuestion below
+ * for the exact routing rule. The AI prompt carries zero student
+ * data (see buildChatAssistantPrompt in services/aiPrompts.js).
  *
  * The chatbot answers about the details the user actually types:
  * - It knows who is asking (the signed-in profile): "my weak subjects",
@@ -106,7 +112,8 @@ export const CHAT_SUGGESTIONS = [
   'Fix plan for Diya',
   'Compare Aarav',
   'What if Aarav fixes conceptual errors?',
-  'Mathematics'
+  'Mathematics',
+  'Explain photosynthesis'
 ];
 
 /**
@@ -122,7 +129,8 @@ export function chatSuggestionsFor(role) {
       'My Pre-Board score',
       'What should I practise?',
       'What did the teacher say about me?',
-      'Am I improving?'
+      'Am I improving?',
+      'Explain photosynthesis'
     ];
   }
   if (role === 'parent') {
@@ -130,7 +138,8 @@ export function chatSuggestionsFor(role) {
       "My child's weak subjects",
       "My child's Pre-Board score",
       'Teacher feedback for my child',
-      'What should my child practise?'
+      'What should my child practise?',
+      'Explain photosynthesis'
     ];
   }
   return CHAT_SUGGESTIONS;
@@ -839,7 +848,7 @@ function studentAnswer(q, data, scope) {
   // instead of reaching the error-type answer.
   const asksProfile =
     scope.studentExplicit ||
-    has(q, 'profile', 'about me', 'who am i', 'my details', 'my marks', 'my performance', 'my report');
+    has(q, 'profile', 'about me', 'who am i', 'my name', 'my details', 'my marks', 'my performance', 'my report');
   if (!asksProfile) return null;
   return profileAnswer(errorProfile(data.mistakes, student.id), student.name);
 }
@@ -1009,31 +1018,45 @@ function summaryAnswer(q, data, scope) {
 }
 
 /**
- * @param {string} question
- * @param {ChatData} data
- * @param {{ id: string, name: string, grade: string }[]} [students] roster
- *   to answer about — defaults to the seeded STUDENTS, so existing
- *   callers (and the demo) are unchanged. Connected mode passes the
- *   roster loaded from Supabase.
- * @param {ChatOptions} [options] signed-in profile, feedback, and the
- *   conversation memory so follow-ups resolve to the same student.
- * @returns {string}
+ * Honest engine fallback: shown when a question references student
+ * data but matches no engine intent. It never invents numbers, and
+ * it is never replaced by an AI answer (see routeChatQuestion).
  */
-export function answerQuestion(question, data, students = STUDENTS, options = {}) {
-  const q = normalize(question);
+export const CHAT_FALLBACK_TEXT =
+  'No match in the student records for that. Try asking about a student ("Aarav Sharma"), ' +
+  'a subject ("Mathematics"), a topic ("Algebra"), your own weak subjects ("my weak subjects"), ' +
+  'a test ("my Pre-Board score"), or what to practise. ' +
+  'You can also ask any general question, like "explain photosynthesis" or "how do I make roti?".';
+
+/**
+ * The deterministic engine answer for a question, or null when no
+ * engine intent matches. This is the clean matched/unmatched signal
+ * the hybrid routing needs; answerQuestion below keeps its original
+ * string-only shape for existing callers and tests.
+ * @param {string} q normalized question
+ * @param {ChatData} data
+ * @param {{ id: string, name: string, grade: string }[]} students
+ * @param {ChatOptions} options
+ * @returns {string | null}
+ */
+function matchedEngineAnswer(q, data, students, options) {
   const scope = resolveScope(q, data, students, options);
   const who = scope.student ? scope.student.name : null;
-  if (!q || /^(hi|hello|hey|namaste)\b/.test(q)) {
+  // Greeting only when the message is just a greeting — "hello, how
+  // do I make roti?" is a question, not a greeting.
+  if (!q || /^(hi|hello|hey|namaste)( there| friend| everyone| all)?$/.test(q)) {
     if (who) {
-      return `Hello ${who}! Ask about your weak subjects, your test scores, what to practise, or your teacher's feedback.`;
+      return `Hello ${who}! Ask about your weak subjects, your test scores, what to practise, or your teacher's feedback — or ask any general question, like "explain photosynthesis".`;
     }
-    return `Hello! ${data.kpis.totalStudents} students, ${data.kpis.totalMistakes} mistakes, ${data.kpis.totalMarksLost} marks lost (simulated). Ask about a student, a subject, a topic, a fix plan, or a simulation.`;
+    return `Hello! ${data.kpis.totalStudents} students, ${data.kpis.totalMistakes} mistakes, ${data.kpis.totalMarksLost} marks lost (simulated). Ask about a student, a subject, a topic, a fix plan, or a simulation — or ask any general question.`;
   }
-  if (has(q, 'help', 'what can you')) {
+  // Help only when asked for help itself — "help me write a poem"
+  // is a writing request, not a request for the help text.
+  if (q === 'help' || q === 'help me' || /^what can you (do|answer|help)\b/.test(q)) {
     if (scope.role === 'student' || scope.role === 'parent') {
-      return 'Try: "my weak subjects", "my Pre-Board score", "what should I practise?", "what did the teacher say about me?", "am I improving?", "my repeated mistakes".';
+      return 'Try: "my weak subjects", "my Pre-Board score", "what should I practise?", "what did the teacher say about me?", "am I improving?", "my repeated mistakes" — or any general question, like "explain photosynthesis" or "how do I make roti?".';
     }
-    return 'Try: "Aarav Sharma", "Who loses the most marks?", "Fix plan for Diya", "Compare Aarav", "What if Aarav fixes conceptual errors?", "Mathematics", "Algebra", "Trend".';
+    return 'Try: "Aarav Sharma", "Who loses the most marks?", "Fix plan for Diya", "Compare Aarav", "What if Aarav fixes conceptual errors?", "Mathematics", "Algebra", "Trend" — or any general question, like "explain photosynthesis".';
   }
   return (
     feedbackAnswer(q, data, scope, students, options) ??
@@ -1056,6 +1079,203 @@ export function answerQuestion(question, data, students = STUDENTS, options = {}
     topicAnswer(q, data, scope) ??
     trendAnswer(q, data, scope) ??
     summaryAnswer(q, data, scope) ??
-    'No match. Try asking about a student ("Aarav Sharma"), a subject ("Mathematics"), a topic ("Algebra"), your own weak subjects ("my weak subjects"), a test ("my Pre-Board score"), or what to practise.'
+    null
   );
+}
+
+/**
+ * @param {string} question
+ * @param {ChatData} data
+ * @param {{ id: string, name: string, grade: string }[]} [students] roster
+ *   to answer about — defaults to the seeded STUDENTS, so existing
+ *   callers (and the demo) are unchanged. Connected mode passes the
+ *   roster loaded from Supabase.
+ * @param {ChatOptions} [options] signed-in profile, feedback, and the
+ *   conversation memory so follow-ups resolve to the same student.
+ * @returns {string}
+ */
+export function answerQuestion(question, data, students = STUDENTS, options = {}) {
+  return matchedEngineAnswer(normalize(question), data, students, options) ?? CHAT_FALLBACK_TEXT;
+}
+
+// ---------------------------------------------------------------------------
+// Hybrid routing: student-data questions stay on the deterministic
+// engine; clearly-general questions go to the real AI.
+//
+// Routing rule (routeChatQuestion), in order:
+// 1. The question references student/class data (referencesStudentData:
+//    a roster name/id, a test name, or class/marks/score/mistake/
+//    feedback/teacher/test/student keywords, "my ..." school-data
+//    phrasing, or a pronoun pointing at the conversation's student)
+//    -> ENGINE, always. A matched intent answers with exact numbers
+//    and role privacy; an unmatched one gets the honest engine
+//    fallback/redirect. It NEVER goes to the AI, so the AI can never
+//    invent a student's marks, feedback, or record.
+// 2. The question is clearly general (isClearlyGeneralQuestion:
+//    explain/what is/how do/write/recipe/...) -> AI, even when an
+//    over-broad engine substring ("what should", "how did", "total",
+//    a bare subject/topic name inside the sentence) would otherwise
+//    swallow it as a data answer. Rule 1 runs first, so a general
+//    phrasing about data ("how many marks did I lose?") stays engine.
+// 3. An engine intent matches (bare subject/topic/error type,
+//    greeting, help, ...) -> ENGINE, exactly as before.
+// 4. Nothing matches and nothing references student data -> AI
+//    ("photosynthesis", "roti recipe", "tell me a joke").
+// When in doubt the detector errs toward the engine (rule 1): e.g.
+// "what is a litmus test?" and "what is a class in Python?" get the
+// engine fallback rather than an AI answer. General questions are
+// standalone — no conversation history and no student data are sent
+// to the AI — so a general follow-up can never leak a data intent.
+// ---------------------------------------------------------------------------
+
+/**
+ * School-data keywords/phrasings. Matched against the normalized
+ * question (lowercase, punctuation removed: "my child's" arrives as
+ * "my child s"). Deliberately conservative: a false positive only
+ * costs an engine fallback, a false negative could let the AI
+ * invent student data.
+ */
+const DATA_REFERENCE_PATTERNS = [
+  /\bmarks\b/,
+  /\bmark lost\b/,
+  /\bscores?\b/,
+  /\bscored\b/,
+  /\bmistakes?\b/,
+  /\bfeedback\b/,
+  /\bteachers?\b/,
+  /\btests?\b/,
+  /\bpre board\b/,
+  /\bmid term\b/,
+  /\bclass\b/,
+  /\bclassroom\b/,
+  /\bstudents?\b/,
+  /\bpupils?\b/,
+  /\bmy child\b/,
+  /\bour child\b/,
+  /\bmy son\b/,
+  /\bmy daughter\b/,
+  /\bthat student\b/,
+  /\bthat child\b/,
+  /\bgrades\b/,
+  /\branked\b/,
+  /\b(my|his|her|their) (rank|results?|exams?|grades?|progress|trend|performance|profile|report|attendance|name)\b/,
+  /\b(exam|test|class) results?\b/,
+  /\battendance\b/,
+  /\breport card\b/,
+  /\bweak (subjects?|topics?|areas?)\b/,
+  /\bweakest\b/,
+  /\bbiggest weakness\b/,
+  /\bfix plan\b/,
+  /\berror types?\b/,
+  /\b(conceptual|careless|misreading) errors\b/,
+  /\btime pressure errors\b/,
+  /\bwhat should (i|we) (practise|practice|focus on|work on|study|revise)\b/,
+  /\bwhat to (practise|practice)\b/,
+  /\bshould i (practise|practice|focus)\b/,
+  /\bhow (do|can) i improve( myself| my (marks|performance|grades|scores?))?$/,
+  /\bhow to improve( my (marks|performance|grades|scores?))?$/,
+  /\b(am i|is he|is she) (improving|getting better|getting worse|doing)\b/,
+  /\bhow (am i|is he|is she|are we) doing\b/,
+  /\bhow did (i|he|she|we) do\b/,
+  /\bwhere (do|does) (i|he|she|we|they) lose\b/,
+  /\bwho (loses|lost) the (most|fewest|least)\b/,
+  /\bcompare (me|him|her|them)\b/,
+  /\bvs class\b/,
+  /\bagainst the class\b/,
+  /\bwhat if (i|he|she|we) fix\b/,
+  /\bsimulat(e|ion) (fix|fixing)\b/,
+  /\bmy (weak|performance|profile|report|progress|trend)\b/
+];
+
+/**
+ * Does this question reference student/class data? Roster names/ids
+ * and test names count, as do the keyword patterns above and a
+ * pronoun ("his", "her", ...) pointing at the student this
+ * conversation already talked about.
+ * @param {string} question
+ * @param {{ id: string, name: string, grade: string }[]} [students]
+ * @param {ChatOptions} [options]
+ * @returns {boolean}
+ */
+export function referencesStudentData(question, students = STUDENTS, options = {}) {
+  const q = normalize(question);
+  if (!q) return false;
+  if (findStudent(q, students)) return true;
+  if (findTest(q)) return true;
+  if (options.context?.studentId && pronounRefers(q)) return true;
+  return DATA_REFERENCE_PATTERNS.some((pattern) => pattern.test(q));
+}
+
+/**
+ * Clearly-general phrasings: concept explanations, general
+ * knowledge, cooking, writing help, homework-style solving. Only
+ * consulted after referencesStudentData has said no, so data
+ * questions phrased generally ("how many marks...?") never reach it.
+ */
+const GENERAL_QUESTION_PATTERNS = [
+  /^(please )?(explain|describe|define|teach me|tell me about|give me|list|name|write|compose|draft|create|make|cook|bake|prepare|summarize|summarise|translate|solve|calculate|compare)\b/,
+  /\bwhat (is|are|was|were|does|do|did|happens|causes)\b/,
+  /\bwho (is|was|are|were|wrote|invented|discovered|founded|painted|composed)\b/,
+  /\bwhen (is|was|did|does|do)\b/,
+  /\bwhere (is|are|was|were|does|did|do)\b/,
+  /\bwhy (is|are|does|do|did|was|were)\b/,
+  /\bhow (do|does|did|can|could|to|many|much|long|far|old|tall)\b/,
+  /\b(recipes?|ingredients)\b/,
+  /\b(essay|poem|story|letter|paragraph) (on|about|for)\b/,
+  /\bmeaning of\b/,
+  /\bdifference between\b/,
+  /\bexamples? of\b/,
+  /\bwhat should i (cook|eat|wear|do|read|watch|buy|choose|learn|take)\b/,
+  /\bcan you (help|write|explain|tell|give|make|solve|translate|summarize|summarise)\b/,
+  /\bhelp me (write|understand|learn|solve|cook|make|prepare|study|revise)\b/,
+  /\btips (for|to|on)\b/,
+  /\bpractice (questions|problems|exercises)\b/,
+  /\bhomework\b/,
+  /\b(joke|riddle|quiz me)\b/,
+  /\b(summary|overview) of\b/
+];
+
+/**
+ * @param {string} question
+ * @returns {boolean} whether the phrasing is clearly a general
+ *   question rather than a student-data lookup
+ */
+export function isClearlyGeneralQuestion(question) {
+  const q = normalize(question);
+  if (!q) return false;
+  return GENERAL_QUESTION_PATTERNS.some((pattern) => pattern.test(q));
+}
+
+/**
+ * @typedef {{ route: 'engine', text: string, matched: boolean } | { route: 'ai', text: null, matched: false }} ChatRoute
+ */
+
+/**
+ * Decide where a chatbot question is answered. Engine routes carry
+ * the exact deterministic text (matched intent, privacy redirect,
+ * or honest fallback with matched=false); AI routes carry no text —
+ * the component builds the general-assistant prompt (zero student
+ * data) and calls the AI. See the routing rule above.
+ * @param {string} question
+ * @param {ChatData} data
+ * @param {{ id: string, name: string, grade: string }[]} [students]
+ * @param {ChatOptions} [options]
+ * @returns {ChatRoute}
+ */
+export function routeChatQuestion(question, data, students = STUDENTS, options = {}) {
+  const q = normalize(question);
+  if (q && !referencesStudentData(question, students, options)) {
+    if (isClearlyGeneralQuestion(question)) {
+      return { route: 'ai', text: null, matched: false };
+    }
+    const matched = matchedEngineAnswer(q, data, students, options);
+    if (matched !== null) return { route: 'engine', text: matched, matched: true };
+    return { route: 'ai', text: null, matched: false };
+  }
+  const matched = matchedEngineAnswer(q, data, students, options);
+  return {
+    route: 'engine',
+    text: matched ?? CHAT_FALLBACK_TEXT,
+    matched: matched !== null
+  };
 }

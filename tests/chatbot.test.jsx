@@ -1,11 +1,16 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { describe, expect, it, afterEach } from 'vitest';
+import { describe, expect, it, afterEach, beforeEach, vi } from 'vitest';
 import { answerQuestion } from '../src/services/chatbot.js';
 import { analyseAll } from '../src/services/index.js';
 import { MISTAKES } from '../src/data/index.js';
 import Chatbot from '../src/components/Chatbot.jsx';
 import { AppProvider } from '../src/context/AppContext.jsx';
+import { callAi } from '../src/services/aiClient.js';
+
+// The AI backend is mocked: general questions must reach callAi,
+// student-data questions must never do so. No live AI in tests.
+vi.mock('../src/services/aiClient.js', () => ({ callAi: vi.fn() }));
 
 // Tell React this is a test environment so act() works without warnings.
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -108,6 +113,42 @@ describe('chatbot UI', () => {
   let root = null;
   let container = null;
 
+  beforeEach(() => {
+    vi.mocked(callAi).mockReset();
+    vi.mocked(callAi).mockResolvedValue({ ok: true, text: 'Mocked AI answer.' });
+  });
+
+  /** Render the chatbot and open the panel. */
+  function renderOpenChat() {
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+    act(() => {
+      root.render(
+        <AppProvider>
+          <Chatbot />
+        </AppProvider>
+      );
+    });
+    const openButton = container.querySelector(
+      'button[aria-label="Open Elite Force Assistant chatbot"]'
+    );
+    act(() => openButton.click());
+    return container;
+  }
+
+  /** Type a question into the input and click Send (inside act). */
+  function typeAndSend(question) {
+    const input = container.querySelector('#eliteforce-chat-input');
+    const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+    act(() => {
+      setter.call(input, question);
+      input.dispatchEvent(new window.Event('input', { bubbles: true }));
+    });
+    const send = container.querySelector('button[aria-label="Send message"]');
+    act(() => send.click());
+  }
+
   afterEach(() => {
     if (root) {
       act(() => root.unmount());
@@ -149,5 +190,98 @@ describe('chatbot UI', () => {
     const send = container.querySelector('button[aria-label="Send message"]');
     act(() => send.click());
     expect(container.textContent).toContain('91 marks lost');
+    // Data questions are engine-only: no AI call, no AI label.
+    expect(callAi).not.toHaveBeenCalled();
+    expect(container.textContent).not.toContain('AI-generated');
+  });
+
+  it('opens at the tall default size, not the old half-screen panel', () => {
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+    act(() => {
+      root.render(
+        <AppProvider>
+          <Chatbot />
+        </AppProvider>
+      );
+    });
+    const openButton = container.querySelector(
+      'button[aria-label="Open Elite Force Assistant chatbot"]'
+    );
+    act(() => openButton.click());
+    const dialog = container.querySelector('[role="dialog"]');
+    // Geometry itself is asserted in e2e/chatbot.spec.js (boundingBox);
+    // here we pin the classes that produce it.
+    expect(dialog.className).toContain('fixed!');
+    expect(dialog.className).toContain('h-[min(80dvh,720px)]');
+    expect(dialog.className).toContain('w-[min(94vw,400px)]');
+    expect(dialog.className).toContain('max-h-[calc(100dvh-11rem)]');
+    expect(dialog.className).toContain('md:max-h-[calc(100dvh-7rem)]');
+    expect(dialog.className).not.toContain('55vh');
+    expect(dialog.className).not.toContain('320px');
+    // Messages flex to fill the taller panel; input stays pinned below.
+    const messages = container.querySelector('[aria-label="Chat messages"]');
+    expect(messages.className).toContain('flex-1');
+    expect(messages.className).toContain('min-h-0');
+  });
+
+  it('routes a general question to AI with a label, typing indicator, and zero student data', async () => {
+    let resolveAi;
+    vi.mocked(callAi).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveAi = resolve;
+        })
+    );
+    renderOpenChat();
+    typeAndSend('explain photosynthesis');
+    // While awaiting the AI: typing indicator, input disabled.
+    expect(container.textContent).toContain('Thinking…');
+    expect(container.querySelector('#eliteforce-chat-input').disabled).toBe(true);
+    // The AI client is lazy-loaded, so wait for the call to land.
+    await vi.waitFor(() => expect(callAi).toHaveBeenCalledTimes(1));
+    const call = vi.mocked(callAi).mock.calls[0][0];
+    expect(call.task).toBe('tutor');
+    expect(call.input).toContain('explain photosynthesis');
+    // Zero student data in the prompt.
+    expect(call.input).not.toContain('Aarav');
+    expect(call.input).not.toContain('S01');
+    expect(call.input).not.toContain('marks lost');
+    await act(async () => {
+      resolveAi({ ok: true, text: 'Photosynthesis is how plants make food from sunlight.' });
+    });
+    expect(container.textContent).toContain('Photosynthesis is how plants make food');
+    expect(container.textContent).toContain('AI-generated');
+    expect(container.textContent).not.toContain('Thinking…');
+    expect(container.querySelector('#eliteforce-chat-input').disabled).toBe(false);
+    // A following data question is engine-only and unlabelled: the
+    // label count stays at one and callAi is not called again.
+    typeAndSend('Mathematics');
+    expect(container.textContent).toContain('91 marks lost');
+    expect(callAi).toHaveBeenCalledTimes(1);
+    expect(container.textContent.match(/AI-generated/g)).toHaveLength(1);
+  });
+
+  it('keeps an unmatched student-data question on the engine fallback, never AI', () => {
+    renderOpenChat();
+    typeAndSend('why are my marks low?');
+    expect(container.textContent).toContain('No match');
+    expect(callAi).not.toHaveBeenCalled();
+    expect(container.textContent).not.toContain('AI-generated');
+  });
+
+  it('shows an honest in-chat message when the AI is not configured', async () => {
+    vi.mocked(callAi).mockResolvedValue({
+      ok: false,
+      error: 'AI is not set up yet. Ask a teacher to configure it — no AI answer is available.',
+      code: 'AI_NOT_CONFIGURED'
+    });
+    renderOpenChat();
+    typeAndSend('how do I make roti?');
+    await vi.waitFor(() => expect(container.textContent).toContain('AI is not set up yet'));
+    expect(container.textContent).not.toContain('AI-generated');
+    expect(container.textContent).not.toContain('Thinking…');
+    expect(container.querySelector('#eliteforce-chat-input').disabled).toBe(false);
   });
 });

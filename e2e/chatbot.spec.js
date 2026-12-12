@@ -20,9 +20,7 @@ async function signInAsDemo(page, username, password) {
 
 /** Open the chatbot panel. */
 async function openChat(page) {
-  await page
-    .getByRole('button', { name: 'Open Elite Force Assistant chatbot' })
-    .click();
+  await page.getByRole('button', { name: 'Open Elite Force Assistant chatbot' }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
 }
 
@@ -113,5 +111,148 @@ test.describe('Elite Force — chatbot answers about the entered details', () =>
     // Follow-up: "her" still means Diya, named just before.
     await ask(page, 'and her Mathematics mistakes?');
     await expect(dialog.getByText('Diya Patel in Mathematics:')).toBeVisible();
+  });
+});
+
+test.describe('Elite Force — chatbot hybrid routing (general questions via AI)', () => {
+  test('student: general question gets a labelled AI reply, data stays on the engine', async ({
+    page
+  }) => {
+    // Intercept the AI backend: no live AI, and the request body is
+    // captured to prove zero student data is sent.
+    let aiCalls = 0;
+    let lastAiBody = null;
+    await page.route('**/api/token', (route) =>
+      route.fulfill({
+        contentType: 'application/json',
+        body: JSON.stringify({ token: 'e2e-token', expiresAt: Date.now() + 600000 })
+      })
+    );
+    await page.route('**/api/nvidia', async (route) => {
+      aiCalls += 1;
+      lastAiBody = JSON.parse(route.request().postData() || '{}');
+      await route.fulfill({
+        contentType: 'application/json',
+        body: JSON.stringify({
+          text: 'Photosynthesis is how plants make food from sunlight, water, and air.'
+        })
+      });
+    });
+
+    await page.goto('/#/dashboard');
+    await signInAsDemo(page, '123456789', '0000');
+    await expect(page.getByText('My Dashboard')).toBeVisible();
+    await openChat(page);
+    const dialog = page.getByRole('dialog');
+
+    // General question -> AI reply, labelled AI-generated.
+    await ask(page, 'explain photosynthesis');
+    await expect(dialog.getByText('Photosynthesis is how plants make food')).toBeVisible();
+    await expect(dialog.getByText('AI-generated')).toHaveCount(1);
+    expect(aiCalls).toBe(1);
+    expect(lastAiBody.task).toBe('tutor');
+    expect(lastAiBody.input).toContain('explain photosynthesis');
+    expect(lastAiBody.input).not.toContain('Aarav');
+    expect(lastAiBody.input).not.toContain('marks lost');
+
+    // Data question -> engine answer, unlabelled, no further AI call.
+    await ask(page, 'my weak subjects');
+    await expect(dialog.getByText("Aarav Sharma's weak subjects")).toBeVisible();
+    await expect(dialog.getByText('AI-generated')).toHaveCount(1);
+    expect(aiCalls).toBe(1);
+
+    // Unmatched student-data question -> honest engine fallback,
+    // never sent to the AI.
+    await ask(page, 'why is my attendance low?');
+    await expect(dialog.getByText('No match in the student records')).toBeVisible();
+    expect(aiCalls).toBe(1);
+  });
+});
+
+test.describe('Elite Force — chatbot panel size and position', () => {
+  /** Assert the panel bounding box lies fully inside the viewport. */
+  async function expectFullyInViewport(page, dialog) {
+    const box = await dialog.boundingBox();
+    const viewport = page.viewportSize();
+    expect(box, 'panel bounding box').not.toBeNull();
+    expect(box.x).toBeGreaterThanOrEqual(-1);
+    expect(box.y).toBeGreaterThanOrEqual(-1);
+    expect(box.x + box.width).toBeLessThanOrEqual(viewport.width + 1);
+    expect(box.y + box.height).toBeLessThanOrEqual(viewport.height + 1);
+    return box;
+  }
+
+  test('desktop: default panel is tall, fully on-screen, anchored bottom-right', async ({
+    page
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.goto('/#/dashboard');
+    await signInAsDemo(page, 'teacher', '0000');
+    await expect(page.getByText('Teacher Dashboard')).toBeVisible();
+    await openChat(page);
+    const dialog = page.getByRole('dialog');
+
+    const box = await expectFullyInViewport(page, dialog);
+    // Default height min(80dvh, 720px): at least 70% of the viewport,
+    // not the old half-screen 55vh.
+    expect(box.height).toBeGreaterThanOrEqual(0.7 * 720);
+    expect(box.width).toBeLessThanOrEqual(401);
+    // Anchored bottom-right, clear of the toggle (right-6, bottom-24).
+    expect(Math.abs(box.x + box.width - (1280 - 24))).toBeLessThanOrEqual(1);
+    expect(Math.abs(box.y + box.height - (720 - 96))).toBeLessThanOrEqual(1);
+
+    // The extra height goes to the conversation, not the chrome.
+    const messages = await dialog.getByLabel('Chat messages').boundingBox();
+    expect(messages.height).toBeGreaterThan(box.height * 0.45);
+  });
+
+  test('mobile 360px: default panel is fully on-screen', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto('/#/dashboard');
+    await signInAsDemo(page, 'teacher', '0000');
+    await expect(page.getByText('Teacher Dashboard')).toBeVisible();
+    await openChat(page);
+    const dialog = page.getByRole('dialog');
+
+    const box = await expectFullyInViewport(page, dialog);
+    expect(box.width).toBeLessThanOrEqual(360);
+    expect(box.height).toBeGreaterThanOrEqual(0.7 * 740);
+  });
+
+  test('dragged to a corner, window resized, closed and reopened: always fully in view', async ({
+    page
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.goto('/#/dashboard');
+    await signInAsDemo(page, 'teacher', '0000');
+    await expect(page.getByText('Teacher Dashboard')).toBeVisible();
+    await openChat(page);
+    const dialog = page.getByRole('dialog');
+
+    // Drag the header hard into the bottom-right corner, past the edge:
+    // the clamp keeps the whole panel (input included) on-screen.
+    const header = await dialog.locator('header').boundingBox();
+    await page.mouse.move(header.x + header.width / 2, header.y + header.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(1279, 719, { steps: 12 });
+    await page.mouse.up();
+    await expectFullyInViewport(page, dialog);
+
+    // Shrink the window under the dragged panel: it is pulled back in.
+    await page.setViewportSize({ width: 800, height: 600 });
+    await expect
+      .poll(async () => {
+        const box = await dialog.boundingBox();
+        return box.x >= -1 && box.y >= -1 && box.x + box.width <= 801 && box.y + box.height <= 601;
+      })
+      .toBe(true);
+
+    // Close, shrink further while closed, reopen: the stored position
+    // is clamped on open, never half off-screen.
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await page.setViewportSize({ width: 500, height: 500 });
+    await openChat(page);
+    await expectFullyInViewport(page, dialog);
   });
 });
