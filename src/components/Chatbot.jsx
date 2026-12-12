@@ -42,6 +42,22 @@ function clampPosition(x, y, w, h) {
   };
 }
 
+/**
+ * Render **bold** spans in an AI reply as <strong>, everything else as
+ * plain text. AI answers use markdown bold for step headings; without
+ * this the asterisks show literally. Text nodes only — no HTML is
+ * ever injected.
+ * @param {string} text
+ * @returns {import('react').ReactNode}
+ */
+function renderBold(text) {
+  const parts = String(text ?? '').split(/\*\*([^*]+)\*\*/g);
+  if (parts.length === 1) return text;
+  return parts.map((part, i) =>
+    i % 2 === 1 ? <strong key={i}>{part}</strong> : part
+  );
+}
+
 function ChatToggle({ open, toggleRef, onToggle }) {
   return (
     <button
@@ -129,6 +145,10 @@ function ChatPanel({
   }, [close]);
 
   const onDragStart = (e) => {
+    // Header buttons (maximize, close) must stay clickable: starting a
+    // drag here captures the pointer to the header, which would
+    // swallow their click. Only drag from the header surface itself.
+    if (e.target.closest('button')) return;
     const el = panelRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
@@ -252,7 +272,7 @@ function ChatPanel({
                 AI-generated
               </div>
             )}
-            {m.text}
+            {m.ai ? renderBold(m.text) : m.text}
           </div>
         ))}
         {pending && (

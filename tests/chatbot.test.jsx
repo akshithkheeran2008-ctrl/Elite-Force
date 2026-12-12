@@ -284,4 +284,45 @@ describe('chatbot UI', () => {
     expect(container.textContent).not.toContain('Thinking…');
     expect(container.querySelector('#eliteforce-chat-input').disabled).toBe(false);
   });
+
+  it('header close and maximize buttons work (drag must not swallow their clicks)', () => {
+    renderOpenChat();
+    const maximize = container.querySelector('button[aria-label="Maximize chatbot"]');
+    // A real press starts with pointerdown on the button, inside the
+    // drag header; the drag handler must not capture that pointer.
+    act(() => {
+      maximize.dispatchEvent(
+        new window.PointerEvent('pointerdown', { bubbles: true, pointerId: 1 })
+      );
+    });
+    act(() => maximize.click());
+    expect(
+      container.querySelector('button[aria-label="Restore chatbot to small size"]')
+    ).toBeTruthy();
+    const closeButton = container.querySelector(
+      'button[aria-label="Close Elite Force Assistant chatbot"]'
+    );
+    act(() => {
+      closeButton.dispatchEvent(
+        new window.PointerEvent('pointerdown', { bubbles: true, pointerId: 2 })
+      );
+    });
+    act(() => closeButton.click());
+    expect(container.querySelector('[role="dialog"]')).toBeFalsy();
+  });
+
+  it('renders **bold** in AI replies as bold, not literal asterisks', async () => {
+    vi.mocked(callAi).mockResolvedValue({
+      ok: true,
+      text: '1. **Make Dough:** mix flour and water.'
+    });
+    renderOpenChat();
+    typeAndSend('how to make roti');
+    await vi.waitFor(() => expect(container.textContent).toContain('Make Dough:'));
+    expect(container.textContent).not.toContain('**');
+    const strong = [...container.querySelectorAll('strong')].find(
+      (s) => s.textContent === 'Make Dough:'
+    );
+    expect(strong).toBeTruthy();
+  });
 });
